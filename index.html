@@ -182,6 +182,10 @@ tr:last-child td{border-bottom:0}
 .cats::-webkit-scrollbar{display:none}
 .cats button{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer;color:var(--muted);white-space:nowrap}
 .cats button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--band);font-weight:600}
+.suggs{display:grid;margin-top:4px;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
+.sugg{display:grid;gap:1px;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);cursor:pointer;min-height:44px}
+.sugg:last-child{border-bottom:0}
+.sugg:active,.sugg:hover{background:var(--band)}
 .cats .n{font-family:var(--mono);font-size:12px;opacity:.75;margin-left:4px}
 
 /* modal */
@@ -378,7 +382,7 @@ html,body{overscroll-behavior-y:contain}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.22";
+const APP_VERSION="v1.23";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -395,13 +399,13 @@ const PARAMS = [
   {k:"no2",  l:"Nitrito",     u:"ppm", d:2, ok:[0,0.05],      w:[0,0.2],     alvo:"0"},
 ];
 /* Categorias da aba Habitantes. Para criar outra, acrescente um item aqui e os grupos dela em GROUP_LABEL, GROUP_SHORT e SPECIES.
-   frags: tem mudas (aparece na Vitrine). polyps: conta pólipos. luz: mostra zona de iluminação e dip. fem: artigo feminino. */
+   frags: tem mudas (aparece na Vitrine). polyps: conta pólipos. luz: mostra zona de iluminação. dip: mostra último dip. fem: artigo feminino. */
 const CATS = [
-  {k:"corais", l:"Corais",        one:"coral",        fem:false, frags:true,  polyps:true,  luz:true,  web:"coral",              groups:["zoa","mush","soft","lps","sps","gorg","nps","outros"]},
-  {k:"peixes", l:"Peixes",        one:"peixe",        fem:false, frags:false, polyps:false, luz:false, web:"peixe marinho",      groups:["palhaco","cirurgiao","gobi","bodiao","donzela","anthias","pseudo","cardinal","dragonete","anjo","peixe_outros"]},
-  {k:"invert", l:"Invertebrados", one:"invertebrado", fem:false, frags:false, polyps:false, luz:true,  web:"invertebrado marinho", groups:["camarao","caranguejo","caramujo","ourico","estrela","pepino","molusco","inv_outros"]},
-  {k:"anem",   l:"Anêmonas",      one:"anêmona",      fem:true,  frags:true,  polyps:false, luz:true,  web:"anêmona marinha",    groups:["anemona"]},
-  {k:"alga",   l:"Macroalgas",    one:"macroalga",    fem:true,  frags:true,  polyps:false, luz:true,  web:"macroalga marinha",  groups:["macroalga"]},
+  {k:"corais", l:"Corais",        one:"coral",        fem:false, frags:true,  polyps:true,  luz:true, dip:true,  web:"coral",              groups:["zoa","mush","soft","lps","sps","gorg","nps","outros"]},
+  {k:"peixes", l:"Peixes",        one:"peixe",        fem:false, frags:false, polyps:false, luz:false, dip:false, web:"peixe marinho",      groups:["palhaco","cirurgiao","gobi","bodiao","donzela","anthias","pseudo","cardinal","dragonete","anjo","peixe_outros"]},
+  {k:"invert", l:"Invertebrados", one:"invertebrado", fem:false, frags:false, polyps:false, luz:true, dip:true,  web:"invertebrado marinho", groups:["camarao","caranguejo","caramujo","ourico","estrela","pepino","molusco","inv_outros"]},
+  {k:"anem",   l:"Anêmonas",      one:"anêmona",      fem:true,  frags:true,  polyps:false, luz:true, dip:false, web:"anêmona marinha",    groups:["anemona"]},
+  {k:"alga",   l:"Macroalgas",    one:"macroalga",    fem:true,  frags:true,  polyps:false, luz:true, dip:true,  web:"macroalga marinha",  groups:["macroalga"]},
 ];
 const GROUP_CAT = {}; CATS.forEach(k=>k.groups.forEach(g=>GROUP_CAT[g]=k));
 function catOf(c){ return GROUP_CAT[(c&&c.group)||""]||CATS[0]; }
@@ -420,24 +424,24 @@ const GROUP_SHORT = {zoa:"Zoantídeo",mush:"Cogumelo",soft:"Soft",lps:"LPS",sps:
 const SPECIES = {
   zoa:["Zoanthus","Palythoa","Protopalythoa","Isaurus"],
   mush:["Discosoma","Rhodactis","Ricordea florida","Ricordea yuma","Amplexidiscus","Actinodiscus"],
-  soft:["Sarcophyton (toadstool)","Sinularia","Lobophytum","Cladiella (colt)","Capnella (kenya tree)","Nephthea","Litophyton","Klyxum","Xenia","Anthelia","Cespitularia","Clavularia (clove polyps)","Briareum (GSP)","Pachyclavularia (star polyps)","Studeriotes","Sarcophyton elegans"],
-  lps:["Euphyllia (torch, hammer, frogspawn)","Duncanopsammia (duncan)","Acanthastrea","Micromussa (acan lord)","Homophyllia","Blastomussa","Dipsastraea / Favia","Favites","Goniastrea","Platygyra (brain)","Caulastrea (candy cane)","Fungia / plate","Lobophyllia","Trachyphyllia (open brain)","Catalaphyllia (elegance)","Cynarina","Scolymia","Echinophyllia","Echinopora","Mycedium","Oxypora","Pectinia","Turbinaria","Galaxea","Plerogyra (bubble)","Physogyra","Goniopora","Alveopora","Leptastrea","Cyphastrea"],
-  sps:["Acropora","Montipora","Stylophora","Pocillopora","Seriatopora (birdsnest)","Porites","Anacropora","Hydnophora","Psammocora","Pavona","Leptoseris","Stylocoeniella"],
+  soft:["Sarcophyton (coral-couro)","Sinularia","Lobophytum","Cladiella (couve-flor)","Capnella (árvore-do-quênia)","Nephthea","Litophyton","Klyxum","Xenia","Anthelia","Cespitularia","Clavularia (pólipo-cravo)","Briareum (pólipo-estrela-verde)","Pachyclavularia (pólipo-estrela)","Studeriotes","Sarcophyton elegans"],
+  lps:["Euphyllia (tocha, martelo, ovas)","Duncanopsammia (duncan)","Acanthastrea","Micromussa (acan lord)","Homophyllia","Blastomussa","Dipsastraea / Favia","Favites","Goniastrea","Platygyra (coral-cérebro)","Caulastrea (coral-trompete)","Fungia (coral-prato)","Lobophyllia","Trachyphyllia (cérebro-aberto)","Catalaphyllia (coral-elegância)","Cynarina","Scolymia","Echinophyllia","Echinopora","Mycedium","Oxypora","Pectinia","Turbinaria","Galaxea","Plerogyra (coral-bolha)","Physogyra","Goniopora","Alveopora","Leptastrea","Cyphastrea"],
+  sps:["Acropora","Montipora","Stylophora","Pocillopora","Seriatopora (ninho-de-pássaro)","Porites","Anacropora","Hydnophora","Psammocora","Pavona","Leptoseris","Stylocoeniella"],
   gorg:["Antillogorgia","Pterogorgia","Eunicea","Plexaura","Muricea","Diodogorgia","Rumphella","Menella"],
-  nps:["Tubastraea (sun coral)","Dendronephthya","Scleronephthya","Chironephthya","Balanophyllia"],
+  nps:["Tubastraea (coral-sol)","Dendronephthya","Scleronephthya","Chironephthya","Balanophyllia"],
   outros:[],
-  palhaco:["Amphiprion ocellaris","Amphiprion percula","Amphiprion clarkii","Amphiprion frenatus","Amphiprion melanopus","Premnas biaculeatus (maroon)"],
-  cirurgiao:["Zebrasoma flavescens (yellow tang)","Zebrasoma xanthurum","Zebrasoma veliferum","Paracanthurus hepatus (blue tang)","Acanthurus leucosternon","Ctenochaetus (kole)"],
-  gobi:["Elacatinus","Valenciennea","Amblyeleotris","Gobiodon","Ecsenius","Salarias fasciatus (lawnmower)","Meiacanthus"],
-  bodiao:["Halichoeres","Cirrhilabrus (fairy)","Paracheilinus (flasher)","Pseudocheilinus hexataenia"],
+  palhaco:["Amphiprion ocellaris","Amphiprion percula","Amphiprion clarkii","Amphiprion frenatus","Amphiprion melanopus","Premnas biaculeatus (palhaço-marrom)"],
+  cirurgiao:["Zebrasoma flavescens (cirurgião-amarelo)","Zebrasoma xanthurum","Zebrasoma veliferum","Paracanthurus hepatus (cirurgião-patela)","Acanthurus leucosternon","Ctenochaetus (cirurgião-kole)"],
+  gobi:["Elacatinus","Valenciennea","Amblyeleotris","Gobiodon","Ecsenius","Salarias fasciatus (blênio-comedor-de-algas)","Meiacanthus"],
+  bodiao:["Halichoeres","Cirrhilabrus (bodião-fada)","Paracheilinus (bodião-flasher)","Pseudocheilinus hexataenia"],
   donzela:["Chromis viridis","Chrysiptera parasema","Chrysiptera cyanea","Dascyllus"],
   anthias:["Pseudanthias squamipinnis","Pseudanthias dispar","Serranocirrhitus latus"],
   pseudo:["Gramma loreto","Gramma brasiliensis","Pseudochromis fridmani","Pseudochromis aldabraensis"],
-  cardinal:["Pterapogon kauderni (Banggai)","Sphaeramia nematoptera (pijama)"],
+  cardinal:["Pterapogon kauderni (cardinal-de-banggai)","Sphaeramia nematoptera (pijama)"],
   dragonete:["Synchiropus splendidus","Synchiropus picturatus"],
-  anjo:["Centropyge loricula (flame)","Centropyge bispinosa","Centropyge argi (cherub)"],
+  anjo:["Centropyge loricula (anjo-chama)","Centropyge bispinosa","Centropyge argi (anjo-querubim)"],
   peixe_outros:[],
-  camarao:["Lysmata amboinensis (limpador)","Lysmata debelius (fire shrimp)","Lysmata wurdemanni (peppermint)","Stenopus hispidus","Ancylomenes pedersoni","Thor amboinensis (sexy shrimp)"],
+  camarao:["Lysmata amboinensis (limpador)","Lysmata debelius (camarão-sangue)","Lysmata wurdemanni (camarão-bailarino)","Stenopus hispidus","Ancylomenes pedersoni","Thor amboinensis (camarão-sexy)"],
   caranguejo:["Clibanarius tricolor","Calcinus","Paguristes","Mithraculus sculptus (esmeralda)","Neopetrolisthes (porcelana)"],
   caramujo:["Trochus","Turbo","Cerithium","Nassarius","Astraea","Strombus"],
   ourico:["Mespilia globulus","Tripneustes","Echinometra","Diadema"],
@@ -445,11 +449,12 @@ const SPECIES = {
   pepino:["Holothuria","Pseudocolochirus","Synapta"],
   molusco:["Tridacna maxima","Tridacna crocea","Tridacna squamosa","Tridacna derasa"],
   inv_outros:["Esponja","Verme espanador (Sabellidae)","Tunicado"],
-  anemona:["Entacmaea quadricolor (BTA)","Heteractis magnifica","Heteractis crispa","Stichodactyla gigantea","Stichodactyla haddoni","Macrodactyla doreensis","Phymanthus (rock flower)","Epicystis crucifer (rock flower)","Condylactis gigantea"],
-  macroalga:["Chaetomorpha","Caulerpa","Halimeda","Gracilaria","Ulva","Botryocladia","Halymenia (dragon's breath)","Codium"]
+  anemona:["Entacmaea quadricolor (anêmona-bolha)","Heteractis magnifica","Heteractis crispa","Stichodactyla gigantea","Stichodactyla haddoni","Macrodactyla doreensis","Phymanthus (anêmona-flor-de-rocha)","Epicystis crucifer (anêmona-flor-de-rocha)","Condylactis gigantea"],
+  macroalga:["Chaetomorpha","Caulerpa","Halimeda","Gracilaria","Ulva","Botryocladia","Halymenia (bafo-de-dragão)","Codium"]
 };
 const OLD_GROUP = {Zoanthus:["zoa","Zoanthus"],Palythoa:["zoa","Palythoa"],Mushroom:["mush",""],Ricordea:["mush","Ricordea florida"],Soft:["soft",""],LPS:["lps",""]};
-function normCoral(c){ if(OLD_GROUP[c.group]){ const [g,sp]=OLD_GROUP[c.group]; c=Object.assign({},c,{group:g,species:c.species||sp}); } if(!GROUP_LABEL[c.group]) c=Object.assign({},c,{group:"outros"}); return c; }
+const SPECIES_OLD = {"Sarcophyton (toadstool)": "Sarcophyton (coral-couro)", "Cladiella (colt)": "Cladiella (couve-flor)", "Capnella (kenya tree)": "Capnella (árvore-do-quênia)", "Clavularia (clove polyps)": "Clavularia (pólipo-cravo)", "Briareum (GSP)": "Briareum (pólipo-estrela-verde)", "Pachyclavularia (star polyps)": "Pachyclavularia (pólipo-estrela)", "Euphyllia (torch, hammer, frogspawn)": "Euphyllia (tocha, martelo, ovas)", "Platygyra (brain)": "Platygyra (coral-cérebro)", "Caulastrea (candy cane)": "Caulastrea (coral-trompete)", "Fungia / plate": "Fungia (coral-prato)", "Trachyphyllia (open brain)": "Trachyphyllia (cérebro-aberto)", "Catalaphyllia (elegance)": "Catalaphyllia (coral-elegância)", "Plerogyra (bubble)": "Plerogyra (coral-bolha)", "Seriatopora (birdsnest)": "Seriatopora (ninho-de-pássaro)", "Tubastraea (sun coral)": "Tubastraea (coral-sol)", "Premnas biaculeatus (maroon)": "Premnas biaculeatus (palhaço-marrom)", "Zebrasoma flavescens (yellow tang)": "Zebrasoma flavescens (cirurgião-amarelo)", "Paracanthurus hepatus (blue tang)": "Paracanthurus hepatus (cirurgião-patela)", "Ctenochaetus (kole)": "Ctenochaetus (cirurgião-kole)", "Salarias fasciatus (lawnmower)": "Salarias fasciatus (blênio-comedor-de-algas)", "Cirrhilabrus (fairy)": "Cirrhilabrus (bodião-fada)", "Paracheilinus (flasher)": "Paracheilinus (bodião-flasher)", "Pterapogon kauderni (Banggai)": "Pterapogon kauderni (cardinal-de-banggai)", "Centropyge loricula (flame)": "Centropyge loricula (anjo-chama)", "Centropyge argi (cherub)": "Centropyge argi (anjo-querubim)", "Lysmata debelius (fire shrimp)": "Lysmata debelius (camarão-sangue)", "Lysmata wurdemanni (peppermint)": "Lysmata wurdemanni (camarão-bailarino)", "Thor amboinensis (sexy shrimp)": "Thor amboinensis (camarão-sexy)", "Entacmaea quadricolor (BTA)": "Entacmaea quadricolor (anêmona-bolha)", "Phymanthus (rock flower)": "Phymanthus (anêmona-flor-de-rocha)", "Epicystis crucifer (rock flower)": "Epicystis crucifer (anêmona-flor-de-rocha)", "Halymenia (dragon's breath)": "Halymenia (bafo-de-dragão)"};
+function normCoral(c){ if(SPECIES_OLD[c.species]) c=Object.assign({},c,{species:SPECIES_OLD[c.species]}); if(OLD_GROUP[c.group]){ const [g,sp]=OLD_GROUP[c.group]; c=Object.assign({},c,{group:g,species:c.species||sp}); } if(!GROUP_LABEL[c.group]) c=Object.assign({},c,{group:"outros"}); return c; }
 function speciesField(prefix,attr,group,species,otherOpen){
   const list=SPECIES[group]||[]; const inList=list.includes(species); const other=otherOpen||(!!species&&!inList);
   return `<div class="field"><label for="${prefix}-sp">Espécie / gênero</label>
@@ -459,6 +464,11 @@ function speciesField(prefix,attr,group,species,otherOpen){
 const STATUS = {matriz:"Matriz", crescendo:"Crescendo", disponivel:"Disponível", reservado:"Reservado", vendido:"Vendido", perdido:"Perdido"};
 const INACTIVE = new Set(["vendido","perdido"]);
 /* Zona de iluminação. As chaves antigas (centro/meio/periferia) continuam salvas no banco; só o rótulo mudou. */
+const ORIGINS = ["Display","Loja","Leilão","Troca"];
+const QUAR = {"":"—", loja:"Feita pela loja", casa:"Feita em casa", nenhuma:"Sem quarentena"};
+function originField(c,otherOpen){ const o=String(c.origin||"").trim(); const hit=ORIGINS.find(x=>x.toLowerCase()===o.toLowerCase()); const other=otherOpen||(!!o&&!hit);
+  return `<div class="field"><label for="cf-origin">Origem</label><select id="cf-origin" data-cf="originSel"><option value="" ${!o&&!other?"selected":""}>—</option>${ORIGINS.map(x=>`<option ${x===hit&&!other?"selected":""}>${x}</option>`).join("")}<option value="__other" ${other?"selected":""}>Outros</option></select>
+    ${other?`<input id="cf-origin-other" data-cf="origin" value="${esc(hit?"":o)}" placeholder="Digite a origem" style="margin-top:6px">`:""}</div>`; }
 const ZONES = {"":"—", centro:"Alta", meio:"Média", periferia:"Baixa"};
 
 const S = {
@@ -765,7 +775,7 @@ function render(){
 }
 
 /* ---------- coral modal ---------- */
-function openCoral(id){ const c=S.corals.find(x=>x.id===id); if(!c) return; S.draft=clone(c); S.isNew=false; S.pendingDeletes=[]; S.dirty=false; S.confirmClose=false; S.newUploads=[]; S.webOpen=false; S.webBlob=null; S.spOther=false; S.galleryPick=null; S.modalKind="coral"; renderModal(); }
+function openCoral(id){ const c=S.corals.find(x=>x.id===id); if(!c) return; S.draft=clone(c); S.isNew=false; S.pendingDeletes=[]; S.dirty=false; S.confirmClose=false; S.newUploads=[]; S.webOpen=false; S.webBlob=null; S.spOther=false; S.orOther=false; S.galleryPick=null; S.modalKind="coral"; renderModal(); }
 function gallerySorted(c){ return (c.gallery||[]).slice().sort((a,b)=>a.d<b.d?1:-1); }
 function growthSVG(h){
   if(!h||h.length<2) return `<div class="nodata">O gráfico de crescimento aparece a partir da segunda contagem de pólipos.</div>`;
@@ -826,14 +836,15 @@ function modalCoral(){
         </div>
         <div style="display:grid;gap:18px">
           <div class="form">
-            <div class="field wide"><label for="cf-name">Nome</label><input id="cf-name" data-cf="name" value="${esc(c.name)}"></div>
+            <div class="field wide"><label for="cf-name">Nome</label><input id="cf-name" data-cf="name" value="${esc(c.name)}" autocomplete="off" placeholder="Digite 3 letras para buscar"><div class="suggs" id="cf-sugg" hidden></div></div>
             <div class="field"><label for="cf-cat">Categoria</label><select id="cf-cat" data-cf="cat">${CATS.map(k=>`<option value="${k.k}" ${K===k?"selected":""}>${k.l}</option>`).join("")}</select></div>
             ${K.groups.length>1?`<div class="field"><label for="cf-group">Grupo</label><select id="cf-group" data-cf="group">${K.groups.map(g=>`<option value="${g}" ${c.group===g?"selected":""}>${GROUP_LABEL[g]}</option>`).join("")}</select></div>`:""}
             ${speciesField("cf","data-cf",c.group,c.species||"",S.spOther)}
             ${K.luz?`<div class="field"><label for="cf-zone">Zona de iluminação</label><select id="cf-zone" data-cf="zone">${Object.entries(ZONES).map(([k,l])=>`<option value="${k}" ${(c.zone||"")===k?"selected":""}>${l}</option>`).join("")}</select></div>`:""}
-            <div class="field"><label for="cf-origin">Origem</label><input id="cf-origin" data-cf="origin" value="${esc(c.origin||"")}" placeholder="Display, loja, leilão…"></div>
+            ${originField(c,S.orOther)}
             <div class="field"><label for="cf-added">Entrada no aquário</label><input id="cf-added" type="date" data-cf="addedAt" value="${esc(c.addedAt||"")}"></div>
-            ${K.luz?`<div class="field"><label for="cf-dip">Último dip</label><input id="cf-dip" type="date" data-cf="dippedAt" value="${esc(c.dippedAt||"")}"></div>`:""}
+            <div class="field"><label for="cf-quar">Quarentena</label><select id="cf-quar" data-cf="quarantine">${Object.entries(QUAR).map(([k,l])=>`<option value="${k}" ${(c.quarantine||"")===k?"selected":""}>${l}</option>`).join("")}</select></div>
+            ${K.dip?`<div class="field"><label for="cf-dip">Último dip</label><input id="cf-dip" type="date" data-cf="dippedAt" value="${esc(c.dippedAt||"")}"></div>`:""}
             <div class="field wide"><label for="cf-notes">Notas</label><textarea id="cf-notes" data-cf="notes" placeholder="Comportamento, PAR, pragas observadas, vizinhos…">${esc(c.notes||"")}</textarea></div>
           </div>
           ${showFrags?`<div class="sec">
@@ -916,6 +927,18 @@ const saveT={}, pending={}, chains={};
 function snapHistory(c){ const t=totals(c), d=today(); c.history=c.history||[]; const h=c.history; if(h.length&&h[h.length-1].d===d) h[h.length-1]={d,frags:t.frags,polyps:t.polyps}; else h.push({d,frags:t.frags,polyps:t.polyps}); }
 function snapFrag(f){ const d=today(); f.history=f.history||[]; const h=f.history; if(h.length&&h[h.length-1].d===d) h[h.length-1]={d,polyps:+f.polyps||0}; else h.push({d,polyps:+f.polyps||0}); }
 function newFrags(c){ const K=catOf(c); if(K.frags&&!(c.frags||[]).length){ const f={id:rid("f"),label:"Muda 1",polyps:K.polyps?1:0,status:"matriz",photos:{},history:[]}; snapFrag(f); c.frags=[f]; } }
+function setCat(K){ S.draft.group=K.groups[0]; S.draft.species=""; S.spOther=false;
+  if(S.isNew){ const untouched=(S.draft.frags||[]).length===1&&!Object.keys(S.draft.frags[0].photos||{}).length&&!S.draft.frags[0].price; if(!K.frags&&untouched) S.draft.frags=[]; else if(K.frags) newFrags(S.draft); if(!K.dip) S.draft.dippedAt=""; S.draft.frags.forEach(f=>{ if(!K.polyps) f.polyps=0; }); }
+  snapHistory(S.draft); }
+/* busca de espécie pelo nome: a partir de 3 letras, em qualquer posição, sem acento */
+function normTxt(x){ return String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[-_/]/g," ").toLowerCase(); }
+const SP_INDEX = GROUPS.flatMap(g=>(SPECIES[g]||[]).map(sp=>({g,sp,n:normTxt(sp+" "+(GROUP_SHORT[g]||""))})));
+function spLabel(sp){ const m=/^(.*?) \((.*)\)$/.exec(sp); return m?{pop:m[2],sci:m[1]}:{pop:"",sci:sp}; }
+function suggHTML(q){ const n=normTxt(q).trim(); if(n.length<3) return "";
+  const hits=SP_INDEX.filter(x=>x.n.includes(n)).slice(0,8); if(!hits.length) return "";
+  return hits.map(x=>{ const l=spLabel(x.sp), K=GROUP_CAT[x.g];
+    return `<button type="button" class="sugg" data-act="sugpick" data-g="${esc(x.g)}" data-sp="${esc(x.sp)}"><span>${esc(l.pop?l.pop.charAt(0).toUpperCase()+l.pop.slice(1):l.sci)}</span><span class="small muted">${l.pop?`<i>${esc(l.sci)}</i> · `:""}${esc(K.l)}${K.groups.length>1?" · "+esc(GROUP_SHORT[x.g]):""}</span></button>`; }).join(""); }
+function updateSugg(q){ const b=$("#cf-sugg"); if(!b) return; const h=suggHTML(q); b.innerHTML=h; b.hidden=!h; if(h) requestAnimationFrame(()=>{ const ov=b.closest(".overlay"), bar=$("#savebar"); if(!ov) return; const r=b.getBoundingClientRect(), lim=(bar?bar.getBoundingClientRect().top:innerHeight)-8; if(r.bottom>lim) ov.scrollTop+=Math.min(r.bottom-lim, r.top-80); }); }
 function saveCoral(){ if(!S.draft) return; S.dirty=true; S.confirmClose=false; updateSaveBar(); }
 function saveBar(){
   if(S.isNew&&!S.confirmClose) return `<div class="mfoot dirty edit" id="savebar"><span class="st">${S.saving?"Adicionando…":newWord(catOf(S.draft))+", ainda não adicionad"+(catOf(S.draft).fem?"a":"o")}</span>
@@ -1099,6 +1122,10 @@ const A = {
   ftoggle(){ S.fOpen=!S.fOpen; render(); },
   layout(el){ S.layout[S.view]=el.dataset.m; try{ localStorage.setItem("ty-layout",JSON.stringify(S.layout)); }catch(e){} render(); },
   fset(el){ const F=S.F[S.view]; if(!F) return; F[el.dataset.k]=el.dataset.v; saveF(); render(); },
+  sugpick(el){ const g=el.dataset.g, sp=el.dataset.sp, K=GROUP_CAT[g]; if(!K||!S.draft) return;
+    if(catOf(S.draft)!==K) setCat(K); S.draft.group=g; S.draft.species=sp; S.spOther=false;
+    const l=spLabel(sp); S.draft.name=l.pop?l.pop.charAt(0).toUpperCase()+l.pop.slice(1):l.sci;
+    renderModal(); saveCoral(); setTimeout(()=>{ const n=$("#cf-name"); if(n){ n.focus(); n.setSelectionRange(n.value.length,n.value.length); } },60); },
   fcat(el){ const F=S.F.habitantes; F.cat=el.dataset.v; if(F.group&&F.cat&&GROUP_CAT[F.group]!==catByKey(F.cat)) F.group=""; saveF(); render(); },
   fclear(){ const F=S.F[S.view]; if(!F) return; Object.assign(F,{sort:"name",group:"",photo:""}); saveF(); render(); },
   open(el){ openCoral(el.dataset.id); },
@@ -1108,8 +1135,8 @@ const A = {
   edittest(el){ const t=S.tests.find(x=>x.id===el.dataset.id); if(!t) return; S.editTest=clone(t); S.modalKind="test"; renderModal(); },
   async deltest(){ if(!armConfirm("test")){ renderModal(); return; } const id=S.editTest.id; try{ await S.db.doc("tests/"+id).delete(); toast("Teste apagado"); closeModal(); }catch(e){ toast(errMsg(e),true); } },
   newcoral(){ const K=catByKey(S.F.habitantes.cat||"corais");
-    const c={id:rid("c"),name:"",group:K.groups[0],species:"",origin:"",addedAt:today(),dippedAt:K.luz?today():"",zone:"",notes:"",cover:{},gallery:[],frags:[],history:[]}; newFrags(c); snapHistory(c);
-    S.draft=c; S.isNew=true; S.pendingDeletes=[]; S.dirty=true; S.confirmClose=false; S.newUploads=[]; S.webOpen=false; S.webBlob=null; S.spOther=false; S.galleryPick=null; S.modalKind="coral"; renderModal();
+    const c={id:rid("c"),name:"",group:K.groups[0],species:"",origin:"",addedAt:today(),dippedAt:K.dip?today():"",zone:"",notes:"",cover:{},gallery:[],frags:[],history:[]}; newFrags(c); snapHistory(c);
+    S.draft=c; S.isNew=true; S.pendingDeletes=[]; S.dirty=true; S.confirmClose=false; S.newUploads=[]; S.webOpen=false; S.webBlob=null; S.spOther=false; S.orOther=false; S.galleryPick=null; S.modalKind="coral"; renderModal();
     setTimeout(()=>{ const n=$("#cf-name"); if(n) n.focus(); },60); },
   gpick(el){ const g=(S.draft.gallery||[]).find(x=>x.id===el.dataset.id); if(!g) return; S.light=g.light; S.carTo=el.dataset.id; renderModal(); render(); },
   gdel(el){ const id=el.dataset.id, c=S.draft; c.gallery=(c.gallery||[]).filter(g=>g.id!==id);
@@ -1139,7 +1166,7 @@ document.addEventListener("input", e=>{
   if(t.dataset.tk && S.tk){ S.tk[t.dataset.tk]=t.value; tkLiveUpdate(); return; }
   if(t.id==="tk-delname" && S.tk){ const b=$("#tk-delgo"); if(b) b.disabled=t.value.trim()!==String(S.tk.origName||"").trim(); return; }
   if(!S.draft) return;
-  if(t.dataset.cf && t.type!=="checkbox" && t.tagName!=="SELECT"){ S.draft[t.dataset.cf]=t.value; if(t.dataset.cf==="name"){ const h=document.querySelector(".mhead h2"); if(h) h.textContent=t.value; } saveCoral(900); }
+  if(t.dataset.cf && t.type!=="checkbox" && t.tagName!=="SELECT"){ S.draft[t.dataset.cf]=t.value; if(t.dataset.cf==="name"){ const h=document.querySelector(".mhead h2"); if(h) h.textContent=t.value; updateSugg(t.value); } saveCoral(900); }
   if(t.dataset.ff==="label"){ const f=fragById(t.dataset.frag); if(f){ f.label=t.value; saveCoral(900);} }
   if(t.dataset.ff==="price"){ const f=fragById(t.dataset.frag); if(f){ const p=parseNum(t.value); f.price=p.v; saveCoral(900);} }
 });
@@ -1152,10 +1179,9 @@ document.addEventListener("change", e=>{
     S.nc[t.dataset.nc]=t.value; return;
   }
   if(!S.draft) return;
-  if(t.dataset.cf==="cat"){ const K=catByKey(t.value); if(catOf(S.draft)===K) return; S.draft.group=K.groups[0]; S.draft.species=""; S.spOther=false;
-    if(S.isNew){ const untouched=(S.draft.frags||[]).length===1&&!Object.keys(S.draft.frags[0].photos||{}).length&&!S.draft.frags[0].price; if(!K.frags&&untouched) S.draft.frags=[]; else if(K.frags) newFrags(S.draft); if(!K.luz) S.draft.dippedAt=""; S.draft.frags.forEach(f=>{ if(!K.polyps) f.polyps=0; }); }
-    snapHistory(S.draft); renderModal(); saveCoral(); return; }
+  if(t.dataset.cf==="cat"){ const K=catByKey(t.value); if(catOf(S.draft)===K) return; setCat(K); renderModal(); saveCoral(); return; }
   if(t.dataset.cf==="group"){ S.draft.group=t.value; S.draft.species=""; S.spOther=false; renderModal(); saveCoral(); return; }
+  if(t.dataset.cf==="originSel"){ if(t.value==="__other"){ S.orOther=true; S.draft.origin=""; } else { S.orOther=false; S.draft.origin=t.value; } renderModal(); saveCoral(); if(S.orOther) setTimeout(()=>{ const n=$("#cf-origin-other"); if(n) n.focus(); },60); return; }
   if(t.dataset.cf==="speciesSel"){ if(t.value==="__other"){ S.spOther=true; S.draft.species=""; } else { S.spOther=false; S.draft.species=t.value; } renderModal(); saveCoral(); return; }
   if(t.dataset.cf==="check"){ S.draft.check=t.checked; saveCoral(200); }
   else if(t.dataset.cf && (t.tagName==="SELECT"||t.type==="date")){ S.draft[t.dataset.cf]=t.value; saveCoral(200); }
