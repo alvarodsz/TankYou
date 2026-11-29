@@ -172,6 +172,15 @@ tr:last-child td{border-bottom:0}
 .g-soft{background:linear-gradient(140deg,#3a3f52,#6c7a5a 60%,#c7b37a)}
 .g-lps{background:linear-gradient(140deg,#14305e,#2d7e6f 55%,#9fd65a)}
 .g-sps{background:linear-gradient(140deg,#123a5a,#3b7fb8 55%,#f2c14e)}
+.k-peixes{background:linear-gradient(140deg,#0e2f5c,#2a6fb0 55%,#f0803a)}
+.k-invert{background:linear-gradient(140deg,#3a1f4a,#a2405a 55%,#f0b13e)}
+.k-anem{background:linear-gradient(140deg,#3b1a5c,#b04a8f 55%,#f2c14e)}
+.k-alga{background:linear-gradient(140deg,#0f3b2a,#2f8a4a 55%,#b7d65a)}
+.cats{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:0 -2px;padding:2px}
+.cats::-webkit-scrollbar{display:none}
+.cats button{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer;color:var(--muted);white-space:nowrap}
+.cats button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--band);font-weight:600}
+.cats .n{font-family:var(--mono);font-size:12px;opacity:.75;margin-left:4px}
 
 /* modal */
 .overlay{position:fixed;inset:0;background:rgba(3,8,16,.55);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:28px 16px;overflow-y:auto}
@@ -346,7 +355,7 @@ html,body{overscroll-behavior-y:contain}
     <nav id="nav">
       <a href="#painel" data-v="painel">Painel</a>
       <a href="#parametros" data-v="parametros">Parâmetros</a>
-      <a href="#corais" data-v="corais">Corais</a>
+      <a href="#animais" data-v="animais">Animais</a>
       <a href="#vitrine" data-v="vitrine">Vitrine</a>
       <a href="#conta" data-v="conta">Conta</a>
     </nav></div>
@@ -367,7 +376,7 @@ html,body{overscroll-behavior-y:contain}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.19";
+const APP_VERSION="v1.20";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -383,9 +392,29 @@ const PARAMS = [
   {k:"nh3",  l:"Amônia",      u:"ppm", d:2, ok:[0,0.02],      w:[0,0.1],     alvo:"0"},
   {k:"no2",  l:"Nitrito",     u:"ppm", d:2, ok:[0,0.05],      w:[0,0.2],     alvo:"0"},
 ];
-const GROUPS = ["zoa","mush","soft","lps","sps","gorg","nps","outros"];
-const GROUP_LABEL = {zoa:"Zoantídeos (zoas e palys)",mush:"Cogumelos (corallimorphs)",soft:"Softs (corais moles)",lps:"LPS",sps:"SPS",gorg:"Gorgônias",nps:"Não fotossintéticos (NPS)",outros:"Outros"};
-const GROUP_SHORT = {zoa:"Zoantídeo",mush:"Cogumelo",soft:"Soft",lps:"LPS",sps:"SPS",gorg:"Gorgônia",nps:"NPS",outros:"Outro"};
+/* Categorias da aba Animais. Para criar outra, acrescente um item aqui e os grupos dela em GROUP_LABEL, GROUP_SHORT e SPECIES.
+   frags: tem mudas (aparece na Vitrine). polyps: conta pólipos. rack: mostra zona do rack e dip. fem: artigo feminino. */
+const CATS = [
+  {k:"corais", l:"Corais",        one:"coral",        fem:false, frags:true,  polyps:true,  rack:true,  web:"coral",              groups:["zoa","mush","soft","lps","sps","gorg","nps","outros"]},
+  {k:"peixes", l:"Peixes",        one:"peixe",        fem:false, frags:false, polyps:false, rack:false, web:"peixe marinho",      groups:["palhaco","cirurgiao","gobi","bodiao","donzela","anthias","pseudo","cardinal","dragonete","anjo","peixe_outros"]},
+  {k:"invert", l:"Invertebrados", one:"invertebrado", fem:false, frags:false, polyps:false, rack:true,  web:"invertebrado marinho", groups:["camarao","caranguejo","caramujo","ourico","estrela","pepino","molusco","inv_outros"]},
+  {k:"anem",   l:"Anêmonas",      one:"anêmona",      fem:true,  frags:true,  polyps:false, rack:true,  web:"anêmona marinha",    groups:["anemona"]},
+  {k:"alga",   l:"Macroalgas",    one:"macroalga",    fem:true,  frags:true,  polyps:false, rack:true,  web:"macroalga marinha",  groups:["macroalga"]},
+];
+const GROUP_CAT = {}; CATS.forEach(k=>k.groups.forEach(g=>GROUP_CAT[g]=k));
+function catOf(c){ return GROUP_CAT[(c&&c.group)||""]||CATS[0]; }
+function catByKey(k){ return CATS.find(x=>x.k===k)||CATS[0]; }
+function newWord(k){ return (k.fem?"Nova ":"Novo ")+k.one; }
+function capWord(k){ return k.one.charAt(0).toUpperCase()+k.one.slice(1); }
+const GROUPS = CATS.flatMap(k=>k.groups);
+const GROUP_LABEL = {zoa:"Zoantídeos (zoas e palys)",mush:"Cogumelos (corallimorphs)",soft:"Softs (corais moles)",lps:"LPS",sps:"SPS",gorg:"Gorgônias",nps:"Não fotossintéticos (NPS)",outros:"Outros",
+  palhaco:"Palhaços",cirurgiao:"Cirurgiões (tangs)",gobi:"Gobies e blênios",bodiao:"Bodiões (wrasses)",donzela:"Donzelas e chromis",anthias:"Anthias",pseudo:"Gramma e dottybacks",cardinal:"Cardinais",dragonete:"Mandarins e dragonetes",anjo:"Anjos-anões",peixe_outros:"Outros peixes",
+  camarao:"Camarões",caranguejo:"Caranguejos e ermitões",caramujo:"Caramujos",ourico:"Ouriços",estrela:"Estrelas e ofiúros",pepino:"Pepinos-do-mar",molusco:"Tridacnas e moluscos",inv_outros:"Outros invertebrados",
+  anemona:"Anêmonas",macroalga:"Macroalgas"};
+const GROUP_SHORT = {zoa:"Zoantídeo",mush:"Cogumelo",soft:"Soft",lps:"LPS",sps:"SPS",gorg:"Gorgônia",nps:"NPS",outros:"Outro",
+  palhaco:"Palhaço",cirurgiao:"Cirurgião",gobi:"Goby/blênio",bodiao:"Bodião",donzela:"Donzela",anthias:"Anthias",pseudo:"Gramma/dottyback",cardinal:"Cardinal",dragonete:"Mandarim",anjo:"Anjo-anão",peixe_outros:"Outro",
+  camarao:"Camarão",caranguejo:"Caranguejo",caramujo:"Caramujo",ourico:"Ouriço",estrela:"Estrela",pepino:"Pepino",molusco:"Molusco",inv_outros:"Outro",
+  anemona:"Anêmona",macroalga:"Macroalga"};
 const SPECIES = {
   zoa:["Zoanthus","Palythoa","Protopalythoa","Isaurus"],
   mush:["Discosoma","Rhodactis","Ricordea florida","Ricordea yuma","Amplexidiscus","Actinodiscus"],
@@ -394,7 +423,28 @@ const SPECIES = {
   sps:["Acropora","Montipora","Stylophora","Pocillopora","Seriatopora (birdsnest)","Porites","Anacropora","Hydnophora","Psammocora","Pavona","Leptoseris","Stylocoeniella"],
   gorg:["Antillogorgia","Pterogorgia","Eunicea","Plexaura","Muricea","Diodogorgia","Rumphella","Menella"],
   nps:["Tubastraea (sun coral)","Dendronephthya","Scleronephthya","Chironephthya","Balanophyllia"],
-  outros:["Anêmona","Clam (Tridacna)","Esponja","Macroalga"]
+  outros:[],
+  palhaco:["Amphiprion ocellaris","Amphiprion percula","Amphiprion clarkii","Amphiprion frenatus","Amphiprion melanopus","Premnas biaculeatus (maroon)"],
+  cirurgiao:["Zebrasoma flavescens (yellow tang)","Zebrasoma xanthurum","Zebrasoma veliferum","Paracanthurus hepatus (blue tang)","Acanthurus leucosternon","Ctenochaetus (kole)"],
+  gobi:["Elacatinus","Valenciennea","Amblyeleotris","Gobiodon","Ecsenius","Salarias fasciatus (lawnmower)","Meiacanthus"],
+  bodiao:["Halichoeres","Cirrhilabrus (fairy)","Paracheilinus (flasher)","Pseudocheilinus hexataenia"],
+  donzela:["Chromis viridis","Chrysiptera parasema","Chrysiptera cyanea","Dascyllus"],
+  anthias:["Pseudanthias squamipinnis","Pseudanthias dispar","Serranocirrhitus latus"],
+  pseudo:["Gramma loreto","Gramma brasiliensis","Pseudochromis fridmani","Pseudochromis aldabraensis"],
+  cardinal:["Pterapogon kauderni (Banggai)","Sphaeramia nematoptera (pijama)"],
+  dragonete:["Synchiropus splendidus","Synchiropus picturatus"],
+  anjo:["Centropyge loricula (flame)","Centropyge bispinosa","Centropyge argi (cherub)"],
+  peixe_outros:[],
+  camarao:["Lysmata amboinensis (limpador)","Lysmata debelius (fire shrimp)","Lysmata wurdemanni (peppermint)","Stenopus hispidus","Ancylomenes pedersoni","Thor amboinensis (sexy shrimp)"],
+  caranguejo:["Clibanarius tricolor","Calcinus","Paguristes","Mithraculus sculptus (esmeralda)","Neopetrolisthes (porcelana)"],
+  caramujo:["Trochus","Turbo","Cerithium","Nassarius","Astraea","Strombus"],
+  ourico:["Mespilia globulus","Tripneustes","Echinometra","Diadema"],
+  estrela:["Fromia","Linckia","Archaster","Ofiúro (serpente)"],
+  pepino:["Holothuria","Pseudocolochirus","Synapta"],
+  molusco:["Tridacna maxima","Tridacna crocea","Tridacna squamosa","Tridacna derasa"],
+  inv_outros:["Esponja","Verme espanador (Sabellidae)","Tunicado"],
+  anemona:["Entacmaea quadricolor (BTA)","Heteractis magnifica","Heteractis crispa","Stichodactyla gigantea","Stichodactyla haddoni","Macrodactyla doreensis","Phymanthus (rock flower)","Epicystis crucifer (rock flower)","Condylactis gigantea"],
+  macroalga:["Chaetomorpha","Caulerpa","Halimeda","Gracilaria","Ulva","Botryocladia","Halymenia (dragon's breath)","Codium"]
 };
 const OLD_GROUP = {Zoanthus:["zoa","Zoanthus"],Palythoa:["zoa","Palythoa"],Mushroom:["mush",""],Ricordea:["mush","Ricordea florida"],Soft:["soft",""],LPS:["lps",""]};
 function normCoral(c){ if(OLD_GROUP[c.group]){ const [g,sp]=OLD_GROUP[c.group]; c=Object.assign({},c,{group:g,species:c.species||sp}); } if(!GROUP_LABEL[c.group]) c=Object.assign({},c,{group:"outros"}); return c; }
@@ -432,7 +482,9 @@ function status(p,v,q){ if(v==null) return "none"; const x = q==="<" ? v*0.98 : 
   if(x>=p.ok[0]-1e-9 && x<=p.ok[1]+1e-9) return "ok"; if(x>=p.w[0]-1e-9 && x<=p.w[1]+1e-9) return "warn"; return "bad"; }
 const SLAB = {ok:"No alvo", warn:"Atenção", bad:"Fora", none:"Sem dado"};
 const imgURL = id => id ? `${SB_URL}/storage/v1/object/public/photos/${id}` : "";
-function totals(c){ const fs=(c.frags||[]).filter(f=>!INACTIVE.has(f.status)); return {frags:fs.length, polyps:fs.reduce((a,f)=>a+(+f.polyps||0),0), avail:fs.filter(f=>f.status==="disponivel").length}; }
+function totals(c){ const fs=(c.frags||[]).filter(f=>!INACTIVE.has(f.status)); const pc=catOf(c).polyps; return {frags:fs.length, polyps:pc?fs.reduce((a,f)=>a+(+f.polyps||0),0):0, avail:fs.filter(f=>f.status==="disponivel").length}; }
+function statsLine(c,t){ const k=catOf(c); if(!k.frags&&!(c.frags||[]).length) return capWord(k);
+  return `${t.frags} muda${t.frags===1?"":"s"}${k.polyps?` · ${t.polyps} pólipo${t.polyps===1?"":"s"}`:""}`; }
 function initials(n){ return String(n||"?").replace(/^(Zoanthus|Zoa|Palythoa|Mush|Mushroom)\s+/i,"").split(/\s+/).slice(0,2).map(w=>w[0]||"").join("").toUpperCase(); }
 function coverFor(c, light){ const cv=c.cover||{}; const other = light==="blue"?"white":"blue"; if(cv[light]) return {id:cv[light],fallback:false}; if(cv[other]) return {id:cv[other],fallback:true}; return null; }
 function photosFor(c,light){
@@ -452,7 +504,7 @@ function photoBox(c, light, extraTag, frag, rotate){
   let pick = null;
   if(frag){ const p=frag.photos||{}; const o=light==="blue"?"white":"blue"; if(p[light]) pick={id:p[light],fallback:false}; else if(p[o]) pick={id:p[o],fallback:true}; }
   if(!pick) pick = coverFor(c, light);
-  const g = "g-"+(c.group||"outros");
+  const k=catOf(c); const g = k.k==="corais"?"g-"+(c.group||"outros"):"k-"+k.k;
   if(!pick) return `<div class="ph empty ${g}">${esc(initials(c.name))}${extraTag||""}</div>`;
   const isRef=(c.gallery||[]).some(g=>g.id===pick.id&&g.ref);
   const tag = (pick.fallback ? `<span class="tag">só luz ${light==="blue"?"branca":"azul"}</span>` : "") + (isRef?`<span class="tag tagref">referência</span>`:"");
@@ -488,7 +540,7 @@ function vPainel(){
   <section class="sec">
     <div class="sechead"><h2>Estoque</h2></div>
     <div class="tiles stock ${lay("painel")}">
-      <div class="card tile"><span class="lab">Corais (variedades)</span><span class="val num">${all.length}</span></div>
+      <div class="card tile"><span class="lab">Variedades</span><span class="val num">${all.length}</span></div>
       <div class="card tile"><span class="lab">Mudas ativas</span><span class="val num">${fr}</span></div>
       <div class="card tile"><span class="lab">Pólipos</span><span class="val num">${po}</span></div>
       <div class="card tile"><span class="lab">Disponíveis p/ venda</span><span class="val num">${av}</span></div>
@@ -556,15 +608,18 @@ const IC_LIST='<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true
 function laySeg(v){ const m=lay(v); return `<div class="seg lay" role="group" aria-label="Modo de exibição"><button data-act="layout" data-m="grid" aria-pressed="${m==="grid"}" aria-label="Galeria" title="Galeria">${IC_GRID}</button><button data-act="layout" data-m="list" aria-pressed="${m==="list"}" aria-label="Lista" title="Lista">${IC_LIST}</button></div>`; }
 const SORTS=[["name","Nome (A–Z)"],["polyps","Pólipos (mais → menos)"],["added_asc","Entrada no tanque (mais antigo primeiro)"],["added_desc","Entrada no tanque (mais recente primeiro)"],["price_asc","Preço (menor → maior)"],["price_desc","Preço (maior → menor)"]];
 const PHOTO_F=[["","Todas"],["blue","Com foto azul"],["white","Com foto branca"],["none","Sem foto"]];
-const F_DEFAULT={q:"",sort:"name",group:"",photo:""};
+const F_DEFAULT={q:"",sort:"name",group:"",photo:"",cat:""};
 S.F=(()=>{ let saved={}; try{ saved=JSON.parse(localStorage.getItem("ty-filters")||"{}"); }catch(e){}
-  const mk=k=>Object.assign({},F_DEFAULT,saved[k]||{},{q:""}); return {corais:mk("corais"),vitrine:mk("vitrine")}; })();
-function saveF(){ try{ const o={}; for(const k of ["corais","vitrine"]){ const {q,...rest}=S.F[k]; o[k]=rest; } localStorage.setItem("ty-filters",JSON.stringify(o)); }catch(e){} }
+  if(!saved.animais&&saved.corais) saved.animais=saved.corais;
+  const mk=k=>Object.assign({},F_DEFAULT,saved[k]||{},{q:""}); return {animais:mk("animais"),vitrine:mk("vitrine")}; })();
+if(S.layout&&!S.layout.animais&&S.layout.corais) S.layout.animais=S.layout.corais;
+function saveF(){ try{ const o={}; for(const k of ["animais","vitrine"]){ const {q,...rest}=S.F[k]; o[k]=rest; } localStorage.setItem("ty-filters",JSON.stringify(o)); }catch(e){} }
 function coralPrice(c){ const ps=(c.frags||[]).filter(f=>!INACTIVE.has(f.status)&&+f.price>0).map(f=>+f.price); return ps.length?Math.min(...ps):null; }
 function hasPhoto(c,f,l){ if(f) return !!((f.photos||{})[l]||(c.cover||{})[l]); return !!((c.cover||{})[l]||(c.frags||[]).some(x=>(x.photos||{})[l])); }
 function applyF(items,F){
   const q=F.q.trim().toLowerCase();
-  let out=items.filter(it=>(!F.group||it.c.group===F.group)&&(!q||String(it.c.name).toLowerCase().includes(q)));
+  const fk=F.cat?catByKey(F.cat):null;
+  let out=items.filter(it=>(!fk||catOf(it.c)===fk)&&(!F.group||it.c.group===F.group||(fk&&GROUP_CAT[F.group]!==fk))&&(!q||String(it.c.name).toLowerCase().includes(q)));
   if(F.photo==="blue") out=out.filter(it=>hasPhoto(it.c,it.f,"blue"));
   else if(F.photo==="white") out=out.filter(it=>hasPhoto(it.c,it.f,"white"));
   else if(F.photo==="none") out=out.filter(it=>!hasPhoto(it.c,it.f,"blue")&&!hasPhoto(it.c,it.f,"white"));
@@ -581,8 +636,9 @@ function applyF(items,F){
   return out.sort(cmp);
 }
 function filterBar(view,count,total){
-  const F=S.F[view]; const n=(F.sort!=="name")+(F.group?1:0)+(F.photo?1:0);
-  const used=GROUPS.filter(g=>S.corals.some(c=>c.group===g));
+  const F=S.F[view]; const fk=F.cat?catByKey(F.cat):null; const grp=(F.group&&(!fk||GROUP_CAT[F.group]===fk))?F.group:"";
+  const n=(F.sort!=="name")+(grp?1:0)+(F.photo?1:0);
+  const used=GROUPS.filter(g=>(!fk||GROUP_CAT[g]===fk)&&S.corals.some(c=>c.group===g));
   const chip=(k,v,l)=>`<button data-act="fset" data-k="${k}" data-v="${v}" aria-pressed="${F[k]===v}">${l}</button>`;
   const sortLabel=(SORTS.find(x=>x[0]===F.sort)||SORTS[0])[1];
   return `<div class="fbar">
@@ -590,23 +646,30 @@ function filterBar(view,count,total){
       <button class="btn fbtn" data-act="ftoggle" aria-expanded="${!!S.fOpen}" aria-controls="fpanel">Filtros${n?` <span class="badge">${n}</span>`:""}<span class="chev" aria-hidden="true">▾</span></button></div>
     ${S.fOpen?`<div class="card fpanel" id="fpanel">
       <div class="field"><label for="f-sort">Ordenar por</label><select id="f-sort" data-fk="sort">${SORTS.map(([k,l])=>`<option value="${k}" ${F.sort===k?"selected":""}>${l}</option>`).join("")}</select></div>
-      <div class="field"><span class="flabel">Grupo</span><div class="filters">${chip("group","","Todos")}${used.map(g=>chip("group",g,GROUP_SHORT[g])).join("")}</div></div>
+      ${used.length>1?`<div class="field"><span class="flabel">Grupo</span><div class="filters"><button data-act="fset" data-k="group" data-v="" aria-pressed="${!grp}">Todos</button>${used.map(g=>chip("group",g,GROUP_SHORT[g])).join("")}</div></div>`:""}
       <div class="field"><span class="flabel">Foto</span><div class="filters">${PHOTO_F.map(([k,l])=>chip("photo",k,l)).join("")}</div></div>
       <div class="frow"><span class="small muted">Mostrando ${count} de ${total}</span><span style="margin-left:auto;display:flex;gap:6px"><button class="btn ghost sm" data-act="fclear" ${n?"":"disabled"}>Limpar</button><button class="btn sm" data-act="ftoggle">Fechar</button></span></div>
     </div>`:(n||F.q?`<span class="small muted">${count} de ${total}${F.sort!=="name"?" · "+sortLabel:""}</span>`:"")}
   </div>`;
 }
-function vCorais(){
+function catBar(){
+  const F=S.F.animais; const cnt=k=>S.corals.filter(c=>catOf(c)===k).length;
+  const b=(v,l,n)=>`<button data-act="fcat" data-v="${v}" aria-pressed="${(F.cat||"")===v}">${l}<span class="n">${n}</span></button>`;
+  return `<div class="cats" role="group" aria-label="Categoria">${b("","Todos",S.corals.length)}${CATS.map(k=>b(k.k,k.l,cnt(k))).join("")}</div>`;
+}
+function vAnimais(){
+  const F=S.F.animais; const fk=F.cat?catByKey(F.cat):null;
   const all=S.corals.map(c=>{ const t=totals(c); return {c,polyps:t.polyps,added:c.addedAt||"",price:coralPrice(c)}; });
-  const list=applyF(all,S.F.corais);
+  const list=applyF(all,F); const inCat=fk?all.filter(it=>catOf(it.c)===fk).length:all.length;
   const cards=list.map(({c})=>{const t=totals(c); const avail=t.avail?`<span class="tag tagr">${t.avail} à venda</span>`:"";
     return `<button class="ccard" data-act="open" data-id="${esc(c.id)}">${photoBox(c,S.light,avail,null,true)}
-      <div class="info"><span class="name">${esc(c.name)}</span><span class="stats num">${t.frags} muda${t.frags===1?"":"s"} · ${t.polyps} pólipo${t.polyps===1?"":"s"}</span>
+      <div class="info"><span class="name">${esc(c.name)}</span><span class="stats num">${statsLine(c,t)}</span>
       <span><span class="chip neutral">${esc(c.species?c.species.replace(/ \(.*\)$/,""):(GROUP_SHORT[c.group]||"—"))}</span></span></div></button>`;}).join("");
   return `<section class="sec">
-    <div class="sechead"><h2>Corais</h2><div class="toolbar">${lightSeg()}${laySeg("corais")}<button class="btn primary edit" data-act="newcoral">Adicionar</button></div></div>
-    ${filterBar("corais",list.length,all.length)}
-    ${cards?`<div class="grid ${lay("corais")}">${cards}</div>`:`<div class="card empty-state">${S.corals.length?"Nenhum coral com esses filtros.":"Nenhum coral cadastrado ainda."}</div>`}
+    <div class="sechead"><h2>Animais</h2><div class="toolbar">${lightSeg()}${laySeg("animais")}<button class="btn primary edit" data-act="newcoral">Adicionar</button></div></div>
+    ${catBar()}
+    ${filterBar("animais",list.length,inCat)}
+    ${cards?`<div class="grid ${lay("animais")}">${cards}</div>`:`<div class="card empty-state">${inCat?"Nada com esses filtros.":fk?`Nenhum${fk.fem?"a":""} ${esc(fk.one)} cadastrad${fk.fem?"a":"o"} ainda.`:"Nada cadastrado ainda."}</div>`}
   </section>`;
 }
 
@@ -625,14 +688,14 @@ function vVitrine(){
   const items=applyF(all,S.F.vitrine);
   const cards=items.map(({c,f})=>`<button class="ccard" data-act="open" data-id="${esc(c.id)}">${vitPhoto(c,f)}
      <div class="info"><span class="name">${esc(c.name)}</span>
-     <span class="stats num">${esc(f.label||"Muda")} · ${+f.polyps||0} pólipo${(+f.polyps||0)===1?"":"s"}</span>
+     <span class="stats num">${esc(f.label||"Muda")}${catOf(c).polyps?` · ${+f.polyps||0} pólipo${(+f.polyps||0)===1?"":"s"}`:""}</span>
      <span class="price">${f.price?("R$ "+fmt(f.price,0)):"Sob consulta"}</span>
      ${f.photoDate?`<span class="small muted">foto de ${fmtDate(f.photoDate)}</span>`:""}</div></button>`).join("");
   return `<section class="sec">
     <div class="card vit-head"><h2>Vitrine</h2><span class="muted small">Cada foto é da muda que está à venda, sob luz azul e branca. O que você vê é o que leva.</span>
       <div class="toolbar">${vitSeg()}${laySeg("vitrine")}<span class="chip acc">${all.length} muda${all.length===1?"":"s"} disponíve${all.length===1?"l":"is"}</span></div></div>
     ${all.length?filterBar("vitrine",items.length,all.length):""}
-    ${cards?`<div class="grid ${lay("vitrine")}">${cards}</div>`:all.length?`<div class="card empty-state">Nenhuma muda com esses filtros.</div>`:`<div class="card empty-state"><span>Nenhuma muda marcada como <b>Disponível</b>.</span><span class="small">Abra um coral, mude o status da muda para Disponível e envie a foto dela.</span></div>`}
+    ${cards?`<div class="grid ${lay("vitrine")}">${cards}</div>`:all.length?`<div class="card empty-state">Nenhuma muda com esses filtros.</div>`:`<div class="card empty-state"><span>Nenhuma muda marcada como <b>Disponível</b>.</span><span class="small">Na aba Animais, abra o coral (ou anêmona, ou macroalga), mude o status da muda para Disponível e envie a foto dela.</span></div>`}
   </section>`;
 }
 
@@ -692,7 +755,7 @@ function render(){
   if(S.authReady && !S.session){ $("#view").innerHTML=vLogin(); $("#nav").hidden=true; $("#tankpick").hidden=true; return; }
   $("#nav").hidden=false; renderTankPick();
   const v=S.view; document.querySelectorAll("nav a").forEach(a=>a.toggleAttribute("aria-current",false)||a.setAttribute("aria-current",a.dataset.v===v?"page":"false"));
-  const html = (S.tanksLoaded&&!S.tanks.length&&v!=="conta")?vNoTank(): v==="parametros"?vParametros(): v==="corais"?vCorais(): v==="vitrine"?vVitrine(): v==="conta"?vConta(): vPainel();
+  const html = (S.tanksLoaded&&!S.tanks.length&&v!=="conta")?vNoTank(): v==="parametros"?vParametros(): v==="animais"?vAnimais(): v==="vitrine"?vVitrine(): v==="conta"?vConta(): vPainel();
   const view=$("#view"); const hadQ=document.activeElement&&document.activeElement.id==="q"; const pos=hadQ?document.activeElement.selectionStart:0;
   view.innerHTML=html;
   if(hadQ){ const q=$("#q"); if(q){ q.focus(); try{q.setSelectionRange(pos,pos);}catch(e){} } }
@@ -715,7 +778,7 @@ function growthSVG(h){
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Pólipos ao longo do tempo" style="width:100%;height:auto"><style>text{fill:var(--muted);font:10px var(--mono)}</style>${g}</svg>`;
 }
 function modalCoral(){
-  const c=S.draft; const t=totals(c); const gal=gallerySorted(c);
+  const c=S.draft; const t=totals(c); const gal=gallerySorted(c); const K=catOf(c); const showFrags=K.frags||(c.frags||[]).length>0;
   const slides=photosFor(c,S.light);
   let main;
   if(slides.length<1) main=photoBox(c,S.light);
@@ -730,7 +793,7 @@ function modalCoral(){
       ${photoBox(c,S.light,"",f)}
       <div class="fbody">
         <div class="row"><input class="lbl" data-ff="label" data-frag="${esc(f.id)}" value="${esc(f.label||("Muda "+(i+1)))}" aria-label="Nome da muda">
-          <span class="stepper"><button class="edit" data-act="pol" data-frag="${esc(f.id)}" data-d="-1" aria-label="Menos um pólipo">−</button><span class="num">${+f.polyps||0} pól.</span><button class="edit" data-act="pol" data-frag="${esc(f.id)}" data-d="1" aria-label="Mais um pólipo">+</button></span></div>
+          ${K.polyps?`<span class="stepper"><button class="edit" data-act="pol" data-frag="${esc(f.id)}" data-d="-1" aria-label="Menos um pólipo">−</button><span class="num">${+f.polyps||0} pól.</span><button class="edit" data-act="pol" data-frag="${esc(f.id)}" data-d="1" aria-label="Mais um pólipo">+</button></span>`:""}</div>
         <div class="row">
           <select data-ff="status" data-frag="${esc(f.id)}" aria-label="Status da muda">${Object.entries(STATUS).map(([k,l])=>`<option value="${k}" ${f.status===k?"selected":""}>${l}</option>`).join("")}</select>
           <input class="price num" data-ff="price" data-frag="${esc(f.id)}" inputmode="decimal" placeholder="R$ preço" value="${f.price!=null?esc(String(f.price).replace(".",",")):""}" aria-label="Preço">
@@ -742,7 +805,7 @@ function modalCoral(){
       </div>
     </div>`).join("");
   return `<div class="overlay" data-act="bgclose"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(c.name)}">
-    <div class="mhead"><div><h2>${esc(c.name||(S.isNew?"Novo coral":"Sem nome"))}</h2><span class="small muted num">${S.isNew?"Ainda não adicionado · ":""}${t.frags} muda${t.frags===1?" ativa":"s ativas"} · ${t.polyps} pólipo${t.polyps===1?"":"s"}${t.avail?` · ${t.avail} à venda`:""}</span></div>
+    <div class="mhead"><div><h2>${esc(c.name||(S.isNew?newWord(K):"Sem nome"))}</h2><span class="small muted num">${S.isNew?"Ainda não adicionado · ":""}${showFrags?`${t.frags} muda${t.frags===1?" ativa":"s ativas"}${K.polyps?` · ${t.polyps} pólipo${t.polyps===1?"":"s"}`:""}${t.avail?` · ${t.avail} à venda`:""}`:esc(K.l)}</span></div>
       <button class="btn" data-act="close">Fechar</button></div>
     <div class="mbody">
       <div class="cols">
@@ -761,20 +824,21 @@ function modalCoral(){
         <div style="display:grid;gap:18px">
           <div class="form">
             <div class="field wide"><label for="cf-name">Nome</label><input id="cf-name" data-cf="name" value="${esc(c.name)}"></div>
-            <div class="field"><label for="cf-group">Grupo</label><select id="cf-group" data-cf="group">${GROUPS.map(g=>`<option value="${g}" ${c.group===g?"selected":""}>${GROUP_LABEL[g]}</option>`).join("")}</select></div>
+            <div class="field"><label for="cf-cat">Categoria</label><select id="cf-cat" data-cf="cat">${CATS.map(k=>`<option value="${k.k}" ${K===k?"selected":""}>${k.l}</option>`).join("")}</select></div>
+            ${K.groups.length>1?`<div class="field"><label for="cf-group">Grupo</label><select id="cf-group" data-cf="group">${K.groups.map(g=>`<option value="${g}" ${c.group===g?"selected":""}>${GROUP_LABEL[g]}</option>`).join("")}</select></div>`:""}
             ${speciesField("cf","data-cf",c.group,c.species||"",S.spOther)}
-            <div class="field"><label for="cf-zone">Zona do rack</label><select id="cf-zone" data-cf="zone">${Object.entries(ZONES).map(([k,l])=>`<option value="${k}" ${(c.zone||"")===k?"selected":""}>${l}</option>`).join("")}</select></div>
+            ${K.rack?`<div class="field"><label for="cf-zone">Zona do rack</label><select id="cf-zone" data-cf="zone">${Object.entries(ZONES).map(([k,l])=>`<option value="${k}" ${(c.zone||"")===k?"selected":""}>${l}</option>`).join("")}</select></div>`:""}
             <div class="field"><label for="cf-origin">Origem</label><input id="cf-origin" data-cf="origin" value="${esc(c.origin||"")}" placeholder="Display, loja, leilão…"></div>
-            <div class="field"><label for="cf-added">Entrada no mudário</label><input id="cf-added" type="date" data-cf="addedAt" value="${esc(c.addedAt||"")}"></div>
-            <div class="field"><label for="cf-dip">Último dip</label><input id="cf-dip" type="date" data-cf="dippedAt" value="${esc(c.dippedAt||"")}"></div>
+            <div class="field"><label for="cf-added">Entrada no ${K.k==="peixes"?"aquário":"mudário"}</label><input id="cf-added" type="date" data-cf="addedAt" value="${esc(c.addedAt||"")}"></div>
+            ${K.rack?`<div class="field"><label for="cf-dip">Último dip</label><input id="cf-dip" type="date" data-cf="dippedAt" value="${esc(c.dippedAt||"")}"></div>`:""}
             <div class="field wide"><label for="cf-notes">Notas</label><textarea id="cf-notes" data-cf="notes" placeholder="Comportamento, PAR, pragas observadas, vizinhos…">${esc(c.notes||"")}</textarea></div>
           </div>
-          <div class="sec">
+          ${showFrags?`<div class="sec">
             <div class="sechead"><h3>Mudas</h3><button class="btn sm edit" data-act="addfrag">Adicionar muda</button></div>
             <div class="frags">${frags||`<div class="card empty-state small">Nenhuma muda.</div>`}</div>
-          </div>
-          <div class="sec"><h3>Crescimento (pólipos nas mudas ativas)</h3><div class="card" style="padding:10px 12px">${growthSVG(c.history)}</div></div>
-          ${S.isNew?"":`<div class="toolbar edit"><button class="btn sm ghost danger" data-act="delcoral">${S.confirm.coral?"Toque de novo para apagar este coral":"Apagar coral"}</button></div>`}
+          </div>`:""}
+          ${K.polyps?`<div class="sec"><h3>Crescimento (pólipos nas mudas ativas)</h3><div class="card" style="padding:10px 12px">${growthSVG(c.history)}</div></div>`:""}
+          ${S.isNew?"":`<div class="toolbar edit"><button class="btn sm ghost danger" data-act="delcoral">${S.confirm.coral?`Toque de novo para apagar ${K.fem?"esta":"este"} ${esc(K.one)}`:`Apagar ${esc(K.one)}`}</button></div>`}
         </div>
       </div>
     </div>${saveBar()}</div></div>`;
@@ -809,7 +873,7 @@ function modalNewCoral(){
     <form class="mbody" id="coralform">
       <div class="form">
         <div class="field wide"><label for="n-name">Nome</label><input id="n-name" data-nc="name" required value="${esc(n.name)}" placeholder="Zoanthus Utter Chaos"></div>
-        <div class="field"><label for="n-group">Grupo</label><select id="n-group" data-nc="group">${GROUPS.map(g=>`<option value="${g}" ${n.group===g?"selected":""}>${GROUP_LABEL[g]}</option>`).join("")}</select></div>
+        <div class="field"><label for="n-group">Grupo</label><select id="n-group" data-nc="group">${CATS[0].groups.map(g=>`<option value="${g}" ${n.group===g?"selected":""}>${GROUP_LABEL[g]}</option>`).join("")}</select></div>
         ${speciesField("n","data-nc",n.group,n.species,n.spOther)}
         <div class="field"><label for="n-polyps">Pólipos na primeira muda</label><input id="n-polyps" data-nc="polyps" type="number" min="0" value="${esc(n.polyps)}"></div>
         <div class="field"><label for="n-origin">Origem</label><input id="n-origin" data-nc="origin" value="${esc(n.origin)}" placeholder="Loja, leilão, display…"></div>
@@ -848,14 +912,15 @@ function closeModalNow(){ S.pendingDeletes=[]; if(S.isNew&&S.newUploads&&S.newUp
 const saveT={}, pending={}, chains={};
 function snapHistory(c){ const t=totals(c), d=today(); c.history=c.history||[]; const h=c.history; if(h.length&&h[h.length-1].d===d) h[h.length-1]={d,frags:t.frags,polyps:t.polyps}; else h.push({d,frags:t.frags,polyps:t.polyps}); }
 function snapFrag(f){ const d=today(); f.history=f.history||[]; const h=f.history; if(h.length&&h[h.length-1].d===d) h[h.length-1]={d,polyps:+f.polyps||0}; else h.push({d,polyps:+f.polyps||0}); }
+function newFrags(c){ const K=catOf(c); if(K.frags&&!(c.frags||[]).length){ const f={id:rid("f"),label:"Muda 1",polyps:K.polyps?1:0,status:"matriz",photos:{},history:[]}; snapFrag(f); c.frags=[f]; } }
 function saveCoral(){ if(!S.draft) return; S.dirty=true; S.confirmClose=false; updateSaveBar(); }
 function saveBar(){
-  if(S.isNew&&!S.confirmClose) return `<div class="mfoot dirty edit" id="savebar"><span class="st">${S.saving?"Adicionando…":"Novo coral, ainda não adicionado"}</span>
+  if(S.isNew&&!S.confirmClose) return `<div class="mfoot dirty edit" id="savebar"><span class="st">${S.saving?"Adicionando…":newWord(catOf(S.draft))+", ainda não adicionad"+(catOf(S.draft).fem?"a":"o")}</span>
     <button class="btn ghost" data-act="discard" data-close="1" ${S.saving?"disabled":""}>Cancelar</button>
-    <button class="btn primary" data-act="savecoral" ${S.saving?"disabled":""}>Adicionar coral</button></div>`;
+    <button class="btn primary" data-act="savecoral" ${S.saving?"disabled":""}>Adicionar ${esc(catOf(S.draft).one)}</button></div>`;
   if(S.confirmClose) return `<div class="mfoot ask" id="savebar"><span class="st">Você tem alterações não salvas.</span>
     <button class="btn ghost" data-act="keepediting">Continuar editando</button>
-    <button class="btn ghost danger" data-act="discard" data-close="1">${S.isNew?"Descartar coral":"Descartar e fechar"}</button>
+    <button class="btn ghost danger" data-act="discard" data-close="1">${S.isNew?"Descartar "+esc(catOf(S.draft).one):"Descartar e fechar"}</button>
     <button class="btn primary" data-act="savecoral" data-close="1" ${S.saving?"disabled":""}>${S.isNew?"Adicionar e fechar":"Salvar e fechar"}</button></div>`;
   return `<div class="mfoot ${S.dirty?"dirty":""} edit" id="savebar"><span class="st">${S.saving?"Salvando…":S.dirty?"Alterações não salvas":"Tudo salvo"}</span>
     <button class="btn ghost" data-act="discard" ${S.dirty&&!S.saving?"":"disabled"}>Descartar</button>
@@ -864,12 +929,12 @@ function saveBar(){
 function updateSaveBar(){ const b=$("#savebar"); if(b) b.outerHTML=saveBar(); }
 async function saveCoralNow(){
   if(!S.draft||!S.dirty||S.saving) return;
-  if(!String(S.draft.name||"").trim()){ S.confirmClose=false; renderModal(); toast("Informe o nome do coral.",true); setTimeout(()=>{ const n=$("#cf-name"); if(n) n.focus(); },60); return; }
+  if(!String(S.draft.name||"").trim()){ S.confirmClose=false; renderModal(); toast("Informe o nome.",true); setTimeout(()=>{ const n=$("#cf-name"); if(n) n.focus(); },60); return; }
   const id=S.draft.id; const c=clone(S.draft); delete c.id; c.updatedAt=new Date().toISOString();
   S.saving=true; updateSaveBar();
   const wasNew=S.isNew;
   try{ await S.db.doc("corals/"+id).set(c); S.dirty=false; S.confirmClose=false; S.newUploads=[]; S.isNew=false;
-    const del=(S.pendingDeletes||[]).splice(0); if(del.length&&S.sb) S.sb.storage.from("photos").remove(del).catch(()=>{}); toast(wasNew?"Coral adicionado":"Alterações salvas"); }
+    const del=(S.pendingDeletes||[]).splice(0); if(del.length&&S.sb) S.sb.storage.from("photos").remove(del).catch(()=>{}); toast(wasNew?capWord(catOf(c))+(catOf(c).fem?" adicionada":" adicionado"):"Alterações salvas"); }
   catch(e){ toast(errMsg(e),true); }
   finally{ S.saving=false; if(S.modalKind==="coral") renderModal(); }
 }
@@ -976,7 +1041,7 @@ async function importBlob(blob,light,srcUrl){
   toast("Foto de referência adicionada. Toque em Salvar alterações.");
 }
 function webPanel(c){
-  const q=(c.name||"")+" coral";
+  const q=(c.name||"")+" "+catOf(c).web;
   const g="https://www.google.com/search?tbm=isch&q="+encodeURIComponent(q);
   return `<div class="card webp">
     <h3>Buscar foto na internet</h3>
@@ -1031,6 +1096,7 @@ const A = {
   ftoggle(){ S.fOpen=!S.fOpen; render(); },
   layout(el){ S.layout[S.view]=el.dataset.m; try{ localStorage.setItem("ty-layout",JSON.stringify(S.layout)); }catch(e){} render(); },
   fset(el){ const F=S.F[S.view]; if(!F) return; F[el.dataset.k]=el.dataset.v; saveF(); render(); },
+  fcat(el){ const F=S.F.animais; F.cat=el.dataset.v; if(F.group&&F.cat&&GROUP_CAT[F.group]!==catByKey(F.cat)) F.group=""; saveF(); render(); },
   fclear(){ const F=S.F[S.view]; if(!F) return; Object.assign(F,{sort:"name",group:"",photo:""}); saveF(); render(); },
   open(el){ openCoral(el.dataset.id); },
   close(){ closeModal(); },
@@ -1038,8 +1104,8 @@ const A = {
   newtest(){ S.editTest=null; S.modalKind="test"; renderModal(); },
   edittest(el){ const t=S.tests.find(x=>x.id===el.dataset.id); if(!t) return; S.editTest=clone(t); S.modalKind="test"; renderModal(); },
   async deltest(){ if(!armConfirm("test")){ renderModal(); return; } const id=S.editTest.id; try{ await S.db.doc("tests/"+id).delete(); toast("Teste apagado"); closeModal(); }catch(e){ toast(errMsg(e),true); } },
-  newcoral(){ const f={id:rid("f"),label:"Muda 1",polyps:1,status:"matriz",photos:{},history:[]}; snapFrag(f);
-    const c={id:rid("c"),name:"",group:"zoa",species:"",origin:"",addedAt:today(),dippedAt:today(),zone:"",notes:"",cover:{},gallery:[],frags:[f],history:[]}; snapHistory(c);
+  newcoral(){ const K=catByKey(S.F.animais.cat||"corais");
+    const c={id:rid("c"),name:"",group:K.groups[0],species:"",origin:"",addedAt:today(),dippedAt:K.rack?today():"",zone:"",notes:"",cover:{},gallery:[],frags:[],history:[]}; newFrags(c); snapHistory(c);
     S.draft=c; S.isNew=true; S.pendingDeletes=[]; S.dirty=true; S.confirmClose=false; S.newUploads=[]; S.webOpen=false; S.webBlob=null; S.spOther=false; S.galleryPick=null; S.modalKind="coral"; renderModal();
     setTimeout(()=>{ const n=$("#cf-name"); if(n) n.focus(); },60); },
   gpick(el){ const g=(S.draft.gallery||[]).find(x=>x.id===el.dataset.id); if(!g) return; S.light=g.light; S.carTo=el.dataset.id; renderModal(); render(); },
@@ -1052,13 +1118,13 @@ const A = {
   carprev(){ const c=$("#car"); if(c) c.scrollBy({left:-c.clientWidth,behavior:"smooth"}); },
   carnext(){ const c=$("#car"); if(c) c.scrollBy({left:c.clientWidth,behavior:"smooth"}); },
   pol(el){ const f=fragById(el.dataset.frag); if(!f) return; f.polyps=Math.max(0,(+f.polyps||0)+(+el.dataset.d)); snapFrag(f); snapHistory(S.draft); renderModal(); saveCoral(900); },
-  addfrag(){ const c=S.draft; c.frags=c.frags||[]; const f={id:rid("f"),label:"Muda "+(c.frags.length+1),polyps:1,status:"crescendo",photos:{},history:[]}; snapFrag(f); c.frags.push(f); snapHistory(c); renderModal(); saveCoral(300); },
+  addfrag(){ const c=S.draft; c.frags=c.frags||[]; const f={id:rid("f"),label:"Muda "+(c.frags.length+1),polyps:catOf(c).polyps?1:0,status:"crescendo",photos:{},history:[]}; snapFrag(f); c.frags.push(f); snapHistory(c); renderModal(); saveCoral(300); },
   delfrag(el){ const k="f"+el.dataset.frag; if(!armConfirm(k)){ renderModal(); return; } S.confirm[k]=false; S.draft.frags=S.draft.frags.filter(f=>f.id!==el.dataset.frag); snapHistory(S.draft); renderModal(); saveCoral(200); },
   async cover(el){ const l=el.dataset.l; const id=await uploadPhoto(); if(!id||!S.draft) return; (S.newUploads=S.newUploads||[]).push(id); const c=S.draft; c.cover=Object.assign({},c.cover,{[l]:id}); c.gallery=c.gallery||[]; c.gallery.push({id,light:l,d:today()}); S.light=l; S.galleryPick=null; renderModal(); saveCoral(0); toast("Foto adicionada. Toque em Salvar alterações."); },
   async fragphoto(el){ const l=el.dataset.l, fid=el.dataset.frag; const id=await uploadPhoto(); if(!id||!S.draft) return; (S.newUploads=S.newUploads||[]).push(id); const f=fragById(fid); if(!f) return;
     f.photos=Object.assign({},f.photos,{[l]:id}); f.photoDate=today(); const c=S.draft; c.gallery=c.gallery||[]; c.gallery.push({id,light:l,d:today(),frag:fid}); S.light=l; renderModal(); saveCoral(0); toast("Foto adicionada. Toque em Salvar alterações."); },
   async delcoral(){ if(!armConfirm("coral")){ renderModal(); return; } const id=S.draft.id; S.dirty=false;
-    try{ await S.db.doc("corals/"+id).delete(); toast("Coral apagado"); S.modalKind=null; S.draft=null; S.confirm={}; renderModal(); }catch(e){ toast(errMsg(e),true); } },
+    try{ await S.db.doc("corals/"+id).delete(); toast(capWord(catOf(S.draft))+(catOf(S.draft).fem?" apagada":" apagado")); S.modalKind=null; S.draft=null; S.confirm={}; renderModal(); }catch(e){ toast(errMsg(e),true); } },
 };
 document.addEventListener("click", e=>{ if(S.tpOpen&&!(e.target.closest&&e.target.closest("#tankpick"))){ S.tpOpen=false; renderTankPick(); }
   const el=e.target.closest("[data-act]"); if(!el) return; const f=A[el.dataset.act]; if(!f) return; if(el.dataset.act!=="bgclose") e.preventDefault(); f(el,e); });
@@ -1083,6 +1149,9 @@ document.addEventListener("change", e=>{
     S.nc[t.dataset.nc]=t.value; return;
   }
   if(!S.draft) return;
+  if(t.dataset.cf==="cat"){ const K=catByKey(t.value); if(catOf(S.draft)===K) return; S.draft.group=K.groups[0]; S.draft.species=""; S.spOther=false;
+    if(S.isNew){ const untouched=(S.draft.frags||[]).length===1&&!Object.keys(S.draft.frags[0].photos||{}).length&&!S.draft.frags[0].price; if(!K.frags&&untouched) S.draft.frags=[]; else if(K.frags) newFrags(S.draft); if(!K.rack) S.draft.dippedAt=""; S.draft.frags.forEach(f=>{ if(!K.polyps) f.polyps=0; }); }
+    snapHistory(S.draft); renderModal(); saveCoral(); return; }
   if(t.dataset.cf==="group"){ S.draft.group=t.value; S.draft.species=""; S.spOther=false; renderModal(); saveCoral(); return; }
   if(t.dataset.cf==="speciesSel"){ if(t.value==="__other"){ S.spOther=true; S.draft.species=""; } else { S.spOther=false; S.draft.species=t.value; } renderModal(); saveCoral(); return; }
   if(t.dataset.cf==="check"){ S.draft.check=t.checked; saveCoral(200); }
@@ -1163,7 +1232,7 @@ function renderTankPick(){
 function vNoTank(){
   return `<section class="sec"><div class="card empty-state" style="padding:24px;display:grid;gap:12px;justify-items:center;text-align:center">
     <span style="font-size:36px">🐠</span><h2>Cadastre seu primeiro aquário</h2>
-    <span class="small muted">Testes, corais e vitrine ficam separados por aquário.</span>
+    <span class="small muted">Testes, animais e vitrine ficam separados por aquário.</span>
     <button class="btn primary" data-act="tpnew">+ Novo aquário</button></div></section>`;
 }
 /* lista para editar e reordenar */
@@ -1220,7 +1289,7 @@ function modalTank(){
     return `<div class="card dangerbox"><h3 style="color:var(--bad)">Excluir “${esc(k.origName)}”</h3>
       ${last?`<span class="small">Este é o seu único aquário. Crie outro antes de excluir este.</span>`:`
       <span class="small"><b>Todos os dados deste aquário serão apagados</b> e isso não pode ser desfeito:</span>
-      <ul class="small"><li>${n.tests} teste(s) de água</li><li>${n.corals} coral(is) e ${n.frags} muda(s)</li><li>${n.photos.length} foto(s)</li></ul>
+      <ul class="small"><li>${n.tests} teste(s) de água</li><li>${n.corals} item(ns) da aba Animais e ${n.frags} muda(s)</li><li>${n.photos.length} foto(s)</li></ul>
       <span class="small muted">Se quiser guardar uma cópia, exporte o backup na aba Conta antes.</span>
       <div class="field"><label for="tk-delname">Para confirmar, digite o nome do aquário</label><input id="tk-delname" autocomplete="off" placeholder="${esc(k.origName)}"></div>
       <div class="toolbar" style="justify-content:space-between"><button type="button" class="btn ghost" data-act="tkdelcancel">Cancelar</button>
@@ -1305,7 +1374,7 @@ Object.assign(A,{
 
 /* ---------- routing ---------- */
 function safeRender(){ try{ render(); }catch(e){ fail("Erro ao desenhar a tela: "+(e&&e.message||e)); } }
-function route(){ const h=location.hash.replace("#",""); S.view=["painel","parametros","corais","vitrine","conta"].includes(h)?h:"painel"; safeRender(); }
+function route(){ let h=location.hash.replace("#",""); if(h==="corais"){ history.replaceState(null,"","#animais"); h="animais"; } S.view=["painel","parametros","animais","vitrine","conta"].includes(h)?h:"painel"; safeRender(); }
 window.addEventListener("hashchange", route);
 route();
 
