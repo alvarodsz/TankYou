@@ -384,7 +384,7 @@ html,body{overscroll-behavior-y:contain}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.24";
+const APP_VERSION="v1.25";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -782,7 +782,7 @@ function render(){
 }
 
 /* ---------- coral modal ---------- */
-function openCoral(id){ const c=S.corals.find(x=>x.id===id); if(!c) return; S.draft=clone(c); S.isNew=false; S.pendingDeletes=[]; S.dirty=false; S.confirmClose=false; S.newUploads=[]; S.webOpen=false; S.webBlob=null; S.spOther=false; S.orOther=false; S.galleryPick=null; S.modalKind="coral"; renderModal(); }
+function openCoral(id){ const c=S.corals.find(x=>x.id===id); if(!c) return; S.draft=clone(c); S.isNew=false; S.pendingDeletes=[]; S.dirty=false; S.confirmClose=false; S.newUploads=[]; S.webOpen=false; S.webBlob=null; S.spOther=false; S.orOther=false; S.dipTouched=false; S.galleryPick=null; S.modalKind="coral"; renderModal(); }
 function gallerySorted(c){ return (c.gallery||[]).slice().sort((a,b)=>a.d<b.d?1:-1); }
 function growthSVG(h){
   if(!h||h.length<2) return `<div class="nodata">O gráfico de crescimento aparece a partir da segunda contagem de pólipos.</div>`;
@@ -935,7 +935,7 @@ function snapHistory(c){ const t=totals(c), d=today(); c.history=c.history||[]; 
 function snapFrag(f){ const d=today(); f.history=f.history||[]; const h=f.history; if(h.length&&h[h.length-1].d===d) h[h.length-1]={d,polyps:+f.polyps||0}; else h.push({d,polyps:+f.polyps||0}); }
 function newFrags(c){ const K=catOf(c); if(K.frags&&!(c.frags||[]).length){ const f={id:rid("f"),label:Ucap(K,1)+" 1",polyps:K.polyps?1:0,status:"matriz",photos:{},history:[]}; snapFrag(f); c.frags=[f]; } }
 function setCat(K){ S.draft.group=K.groups[0]; S.draft.species=""; S.spOther=false;
-  if(S.isNew){ const untouched=(S.draft.frags||[]).length===1&&!Object.keys(S.draft.frags[0].photos||{}).length&&!S.draft.frags[0].price; if(!K.frags&&untouched) S.draft.frags=[]; else if(K.frags) newFrags(S.draft); if(K.frags&&untouched) S.draft.frags[0].label=Ucap(K,1)+" 1"; if(!K.dip) S.draft.dippedAt=""; S.draft.frags.forEach(f=>{ if(!K.polyps) f.polyps=0; }); }
+  if(S.isNew){ const untouched=(S.draft.frags||[]).length===1&&!Object.keys(S.draft.frags[0].photos||{}).length&&!S.draft.frags[0].price; if(!K.frags&&untouched) S.draft.frags=[]; else if(K.frags) newFrags(S.draft); if(K.frags&&untouched) S.draft.frags[0].label=Ucap(K,1)+" 1"; if(!K.dip) S.draft.dippedAt=""; else if(!S.dipTouched) S.draft.dippedAt=S.draft.addedAt||""; S.draft.frags.forEach(f=>{ if(!K.polyps) f.polyps=0; }); }
   snapHistory(S.draft); }
 /* busca de espécie pelo nome: a partir de 3 letras, em qualquer posição, sem acento */
 function normTxt(x){ return String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[-_/]/g," ").toLowerCase(); }
@@ -1143,7 +1143,7 @@ const A = {
   async deltest(){ if(!armConfirm("test")){ renderModal(); return; } const id=S.editTest.id; try{ await S.db.doc("tests/"+id).delete(); toast("Teste apagado"); closeModal(); }catch(e){ toast(errMsg(e),true); } },
   newcoral(){ const K=catByKey(S.F.habitantes.cat||"corais");
     const c={id:rid("c"),name:"",group:K.groups[0],species:"",origin:"",addedAt:today(),dippedAt:K.dip?today():"",zone:"",notes:"",cover:{},gallery:[],frags:[],history:[]}; newFrags(c); snapHistory(c);
-    S.draft=c; S.isNew=true; S.pendingDeletes=[]; S.dirty=true; S.confirmClose=false; S.newUploads=[]; S.webOpen=false; S.webBlob=null; S.spOther=false; S.orOther=false; S.galleryPick=null; S.modalKind="coral"; renderModal();
+    S.draft=c; S.isNew=true; S.pendingDeletes=[]; S.dirty=true; S.confirmClose=false; S.newUploads=[]; S.webOpen=false; S.webBlob=null; S.spOther=false; S.orOther=false; S.dipTouched=false; S.galleryPick=null; S.modalKind="coral"; renderModal();
     setTimeout(()=>{ const n=$("#cf-name"); if(n) n.focus(); },60); },
   gpick(el){ const g=(S.draft.gallery||[]).find(x=>x.id===el.dataset.id); if(!g) return; S.light=g.light; S.carTo=el.dataset.id; renderModal(); render(); },
   gdel(el){ const id=el.dataset.id, c=S.draft; c.gallery=(c.gallery||[]).filter(g=>g.id!==id);
@@ -1191,7 +1191,10 @@ document.addEventListener("change", e=>{
   if(t.dataset.cf==="originSel"){ if(t.value==="__other"){ S.orOther=true; S.draft.origin=""; } else { S.orOther=false; S.draft.origin=t.value; } renderModal(); saveCoral(); if(S.orOther) setTimeout(()=>{ const n=$("#cf-origin-other"); if(n) n.focus(); },60); return; }
   if(t.dataset.cf==="speciesSel"){ if(t.value==="__other"){ S.spOther=true; S.draft.species=""; } else { S.spOther=false; S.draft.species=t.value; } renderModal(); saveCoral(); return; }
   if(t.dataset.cf==="check"){ S.draft.check=t.checked; saveCoral(200); }
-  else if(t.dataset.cf && (t.tagName==="SELECT"||t.type==="date")){ S.draft[t.dataset.cf]=t.value; saveCoral(200); }
+  else if(t.dataset.cf && (t.tagName==="SELECT"||t.type==="date")){ S.draft[t.dataset.cf]=t.value;
+    if(t.dataset.cf==="dippedAt") S.dipTouched=true;
+    if(t.dataset.cf==="addedAt" && S.isNew && !S.dipTouched && catOf(S.draft).dip){ S.draft.dippedAt=t.value; const d=$("#cf-dip"); if(d) d.value=t.value; }
+    saveCoral(200); }
   if(t.dataset.ff==="status"){ const f=fragById(t.dataset.frag); if(f){ f.status=t.value; snapHistory(S.draft); renderModal(); saveCoral(200);} }
 });
 document.addEventListener("submit", async e=>{
