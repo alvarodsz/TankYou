@@ -224,6 +224,16 @@ tr:last-child td{border-bottom:0}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:14px;z-index:90;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 .toast.err{background:var(--bad);color:#fff}
+/* puxar para atualizar */
+html,body{overscroll-behavior-y:contain}
+.ptr{position:fixed;left:50%;top:calc(6px + env(safe-area-inset-top));z-index:40;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:var(--surface);border:1px solid var(--line);box-shadow:0 4px 14px rgba(3,8,16,.25);display:grid;place-items:center;color:var(--accent);opacity:0;transform:translateY(-60px);pointer-events:none}
+.ptr.anim{transition:transform .25s ease,opacity .25s ease}
+.ptr svg{width:22px;height:22px;display:block}
+.ptr .arc{transition:transform .15s}
+.ptr.ready .arc{transform:rotate(180deg)}
+.ptr.busy svg{animation:ptrspin .8s linear infinite}
+@keyframes ptrspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){ .ptr.busy svg{animation-duration:2s} }
 .empty-state{padding:26px;text-align:center;color:var(--muted);display:grid;gap:10px;justify-items:center}
 .notes{display:grid;gap:8px}
 .note{padding:10px 14px;display:grid;gap:2px}
@@ -350,13 +360,14 @@ tr:last-child td{border-bottom:0}
 <div id="modal"></div>
 <div id="cropper"></div>
 <div class="toast" id="toast"></div>
+<div class="ptr" id="ptr" role="status" aria-live="polite" aria-label=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><g class="arc" style="transform-origin:12px 12px"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></g></svg></div>
 
 <script src="supabase.js"></script>
 <script>
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.18";
+const APP_VERSION="v1.19";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1356,6 +1367,36 @@ function makeDB(sb){
 try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(_){}
 ["gesturestart","gesturechange","gestureend"].forEach(ev=>document.addEventListener(ev,e=>{ if(!(e.target&&e.target.closest&&e.target.closest(".cropbox"))) e.preventDefault(); },{passive:false}));
 document.addEventListener("touchmove",e=>{ if(e.touches&&e.touches.length>1&&!(e.target&&e.target.closest&&e.target.closest(".cropbox"))) e.preventDefault(); },{passive:false});
+/* ---------- puxar para atualizar ---------- */
+(()=>{
+  const el=$("#ptr"); if(!el) return;
+  const TH=70, MAX=110; let y0=null,x0=0,dy=0,pulling=false,busy=false;
+  const blocked=t=>!S.session||!S.db||S.modalKind||S.tpOpen||document.querySelector(".overlay")||(t&&t.closest&&t.closest("input,textarea,select,.tpmenu,.cropbox"));
+  const show=d=>{ const r=Math.min(d,TH)/TH; el.classList.remove("anim"); el.style.opacity=String(Math.min(1,r*1.2)); el.style.transform=`translateY(${Math.min(d,MAX)-50}px) rotate(${r*270}deg)`; el.classList.toggle("ready",d>=TH); };
+  const hide=()=>{ el.classList.add("anim"); el.classList.remove("ready","busy"); el.style.opacity="0"; el.style.transform="translateY(-60px)"; el.setAttribute("aria-label",""); };
+  async function refresh(){
+    busy=true; el.classList.add("anim","busy"); el.classList.remove("ready"); el.style.opacity="1"; el.style.transform="translateY(14px)"; el.setAttribute("aria-label","Atualizando…");
+    const t0=Date.now(); let err=null;
+    try{
+      if(navigator.onLine===false) throw Object.assign(new Error("Sem conexão. Tente de novo quando a internet voltar."),{offline:true});
+      await Promise.all([loadTanks(),S.db.load("tests"),S.db.load("corals")]); setBanner("");
+    }catch(e){ err=e; }
+    const wait=600-(Date.now()-t0); if(wait>0) await new Promise(r=>setTimeout(r,wait));
+    hide(); busy=false;
+    if(err){ const m=err.offline?err.message:errMsg(err); toast(/^Falha ao salvar/.test(m)?"Não foi possível atualizar. Tente de novo.":m,true); } else toast("Atualizado");
+  }
+  S.ptrRefresh=refresh;
+  document.addEventListener("touchstart",e=>{ y0=null; pulling=false; dy=0;
+    if(busy||e.touches.length!==1||window.scrollY>0||blocked(e.target)) return;
+    y0=e.touches[0].clientY; x0=e.touches[0].clientX; },{passive:true});
+  document.addEventListener("touchmove",e=>{ if(y0===null) return;
+    if(e.touches.length!==1||window.scrollY>0){ y0=null; if(pulling){ pulling=false; hide(); } return; }
+    const ry=e.touches[0].clientY-y0, rx=e.touches[0].clientX-x0;
+    if(!pulling){ if(Math.abs(rx)>Math.abs(ry)&&Math.abs(rx)>8){ y0=null; return; } if(ry<=8) { if(ry<0) y0=null; return; } pulling=true; }
+    dy=Math.max(0,ry-8)*0.55; if(e.cancelable) e.preventDefault(); show(dy); },{passive:false});
+  const end=()=>{ if(y0===null) return; y0=null; if(!pulling) return; pulling=false; if(dy>=TH&&!blocked()) refresh(); else hide(); };
+  document.addEventListener("touchend",end,{passive:true}); document.addEventListener("touchcancel",()=>{ y0=null; if(pulling){ pulling=false; hide(); } },{passive:true});
+})();
 const reduceMotion=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 setInterval(()=>{ if(document.hidden||reduceMotion) return; document.querySelectorAll("#view .ph.rot").forEach(el=>{ const sl=el.querySelectorAll(":scope > .rs"); if(sl.length<2) return; let i=[...sl].findIndex(x=>x.classList.contains("on")); if(i<0) i=0; sl[i].classList.remove("on"); sl[(i+1)%sl.length].classList.add("on"); }); },2000);
 if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
