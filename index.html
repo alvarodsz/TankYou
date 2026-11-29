@@ -293,6 +293,36 @@ tr:last-child td{border-bottom:0}
 .cropbox{width:100%;max-width:520px;margin:0 auto;aspect-ratio:1/1;border-radius:12px;overflow:hidden;background:#000}
 .cropbox canvas{display:block;touch-action:none;cursor:grab}
 @media (prefers-reduced-motion: reduce){*{transition:none !important}}
+
+/* aquários */
+.navrow{display:flex;align-items:flex-end;gap:10px;min-width:0}
+.navrow nav{flex:1;min-width:0}
+#tankpick{position:relative;flex:0 0 auto;padding-bottom:4px}
+.tpbtn{display:flex;align-items:center;gap:8px;max-width:220px;padding:5px 10px 5px 6px;border-radius:10px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:600;font-size:14px;min-height:38px}
+.tpbtn .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.tpbtn .car{margin-left:auto;color:var(--muted);font-size:12px}
+.tkth{width:26px;height:26px;border-radius:7px;flex:0 0 auto;background:var(--band);display:grid;place-items:center;overflow:hidden;font-size:14px}
+.tkth img{width:100%;height:100%;object-fit:cover;display:block}
+.tkth.lg{width:48px;height:48px;border-radius:10px;font-size:22px}
+.tpmenu{position:absolute;left:0;top:calc(100% + 2px);z-index:30;min-width:240px;max-width:min(320px,calc(100vw - 32px));background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(3,8,16,.25);padding:6px;display:grid;gap:2px;max-height:70vh;overflow-y:auto}
+.tpmenu button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 10px;border:0;border-radius:8px;background:transparent;cursor:pointer;font-size:15px;min-height:44px}
+.tpmenu button:hover,.tpmenu button[aria-current="true"]{background:var(--band)}
+.tpmenu button .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.tpmenu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
+.tpmenu .ico{width:26px;text-align:center;flex:0 0 auto;color:var(--accent);font-weight:700}
+@media (max-width:480px){.navrow{flex-direction:column;align-items:stretch;gap:6px}#tankpick{padding-bottom:0}.tpbtn{max-width:none;width:100%}.tpmenu{right:0;max-width:none}}
+.tklist{display:grid;gap:8px}
+.tkrow{display:flex;align-items:center;gap:10px;padding:8px 10px}
+.tkrow .info{flex:1;min-width:0;display:grid;gap:2px;text-align:left;background:transparent;border:0;padding:0;cursor:pointer}
+.tkrow .info b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tkrow .mv{display:flex;gap:4px}
+.tkrow .mv .btn{min-width:38px;padding:4px 8px}
+.tkrow.sel{border-color:var(--accent)}
+.tkphoto{display:flex;align-items:center;gap:12px}
+.tkphoto .ph{width:96px;border-radius:12px;display:grid;place-items:center;color:var(--muted)}
+.dangerbox{padding:12px 14px;display:grid;gap:10px;border-color:var(--bad)}
+.dangerbox ul{margin:0;padding-left:18px}
+#tankform .form{align-items:start}
 </style>
 </head>
 <body>
@@ -302,13 +332,14 @@ tr:last-child td{border-bottom:0}
       <h1><img src="icons/mark.svg" alt=""><span><span class="b-tank">Tank</span> <span class="b-you">You</span></span></h1>
 
     </div>
+    <div class="navrow"><div id="tankpick" hidden></div>
     <nav id="nav">
       <a href="#painel" data-v="painel">Painel</a>
       <a href="#parametros" data-v="parametros">Parâmetros</a>
       <a href="#corais" data-v="corais">Corais</a>
       <a href="#vitrine" data-v="vitrine">Vitrine</a>
       <a href="#conta" data-v="conta">Conta</a>
-    </nav>
+    </nav></div>
   </div>
 </header>
 <main>
@@ -325,11 +356,10 @@ tr:last-child td{border-bottom:0}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v17";
+const APP_VERSION="v1.18";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
-const START = "2026-10-17"; // início da ciclagem
 const PARAMS = [
   {k:"temp", l:"Temperatura", u:"°C",  d:1, ok:[25,26],       w:[24.5,26.5], alvo:"25–26 °C"},
   {k:"sg",   l:"Salinidade",  u:"",    d:3, ok:[1.025,1.026], w:[1.024,1.027], alvo:"1,025–1,026"},
@@ -368,7 +398,7 @@ const INACTIVE = new Set(["vendido","perdido"]);
 const ZONES = {"":"—", centro:"Centro (luz alta)", meio:"Meio", periferia:"Periferia (luz baixa)"};
 
 const S = {
-  view:"painel", tests:[], corals:[], light:"blue", group:"", q:"",
+  view:"painel", tests:[], corals:[], allTests:[], allCorals:[], tanks:[], tanksLoaded:false, tank:(()=>{ try{ return localStorage.getItem("ty-tank")||""; }catch(e){ return ""; } })(), light:"blue", group:"", q:"",
   loaded:{t:false,c:false}, db:null, assets:null, canEdit:true,
   draft:null, galleryPick:null, modalKind:null, editTest:null, confirm:{}
 };
@@ -380,7 +410,7 @@ const clone = o => JSON.parse(JSON.stringify(o));
 const rid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 function today(){ const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); }
 function fmtDate(iso, short){ if(!iso) return "—"; const [y,m,d]=iso.split("-"); return short? `${d}/${m}` : `${d}/${m}/${y.slice(2)}`; }
-function dayN(iso){ return Math.round((Date.parse(iso)-Date.parse(START))/864e5); }
+function dayN(iso){ const st=(curTank()||{}).startedAt; if(!st||!iso) return null; return Math.round((Date.parse(iso)-Date.parse(st))/864e5); }
 function fmt(v,d){ if(v==null||v==="") return "—"; return Number(v).toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:d}); }
 function fmtV(p,t){ const v=t[p.k]; if(v==null) return "—"; const q=(t.qual||{})[p.k]; return (q||"")+fmt(v,p.d); }
 function parseNum(s){ s=String(s??"").trim(); if(!s) return {v:null}; let q=""; if(/^[<>]/.test(s)){ q=s[0]; s=s.slice(1).trim(); }
@@ -436,11 +466,11 @@ function vPainel(){
       <span class="meta">${t?`<span class="chip ${st==="none"?"neutral":st}">${SLAB[st]}</span> em ${fmtDate(t.date,true)}`:"sem medição"} · alvo ${p.alvo}</span></div>`; }).join("");
   const all = S.corals; let fr=0,po=0,av=0; all.forEach(c=>{const t=totals(c); fr+=t.frags; po+=t.polyps; av+=t.avail;});
   const last = ts[ts.length-1];
-  const notes = ts.slice(-3).reverse().filter(t=>t.obs).map(t=>`<div class="card note"><span class="small muted">${fmtDate(t.date)}${t.time?" · "+esc(t.time):""} · dia ${dayN(t.date)}</span><span>${esc(t.obs)}</span></div>`).join("");
+  const notes = ts.slice(-3).reverse().filter(t=>t.obs).map(t=>`<div class="card note"><span class="small muted">${fmtDate(t.date)}${t.time?" · "+esc(t.time):""}${dayN(t.date)!=null?" · dia "+dayN(t.date):""}</span><span>${esc(t.obs)}</span></div>`).join("");
   return `
   <section class="sec">
     <div class="sechead"><h2>Últimas leituras</h2>
-      <div class="toolbar"><span class="small muted">Dia ${dayN(today())} desde a ciclagem${last?` · último teste ${fmtDate(last.date)}`:""}</span>
+      <div class="toolbar"><span class="small muted">${[dayN(today())!=null?`Dia ${dayN(today())} desde a ciclagem`:"",last?`último teste ${fmtDate(last.date)}`:""].filter(Boolean).join(" · ")}</span>
       ${laySeg("painel")}<button class="btn primary edit" data-act="newtest">Registrar teste</button></div></div>
     <div class="tiles ${lay("painel")}">${tiles}</div>
   </section>
@@ -490,7 +520,7 @@ function vParametros(){
       ${chartSVG(p,pts)}</div>`; }).join("");
   const order=["temp","ph","nh3","no2","no3","sg","kh","po4","ca","mg"].map(k=>PARAMS.find(p=>p.k===k));
   const rows = ts.slice().reverse().map(t=>`<tr>
-     <td class="n">${fmtDate(t.date)}<div class="muted small">dia ${dayN(t.date)}</div></td><td class="n">${esc(t.time||"")}</td>
+     <td class="n">${fmtDate(t.date)}${dayN(t.date)!=null?`<div class="muted small">dia ${dayN(t.date)}</div>`:""}</td><td class="n">${esc(t.time||"")}</td>
      ${order.map(p=>{const st=status(p,t[p.k],(t.qual||{})[p.k]); return `<td class="n ${st!=="none"?"c-"+st:""}">${t[p.k]!=null?esc(fmtV(p,t)):""}</td>`;}).join("")}
      <td class="obs">${esc(t.obs||"")}</td>
      <td class="edit"><button class="btn sm ghost" data-act="edittest" data-id="${esc(t.id)}">Editar</button></td></tr>`).join("");
@@ -647,11 +677,11 @@ function vNewPass(){
   </form>`;
 }
 function render(){
-  if(S.authReady && S.session && S.recovery){ $("#view").innerHTML=vNewPass(); $("#nav").hidden=true; return; }
-  if(S.authReady && !S.session){ $("#view").innerHTML=vLogin(); $("#nav").hidden=true; return; }
-  $("#nav").hidden=false;
+  if(S.authReady && S.session && S.recovery){ $("#view").innerHTML=vNewPass(); $("#nav").hidden=true; $("#tankpick").hidden=true; return; }
+  if(S.authReady && !S.session){ $("#view").innerHTML=vLogin(); $("#nav").hidden=true; $("#tankpick").hidden=true; return; }
+  $("#nav").hidden=false; renderTankPick();
   const v=S.view; document.querySelectorAll("nav a").forEach(a=>a.toggleAttribute("aria-current",false)||a.setAttribute("aria-current",a.dataset.v===v?"page":"false"));
-  const html = v==="parametros"?vParametros(): v==="corais"?vCorais(): v==="vitrine"?vVitrine(): v==="conta"?vConta(): vPainel();
+  const html = (S.tanksLoaded&&!S.tanks.length&&v!=="conta")?vNoTank(): v==="parametros"?vParametros(): v==="corais"?vCorais(): v==="vitrine"?vVitrine(): v==="conta"?vConta(): vPainel();
   const view=$("#view"); const hadQ=document.activeElement&&document.activeElement.id==="q"; const pos=hadQ?document.activeElement.selectionStart:0;
   view.innerHTML=html;
   if(hadQ){ const q=$("#q"); if(q){ q.focus(); try{q.setSelectionRange(pos,pos);}catch(e){} } }
@@ -792,11 +822,13 @@ function setupCarousel(){
 function renderModal(){
   const m=$("#modal"); if(!S.modalKind){ m.innerHTML=""; document.body.style.overflow=""; return; }
   const ov=m.querySelector(".overlay"); const sc=ov?ov.scrollTop:0;
-  m.innerHTML = S.modalKind==="coral"?modalCoral(): S.modalKind==="test"?modalTest(): modalNewCoral();
+  m.innerHTML = S.modalKind==="coral"?modalCoral(): S.modalKind==="test"?modalTest(): S.modalKind==="tanks"?modalTanks(): S.modalKind==="tank"?modalTank(): modalNewCoral();
   document.body.style.overflow="hidden"; const nov=m.querySelector(".overlay"); if(nov) nov.scrollTop=sc;
   setupCarousel();
 }
 function closeModal(){
+  if(S.modalKind==="tank"){ if(tkDirty()&&!armConfirm("tkclose")){ renderModal(); return; } closeTankForm(); return; }
+  if(S.modalKind==="tanks"){ if(orderDirty()&&!armConfirm("tkorder")){ renderModal(); return; } S.tkOrder=null; closeModalNow(); return; }
   if(S.modalKind==="coral" && S.isNew && !String(S.draft.name||"").trim() && !(S.newUploads||[]).length){ S.dirty=false; closeModalNow(); return; }
   if(S.modalKind==="coral" && S.dirty){ S.confirmClose=true; renderModal(); return; } closeModalNow(); }
 function closeModalNow(){ S.pendingDeletes=[]; if(S.isNew&&S.newUploads&&S.newUploads.length&&S.sb){ S.sb.storage.from("photos").remove(S.newUploads).catch(()=>{}); } S.isNew=false; if(S.modalKind==="newcoral"&&S.nc&&S.nc.uploads.length&&S.sb){ S.sb.storage.from("photos").remove(S.nc.uploads).catch(()=>{}); S.nc.uploads=[]; } S.modalKind=null; S.draft=null; S.editTest=null; S.confirm={}; S.dirty=false; S.confirmClose=false; S.newUploads=[]; renderModal(); }
@@ -956,7 +988,7 @@ document.addEventListener("error", e=>{ const im=e.target; if(im&&im.tagName==="
 /* ---------- actions ---------- */
 const A = {
   async signout(){ await S.sb.auth.signOut(); },
-  exportar(){ const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),tests:S.tests,corals:S.corals},null,2)],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="tankyou-backup-"+today()+".json"; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1000); },
+  exportar(){ const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),tanks:S.tanks,tests:S.allTests.map(t=>Object.assign({tankId:tankOf("tests",t.id)},t)),corals:S.allCorals.map(c=>Object.assign({tankId:tankOf("corals",c.id)},c))},null,2)],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="tankyou-backup-"+today()+".json"; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1000); },
   authmode(el){ S.authMode=el.dataset.m||"login"; render(); },
   changepass(){ S.recovery=true; S.recoveryForced=false; render(); },
   theme(el){ applyTheme(el.dataset.t); render(); },
@@ -1017,12 +1049,15 @@ const A = {
   async delcoral(){ if(!armConfirm("coral")){ renderModal(); return; } const id=S.draft.id; S.dirty=false;
     try{ await S.db.doc("corals/"+id).delete(); toast("Coral apagado"); S.modalKind=null; S.draft=null; S.confirm={}; renderModal(); }catch(e){ toast(errMsg(e),true); } },
 };
-document.addEventListener("click", e=>{ const el=e.target.closest("[data-act]"); if(!el) return; const f=A[el.dataset.act]; if(!f) return; if(el.dataset.act!=="bgclose") e.preventDefault(); f(el,e); });
-document.addEventListener("keydown", e=>{ if(e.key==="Escape" && S.modalKind && !$("#cropper").innerHTML) closeModal(); });
+document.addEventListener("click", e=>{ if(S.tpOpen&&!(e.target.closest&&e.target.closest("#tankpick"))){ S.tpOpen=false; renderTankPick(); }
+  const el=e.target.closest("[data-act]"); if(!el) return; const f=A[el.dataset.act]; if(!f) return; if(el.dataset.act!=="bgclose") e.preventDefault(); f(el,e); });
+document.addEventListener("keydown", e=>{ if(e.key==="Escape" && S.tpOpen){ S.tpOpen=false; renderTankPick(); return; } if(e.key==="Escape" && S.modalKind && !$("#cropper").innerHTML) closeModal(); });
 document.addEventListener("input", e=>{
   const t=e.target;
   if(t.id==="q"){ if(S.F[S.view]){ S.F[S.view].q=t.value; render(); } return; }
   if(t.dataset.nc && S.nc && t.tagName!=="SELECT"){ S.nc[t.dataset.nc]=t.value; return; }
+  if(t.dataset.tk && S.tk){ S.tk[t.dataset.tk]=t.value; tkLiveUpdate(); return; }
+  if(t.id==="tk-delname" && S.tk){ const b=$("#tk-delgo"); if(b) b.disabled=t.value.trim()!==String(S.tk.origName||"").trim(); return; }
   if(!S.draft) return;
   if(t.dataset.cf && t.type!=="checkbox" && t.tagName!=="SELECT"){ S.draft[t.dataset.cf]=t.value; if(t.dataset.cf==="name"){ const h=document.querySelector(".mhead h2"); if(h) h.textContent=t.value; } saveCoral(900); }
   if(t.dataset.ff==="label"){ const f=fragById(t.dataset.frag); if(f){ f.label=t.value; saveCoral(900);} }
@@ -1065,6 +1100,7 @@ document.addEventListener("submit", async e=>{
     else { const {error}=await S.sb.auth.signInWithPassword({email,password}); if(error) toast(error.message==="Invalid login credentials"?"E-mail ou senha incorretos (ou e-mail ainda não confirmado).":error.message,true); }
     return;
   }
+  if(fm.id==="tankform"){ await saveTank(); return; }
   if(fm.id==="testform"){
     if(!S.db){ toast("Banco indisponível nesta visualização.",true); return; }
     const out={date:fd.get("date"), time:String(fd.get("time")||"").trim(), obs:String(fd.get("obs")||"").trim(), qual:{}};
@@ -1085,6 +1121,177 @@ document.addEventListener("submit", async e=>{
   }
 });
 
+/* ---------- aquários ---------- */
+S.rowTank={tests:new Map(),corals:new Map()};
+const tankOf=(col,id)=>S.rowTank[col].get(id)||"";
+function curTank(){ return S.tanks.find(t=>t.id===S.tank)||null; }
+function applyTank(){
+  if(S.tanksLoaded && S.tanks.length && !curTank()) setTank(S.tanks[0].id,true);
+  S.tests=S.allTests.filter(t=>tankOf("tests",t.id)===S.tank);
+  S.corals=S.allCorals.filter(c=>tankOf("corals",c.id)===S.tank);
+}
+function setTank(id,silent){ S.tank=id; try{ localStorage.setItem("ty-tank",id); }catch(e){} if(!silent){ applyTank(); render(); } }
+async function loadTanks(){
+  const {data,error}=await S.sb.from("tanks").select("id,data,position").order("position").order("id"); if(error) throw error;
+  S.tanks=data.map(r=>Object.assign({},r.data,{id:r.id,position:r.position})); S.tanksLoaded=true; applyTank(); render();
+}
+function tankThumb(t,lg){ return `<span class="tkth ${lg?"lg":""}">${t&&t.photo?`<img data-pid="${esc(t.photo)}" src="${esc(imgURL(t.photo))}" alt="">`:"🐠"}</span>`; }
+function tankMeta(t){ const d=t.dims||{}; const dims=(d.l&&d.w&&d.h)?`${fmt(d.l,0)}×${fmt(d.w,0)}×${fmt(d.h,0)} cm`:""; return [t.liters?`${fmt(t.liters,0)} L`:"",dims].filter(Boolean).join(" · "); }
+function renderTankPick(){
+  const el=$("#tankpick"); if(!el) return;
+  if(!S.session||!S.tanksLoaded){ el.hidden=true; return; } el.hidden=false;
+  const t=curTank();
+  el.innerHTML=`<button class="tpbtn" type="button" data-act="tptoggle" aria-haspopup="menu" aria-expanded="${!!S.tpOpen}" aria-label="Aquário selecionado: ${esc(t?t.name:"nenhum")}">${tankThumb(t)}<span class="nm">${esc(t?t.name:"Escolher aquário")}</span><span class="car">▾</span></button>
+  ${S.tpOpen?`<div class="tpmenu" role="menu">
+    ${S.tanks.map(k=>`<button type="button" role="menuitemradio" aria-checked="${k.id===S.tank}" aria-current="${k.id===S.tank}" data-act="tpselect" data-id="${esc(k.id)}">${tankThumb(k)}<span class="nm">${esc(k.name)}</span>${k.id===S.tank?`<span class="ico">✓</span>`:""}</button>`).join("")}
+    ${S.tanks.length?"<hr>":""}
+    ${S.tanks.length?`<button type="button" role="menuitem" data-act="tpedit"><span class="ico">✎</span><span class="nm">Editar aquários</span></button>`:""}
+    <button type="button" role="menuitem" data-act="tpnew"><span class="ico">+</span><span class="nm">Novo aquário</span></button>
+  </div>`:""}`;
+}
+function vNoTank(){
+  return `<section class="sec"><div class="card empty-state" style="padding:24px;display:grid;gap:12px;justify-items:center;text-align:center">
+    <span style="font-size:36px">🐠</span><h2>Cadastre seu primeiro aquário</h2>
+    <span class="small muted">Testes, corais e vitrine ficam separados por aquário.</span>
+    <button class="btn primary" data-act="tpnew">+ Novo aquário</button></div></section>`;
+}
+/* lista para editar e reordenar */
+function openTanks(){ S.tkOrder=S.tanks.map(t=>t.id); S.modalKind="tanks"; S.confirm={}; renderModal(); }
+function orderDirty(){ return JSON.stringify(S.tkOrder||[])!==JSON.stringify(S.tanks.map(t=>t.id)); }
+function modalTanks(){
+  const ids=S.tkOrder||[]; const by=id=>S.tanks.find(t=>t.id===id);
+  const rows=ids.map((id,i)=>{ const t=by(id); if(!t) return ""; const sel=id===S.tank;
+    return `<div class="card tkrow ${sel?"sel":""}">
+      <button type="button" class="info" data-act="tkpick" data-id="${esc(id)}" aria-label="Selecionar ${esc(t.name)}" style="display:flex;align-items:center;gap:10px">${tankThumb(t,true)}
+        <span style="display:grid;gap:2px;min-width:0"><b>${esc(t.name)}</b><span class="small muted">${esc(tankMeta(t))||"&nbsp;"}</span>${sel?`<span class="chip acc" style="justify-self:start">Selecionado</span>`:""}</span></button>
+      <div class="mv"><button class="btn sm" data-act="tkup" data-i="${i}" ${i===0?"disabled":""} aria-label="Subir ${esc(t.name)}">↑</button><button class="btn sm" data-act="tkdown" data-i="${i}" ${i===ids.length-1?"disabled":""} aria-label="Descer ${esc(t.name)}">↓</button>
+      <button class="btn sm" data-act="tkopen" data-id="${esc(id)}" aria-label="Detalhes de ${esc(t.name)}">✎</button></div></div>`; }).join("");
+  return `<div class="overlay" data-act="bgclose"><div class="modal narrow" role="dialog" aria-modal="true" aria-label="Editar aquários">
+    <div class="mhead"><h2>Editar aquários</h2><button class="btn" data-act="close">${orderDirty()&&S.confirm.tkorder?"Descartar ordem?":"Fechar"}</button></div>
+    <div class="mbody">
+      <span class="small muted">Toque no aquário para selecionar. Use ↑ ↓ para mudar a ordem no menu e ✎ para ver os detalhes.</span>
+      <div class="tklist">${rows}</div>
+      <div class="toolbar" style="justify-content:space-between"><button class="btn" data-act="tpnew">+ Novo aquário</button>
+        <button class="btn primary" data-act="tksaveorder" ${orderDirty()&&!S.saving?"":"disabled"}>Salvar ordem</button></div>
+    </div></div></div>`;
+}
+async function saveOrder(){
+  if(!orderDirty()||S.saving) return; S.saving=true; renderModal();
+  try{ const ids=S.tkOrder.slice();
+    for(let i=0;i<ids.length;i++){ const t=S.tanks.find(x=>x.id===ids[i]); if(t&&t.position!==i){ const {error}=await S.sb.from("tanks").update({position:i,updated_at:new Date().toISOString()}).eq("id",ids[i]); if(error) throw error; } }
+    await loadTanks(); S.tkOrder=S.tanks.map(t=>t.id); toast("Ordem salva");
+  }catch(e){ toast(errMsg(e),true); }
+  finally{ S.saving=false; if(S.modalKind==="tanks") renderModal(); }
+}
+/* ficha do aquário (criar e editar) */
+function openTankForm(id,from){
+  const t=id?S.tanks.find(x=>x.id===id):null; const d=(t&&t.dims)||{};
+  S.tk={id:t?t.id:null, name:t?t.name||"":"", l:d.l??"", w:d.w??"", h:d.h??"", liters:t&&t.liters!=null?t.liters:"", startedAt:t?t.startedAt||"":"", photo:t?t.photo||"":"", origPhoto:t?t.photo||"":"", origName:t?t.name||"":"", uploads:[], del:false, from:from||null};
+  S.tkOrig=JSON.stringify(tkData()); S.confirm={}; S.modalKind="tank"; S.tpOpen=false; renderTankPick(); renderModal();
+  if(!t) setTimeout(()=>{ const n=$("#tk-name"); if(n) n.focus(); },60);
+}
+function numOrNull(v){ const r=parseNum(v); return r.v==null||r.bad?null:r.v; }
+function tkData(){ const k=S.tk; const o={name:String(k.name||"").trim(), dims:{l:numOrNull(k.l),w:numOrNull(k.w),h:numOrNull(k.h)}, liters:numOrNull(k.liters), startedAt:k.startedAt||"", photo:k.photo||""}; return o; }
+function tkDirty(){ return !!S.tk && JSON.stringify(tkData())!==S.tkOrig; }
+function grossL(){ const d=tkData().dims; return (d.l&&d.w&&d.h)?d.l*d.w*d.h/1000:null; }
+function tkLiveUpdate(){ const h=$("#tk-gross"); if(h){ const g=grossL(); h.textContent=g?`Volume bruto pelas medidas: ${fmt(g,0)} L`:""; } }
+function tankCounts(id){
+  const tests=S.allTests.filter(t=>tankOf("tests",t.id)===id);
+  const corals=S.allCorals.filter(c=>tankOf("corals",c.id)===id);
+  const photos=new Set(); let frags=0;
+  corals.forEach(c=>{ const cv=c.cover||{}; [cv.blue,cv.white].forEach(x=>x&&photos.add(x)); (c.gallery||[]).forEach(g=>g.id&&photos.add(g.id)); (c.frags||[]).forEach(f=>{ frags++; const p=f.photos||{}; [p.blue,p.white].forEach(x=>x&&photos.add(x)); }); });
+  const t=S.tanks.find(x=>x.id===id); if(t&&t.photo) photos.add(t.photo);
+  return {tests:tests.length, corals:corals.length, frags, photos:[...photos]};
+}
+function modalTank(){
+  const k=S.tk, isNew=!k.id, g=grossL();
+  const delBox=(!isNew&&k.del)?(()=>{ const n=tankCounts(k.id); const last=S.tanks.length<=1;
+    return `<div class="card dangerbox"><h3 style="color:var(--bad)">Excluir “${esc(k.origName)}”</h3>
+      ${last?`<span class="small">Este é o seu único aquário. Crie outro antes de excluir este.</span>`:`
+      <span class="small"><b>Todos os dados deste aquário serão apagados</b> e isso não pode ser desfeito:</span>
+      <ul class="small"><li>${n.tests} teste(s) de água</li><li>${n.corals} coral(is) e ${n.frags} muda(s)</li><li>${n.photos.length} foto(s)</li></ul>
+      <span class="small muted">Se quiser guardar uma cópia, exporte o backup na aba Conta antes.</span>
+      <div class="field"><label for="tk-delname">Para confirmar, digite o nome do aquário</label><input id="tk-delname" autocomplete="off" placeholder="${esc(k.origName)}"></div>
+      <div class="toolbar" style="justify-content:space-between"><button type="button" class="btn ghost" data-act="tkdelcancel">Cancelar</button>
+        <button type="button" class="btn danger" id="tk-delgo" data-act="tkdelgo" disabled>Excluir definitivamente</button></div>`}
+    </div>`; })():"";
+  return `<div class="overlay" data-act="bgclose"><div class="modal narrow" role="dialog" aria-modal="true" aria-label="${isNew?"Novo aquário":"Detalhes do aquário"}">
+    <div class="mhead"><h2>${isNew?"Novo aquário":esc(k.origName)}</h2><button class="btn" data-act="close">${S.confirm.tkclose?"Descartar alterações?":k.from?"Voltar":"Fechar"}</button></div>
+    <form class="mbody" id="tankform">
+      <div class="tkphoto"><div class="ph">${k.photo?`<img data-pid="${esc(k.photo)}" src="${esc(imgURL(k.photo))}" alt="">`:`<span class="small">sem foto</span>`}</div>
+        <div style="display:grid;gap:6px;justify-items:start"><button type="button" class="btn sm" data-act="tkphoto">${k.photo?"Trocar foto":"Enviar foto"}</button>
+        ${k.photo?`<button type="button" class="btn sm ghost danger" data-act="tkphotodel">Remover foto</button>`:""}</div></div>
+      <div class="form">
+        <div class="field wide"><label for="tk-name">Nome</label><input id="tk-name" data-tk="name" required maxlength="60" value="${esc(k.name)}" placeholder="Mudário, Display, Sump…"></div>
+        <div class="field"><label for="tk-l">Comprimento (cm)</label><input id="tk-l" data-tk="l" inputmode="decimal" autocomplete="off" value="${esc(String(k.l).replace(".",","))}"></div>
+        <div class="field"><label for="tk-w">Largura (cm)</label><input id="tk-w" data-tk="w" inputmode="decimal" autocomplete="off" value="${esc(String(k.w).replace(".",","))}"></div>
+        <div class="field"><label for="tk-h">Altura (cm)</label><input id="tk-h" data-tk="h" inputmode="decimal" autocomplete="off" value="${esc(String(k.h).replace(".",","))}"></div>
+        <div class="field"><label for="tk-liters">Litragem (L)</label><input id="tk-liters" data-tk="liters" inputmode="decimal" autocomplete="off" value="${esc(String(k.liters).replace(".",","))}"><span class="hint" id="tk-gross">${g?`Volume bruto pelas medidas: ${fmt(g,0)} L`:""}</span></div>
+        <div class="field"><label for="tk-start">Início da ciclagem</label><input id="tk-start" data-tk="startedAt" type="date" value="${esc(k.startedAt)}"><span class="hint">Usado no “Dia N”.</span></div>
+      </div>
+      <div class="toolbar" style="justify-content:space-between">
+        ${isNew?"<span></span>":(k.del?"<span></span>":`<button type="button" class="btn ghost danger" data-act="tkdel">Excluir aquário</button>`)}
+        <button type="submit" class="btn primary" ${S.saving?"disabled":""}>${isNew?"Adicionar aquário":"Salvar alterações"}</button></div>
+      ${delBox}
+    </form></div></div>`;
+}
+function closeTankForm(keepUploads){
+  const k=S.tk; if(k&&!keepUploads){ const up=(k.uploads||[]).filter(x=>x); if(up.length&&S.sb) S.sb.storage.from("photos").remove(up).catch(()=>{}); }
+  const from=k&&k.from; S.tk=null; S.confirm={};
+  if(from==="tanks"){ openTanks(); return; }
+  S.modalKind=null; renderModal();
+}
+async function saveTank(){
+  const k=S.tk; if(!k||S.saving) return;
+  const d=tkData(); if(!d.name){ toast("Informe o nome do aquário.",true); const n=$("#tk-name"); if(n) n.focus(); return; }
+  for(const [f,l] of [["l","Comprimento"],["w","Largura"],["h","Altura"],["liters","Litragem"]]){ const r=parseNum(k[f]); if(r.bad||(r.v!=null&&r.v<0)){ toast(`Valor inválido em ${l}.`,true); return; } }
+  const isNew=!k.id; const id=k.id||rid("k");
+  const pos=isNew?(S.tanks.reduce((m,t)=>Math.max(m,t.position||0),-1)+1):(S.tanks.find(t=>t.id===id)||{}).position||0;
+  d.updatedAt=new Date().toISOString();
+  S.saving=true; renderModal();
+  try{
+    const {error}=await S.sb.from("tanks").upsert({id,data:d,position:pos,updated_at:d.updatedAt}); if(error) throw error;
+    if(k.origPhoto&&k.origPhoto!==d.photo&&S.sb) S.sb.storage.from("photos").remove([k.origPhoto]).catch(()=>{});
+    const stale=(k.uploads||[]).filter(x=>x&&x!==d.photo); if(stale.length) S.sb.storage.from("photos").remove(stale).catch(()=>{});
+    k.uploads=[];
+    await loadTanks(); if(isNew) setTank(id);
+    toast(isNew?"Aquário adicionado":"Alterações salvas");
+    S.saving=false; closeTankForm(true);
+  }catch(e){ toast(errMsg(e),true); S.saving=false; renderModal(); }
+}
+async function deleteTank(){
+  const k=S.tk; if(!k||!k.id||S.saving) return; if(S.tanks.length<=1) return;
+  const inp=$("#tk-delname"); if(!inp||inp.value.trim()!==String(k.origName||"").trim()){ toast("Digite o nome do aquário para confirmar.",true); return; }
+  const id=k.id; const n=tankCounts(id); S.saving=true; const b=$("#tk-delgo"); if(b){ b.disabled=true; b.textContent="Excluindo…"; }
+  try{
+    const {error}=await S.sb.from("tanks").delete().eq("id",id); if(error) throw error;
+    let photoFail=false;
+    for(let i=0;i<n.photos.length;i+=100){ const {error:e2}=await S.sb.storage.from("photos").remove(n.photos.slice(i,i+100)); if(e2) photoFail=true; }
+    const up=(k.uploads||[]).filter(x=>x&&!n.photos.includes(x)); if(up.length) S.sb.storage.from("photos").remove(up).catch(()=>{});
+    k.uploads=[];
+    if(S.tank===id){ const next=S.tanks.find(t=>t.id!==id); if(next) setTank(next.id,true); }
+    await Promise.all([loadTanks(), S.db.reload()]);
+    toast(photoFail?"Aquário excluído. Algumas fotos não foram apagadas do armazenamento.":"Aquário excluído",photoFail);
+    S.saving=false; k.from=k.from||null; closeTankForm(true);
+  }catch(e){ S.saving=false; toast(errMsg(e),true); renderModal(); }
+}
+Object.assign(A,{
+  tptoggle(){ S.tpOpen=!S.tpOpen; renderTankPick(); },
+  tpselect(el){ S.tpOpen=false; if(el.dataset.id!==S.tank){ setTank(el.dataset.id); toast("Aquário: "+((curTank()||{}).name||"")); } else renderTankPick(); },
+  tpedit(){ S.tpOpen=false; renderTankPick(); openTanks(); },
+  tpnew(){ const from=S.modalKind==="tanks"?"tanks":null; if(from&&orderDirty()){ toast("Salve ou descarte a nova ordem primeiro.",true); return; } S.tpOpen=false; openTankForm(null,from); },
+  tkpick(el){ setTank(el.dataset.id); renderModal(); },
+  tkup(el){ const i=+el.dataset.i; const o=S.tkOrder; if(i>0){ [o[i-1],o[i]]=[o[i],o[i-1]]; } S.confirm={}; renderModal(); },
+  tkdown(el){ const i=+el.dataset.i; const o=S.tkOrder; if(i<o.length-1){ [o[i+1],o[i]]=[o[i],o[i+1]]; } S.confirm={}; renderModal(); },
+  tksaveorder(){ saveOrder(); },
+  tkopen(el){ if(orderDirty()){ toast("Salve ou descarte a nova ordem primeiro.",true); return; } openTankForm(el.dataset.id,"tanks"); },
+  async tkphoto(){ const id=await uploadPhoto(); if(!id||!S.tk) return; S.tk.uploads.push(id); S.tk.photo=id; renderModal(); toast("Foto enviada. Toque em Salvar para manter."); },
+  tkphotodel(){ if(!S.tk) return; S.tk.photo=""; renderModal(); },
+  tkdel(){ if(!S.tk) return; S.tk.del=true; renderModal(); setTimeout(()=>{ const i=$("#tk-delname"); if(i){ i.scrollIntoView({block:"center"}); } },60); },
+  tkdelcancel(){ if(!S.tk) return; S.tk.del=false; renderModal(); },
+  tkdelgo(){ deleteTank(); },
+});
+
 /* ---------- routing ---------- */
 function safeRender(){ try{ render(); }catch(e){ fail("Erro ao desenhar a tela: "+(e&&e.message||e)); } }
 function route(){ const h=location.hash.replace("#",""); S.view=["painel","parametros","corais","vitrine","conta"].includes(h)?h:"painel"; safeRender(); }
@@ -1093,16 +1300,17 @@ route();
 
 /* ---------- data (Supabase) ---------- */
 function makeDB(sb){
-  const L={tests:[],corals:[]}, C={tests:new Map(),corals:new Map()};
-  const emit=col=>{ const docs=[...C[col].entries()].map(([id,d])=>({id,exists:true,data:()=>d})); L[col].forEach(f=>f({docs,metadata:{fromCache:false}})); };
-  async function load(col){ const {data,error}=await sb.from(col).select("id,data"); if(error) throw error; C[col]=new Map(data.map(r=>[r.id,r.data])); emit(col); }
+  const L={tests:[],corals:[]}, C={tests:new Map(),corals:new Map()}, T={tests:new Map(),corals:new Map()};
+  const emit=col=>{ S.rowTank[col]=T[col]; const docs=[...C[col].entries()].map(([id,d])=>({id,exists:true,data:()=>d})); L[col].forEach(f=>f({docs,metadata:{fromCache:false}})); };
+  async function load(col){ const {data,error}=await sb.from(col).select("id,data,tank_id"); if(error) throw error; C[col]=new Map(data.map(r=>[r.id,r.data])); T[col]=new Map(data.map(r=>[r.id,r.tank_id])); emit(col); }
   return {
     load, reload(){ return Promise.all(["tests","corals"].map(c=>load(c).catch(()=>{}))); },
-    reset(){ C.tests=new Map(); C.corals=new Map(); emit("tests"); emit("corals"); },
+    reset(){ C.tests=new Map(); C.corals=new Map(); T.tests=new Map(); T.corals=new Map(); emit("tests"); emit("corals"); },
     collection(col){ return { onSnapshot(next,err){ L[col].push(next); load(col).catch(e=>err&&err(e)); return ()=>{}; } }; },
     doc(path){ const [col,id]=path.split("/"); return {
-      async set(data){ const {error}=await sb.from(col).upsert({id,data,updated_at:new Date().toISOString()}); if(error) throw error; C[col].set(id,clone(data)); emit(col); },
-      async delete(){ const {error}=await sb.from(col).delete().eq("id",id); if(error) throw error; C[col].delete(id); emit(col); } }; }
+      async set(data){ const tank_id=T[col].get(id)||S.tank; if(!tank_id) throw new Error("Selecione um aquário primeiro.");
+        const {error}=await sb.from(col).upsert({id,data,tank_id,updated_at:new Date().toISOString()}); if(error) throw error; C[col].set(id,clone(data)); T[col].set(id,tank_id); emit(col); },
+      async delete(){ const {error}=await sb.from(col).delete().eq("id",id); if(error) throw error; C[col].delete(id); T[col].delete(id); emit(col); } }; }
   };
 }
 (async ()=>{
@@ -1115,13 +1323,14 @@ function makeDB(sb){
   S.sb=sb; S.db=makeDB(sb);
   let subscribed=false;
   const start=()=>{
-    if(subscribed){ S.db.reload(); return; } subscribed=true;
+    if(subscribed){ S.db.reload(); loadTanks().catch(()=>{}); return; } subscribed=true;
+    loadTanks().catch(e=>setBanner(errMsg(e)));
     const timer=setTimeout(()=>fail("Os dados ainda não chegaram. Verifique a conexão."),10000);
     let gt=false,gc=false; const done=()=>{ if(gt&&gc){ clearTimeout(timer); setBanner(""); } };
-    S.db.collection("tests").onSnapshot(s=>{ S.tests=s.docs.map(d=>Object.assign({id:d.id},d.data())); gt=true; done(); render(); }, e=>{ clearTimeout(timer); setBanner(errMsg(e)); });
+    S.db.collection("tests").onSnapshot(s=>{ S.allTests=s.docs.map(d=>Object.assign({id:d.id},d.data())); applyTank(); gt=true; done(); render(); }, e=>{ clearTimeout(timer); setBanner(errMsg(e)); });
     S.db.collection("corals").onSnapshot(s=>{
-      S.corals=s.docs.map(d=>normCoral(Object.assign({id:d.id},d.data()))); gc=true; done();
-      if(gc&&S.session&&!S.corals.length&&!S.tests.length) setBanner("Nenhum dado visível para esta conta. Entre com o e-mail dono do mudário.");
+      S.allCorals=s.docs.map(d=>normCoral(Object.assign({id:d.id},d.data()))); applyTank(); gc=true; done();
+      if(gc&&S.session&&!S.allCorals.length&&!S.allTests.length&&!S.tanks.length) setBanner("Nenhum dado visível para esta conta. Entre com o e-mail dono do mudário.");
       render();
       if(S.modalKind==="coral" && S.draft && !S.dirty && !S.saving && !S.isNew){
         const fresh=S.corals.find(c=>c.id===S.draft.id);
@@ -1140,9 +1349,9 @@ function makeDB(sb){
   sb.auth.onAuthStateChange((ev,sess)=>{ const had=!!S.session; S.session=sess;
     if(ev==="PASSWORD_RECOVERY"){ S.recovery=true; S.recoveryForced=true; }
     if(sess && !had){ setBanner(""); start(); }
-    if(!sess && had){ S.tests=[]; S.corals=[]; S.modalKind=null; S.draft=null; renderModal(); }
+    if(!sess && had){ S.tests=[]; S.corals=[]; S.allTests=[]; S.allCorals=[]; S.tanks=[]; S.tanksLoaded=false; S.tpOpen=false; S.modalKind=null; S.draft=null; renderModal(); }
     render(); });
-  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible" && S.session && !S.modalKind) S.db.reload(); });
+  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible" && S.session && !S.modalKind){ S.db.reload(); loadTanks().catch(()=>{}); } });
 })();
 try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(_){}
 ["gesturestart","gesturechange","gestureend"].forEach(ev=>document.addEventListener(ev,e=>{ if(!(e.target&&e.target.closest&&e.target.closest(".cropbox"))) e.preventDefault(); },{passive:false}));
