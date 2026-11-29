@@ -1,7 +1,7 @@
 {
   "name": "Tank You",
   "short_name": "Tank You",
-  "description": "Controle do mudário: parâmetros, corais, mudas e vitrine.",
+  "description": "Controle do seu aquário marinho: parâmetros da água, habitantes, mudas e vitrine.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

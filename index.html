@@ -364,7 +364,7 @@ html,body{overscroll-behavior-y:contain}
   </div>
 </header>
 <main>
-  <div class="banner" id="banner">Carregando dados do mudário…</div>
+  <div class="banner" id="banner">Carregando seus dados…</div>
   <div id="retry" hidden><button class="btn primary" type="button" onclick="location.reload()">Tentar de novo</button></div>
   <div id="view"></div>
 </main>
@@ -378,7 +378,7 @@ html,body{overscroll-behavior-y:contain}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.21";
+const APP_VERSION="v1.22";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -395,13 +395,13 @@ const PARAMS = [
   {k:"no2",  l:"Nitrito",     u:"ppm", d:2, ok:[0,0.05],      w:[0,0.2],     alvo:"0"},
 ];
 /* Categorias da aba Habitantes. Para criar outra, acrescente um item aqui e os grupos dela em GROUP_LABEL, GROUP_SHORT e SPECIES.
-   frags: tem mudas (aparece na Vitrine). polyps: conta pólipos. rack: mostra zona do rack e dip. fem: artigo feminino. */
+   frags: tem mudas (aparece na Vitrine). polyps: conta pólipos. luz: mostra zona de iluminação e dip. fem: artigo feminino. */
 const CATS = [
-  {k:"corais", l:"Corais",        one:"coral",        fem:false, frags:true,  polyps:true,  rack:true,  web:"coral",              groups:["zoa","mush","soft","lps","sps","gorg","nps","outros"]},
-  {k:"peixes", l:"Peixes",        one:"peixe",        fem:false, frags:false, polyps:false, rack:false, web:"peixe marinho",      groups:["palhaco","cirurgiao","gobi","bodiao","donzela","anthias","pseudo","cardinal","dragonete","anjo","peixe_outros"]},
-  {k:"invert", l:"Invertebrados", one:"invertebrado", fem:false, frags:false, polyps:false, rack:true,  web:"invertebrado marinho", groups:["camarao","caranguejo","caramujo","ourico","estrela","pepino","molusco","inv_outros"]},
-  {k:"anem",   l:"Anêmonas",      one:"anêmona",      fem:true,  frags:true,  polyps:false, rack:true,  web:"anêmona marinha",    groups:["anemona"]},
-  {k:"alga",   l:"Macroalgas",    one:"macroalga",    fem:true,  frags:true,  polyps:false, rack:true,  web:"macroalga marinha",  groups:["macroalga"]},
+  {k:"corais", l:"Corais",        one:"coral",        fem:false, frags:true,  polyps:true,  luz:true,  web:"coral",              groups:["zoa","mush","soft","lps","sps","gorg","nps","outros"]},
+  {k:"peixes", l:"Peixes",        one:"peixe",        fem:false, frags:false, polyps:false, luz:false, web:"peixe marinho",      groups:["palhaco","cirurgiao","gobi","bodiao","donzela","anthias","pseudo","cardinal","dragonete","anjo","peixe_outros"]},
+  {k:"invert", l:"Invertebrados", one:"invertebrado", fem:false, frags:false, polyps:false, luz:true,  web:"invertebrado marinho", groups:["camarao","caranguejo","caramujo","ourico","estrela","pepino","molusco","inv_outros"]},
+  {k:"anem",   l:"Anêmonas",      one:"anêmona",      fem:true,  frags:true,  polyps:false, luz:true,  web:"anêmona marinha",    groups:["anemona"]},
+  {k:"alga",   l:"Macroalgas",    one:"macroalga",    fem:true,  frags:true,  polyps:false, luz:true,  web:"macroalga marinha",  groups:["macroalga"]},
 ];
 const GROUP_CAT = {}; CATS.forEach(k=>k.groups.forEach(g=>GROUP_CAT[g]=k));
 function catOf(c){ return GROUP_CAT[(c&&c.group)||""]||CATS[0]; }
@@ -458,7 +458,8 @@ function speciesField(prefix,attr,group,species,otherOpen){
 }
 const STATUS = {matriz:"Matriz", crescendo:"Crescendo", disponivel:"Disponível", reservado:"Reservado", vendido:"Vendido", perdido:"Perdido"};
 const INACTIVE = new Set(["vendido","perdido"]);
-const ZONES = {"":"—", centro:"Centro (luz alta)", meio:"Meio", periferia:"Periferia (luz baixa)"};
+/* Zona de iluminação. As chaves antigas (centro/meio/periferia) continuam salvas no banco; só o rótulo mudou. */
+const ZONES = {"":"—", centro:"Alta", meio:"Média", periferia:"Baixa"};
 
 const S = {
   view:"painel", tests:[], corals:[], allTests:[], allCorals:[], tanks:[], tanksLoaded:false, tank:(()=>{ try{ return localStorage.getItem("ty-tank")||""; }catch(e){ return ""; } })(), light:"blue", group:"", q:"",
@@ -513,7 +514,7 @@ function photoBox(c, light, extraTag, frag, rotate){
   return `<div class="ph"><img data-pid="${esc(pick.id)}" src="${esc(imgURL(pick.id))}" alt="${esc(c.name)} sob luz ${light==="blue"?"azul":"branca"}" loading="lazy">${tag}${extraTag||""}</div>`;
 }
 let toastT; function toast(msg, err){ const t=$("#toast"); t.textContent=msg; t.className="toast on"+(err?" err":""); clearTimeout(toastT); toastT=setTimeout(()=>t.className="toast",err?4200:1600); }
-function errMsg(e){ const c=e&&e.code; if(c==="42501"||/row-level security|Unauthorized|403/i.test((e&&e.message)||"")) return "Sem permissão: entre com a conta dona do mudário."; if(e&&/Failed to fetch|NetworkError/i.test(e.message||"")) return "Sem conexão. Tente de novo."; if(c==="quota_exceeded") return "Espaço do banco cheio: apague registros antigos."; if(c==="invalid_argument") return "Não foi possível salvar: sem permissão de edição ou dado inválido."; if(c==="resource_exhausted") return "Muitas alterações seguidas. Espere alguns segundos."; return "Falha ao salvar. Tente de novo."; }
+function errMsg(e){ const c=e&&e.code; if(c==="42501"||/row-level security|Unauthorized|403/i.test((e&&e.message)||"")) return "Sem permissão: entre com a sua conta."; if(e&&/Failed to fetch|NetworkError/i.test(e.message||"")) return "Sem conexão. Tente de novo."; if(c==="quota_exceeded") return "Espaço do banco cheio: apague registros antigos."; if(c==="invalid_argument") return "Não foi possível salvar: sem permissão de edição ou dado inválido."; if(c==="resource_exhausted") return "Muitas alterações seguidas. Espere alguns segundos."; return "Falha ao salvar. Tente de novo."; }
 function setBanner(t){ $("#banner").textContent = t||""; }
 function lightSeg(){ return `<div class="seg" role="group" aria-label="Luz da foto">
   <button data-act="light" data-l="blue" aria-pressed="${S.light==="blue"}"><span class="dot blue"></span>Azul</button>
@@ -540,9 +541,9 @@ function vPainel(){
     <div class="tiles ${lay("painel")}">${tiles}</div>
   </section>
   <section class="sec">
-    <div class="sechead"><h2>Estoque</h2></div>
+    <div class="sechead"><h2>Habitantes</h2></div>
     <div class="tiles stock ${lay("painel")}">
-      <div class="card tile"><span class="lab">Variedades</span><span class="val num">${all.length}</span></div>
+      <div class="card tile"><span class="lab">Cadastrados</span><span class="val num">${all.length}</span></div>
       <div class="card tile"><span class="lab">Mudas ativas</span><span class="val num">${fr}</span></div>
       <div class="card tile"><span class="lab">Pólipos</span><span class="val num">${po}</span></div>
       <div class="card tile"><span class="lab">Disponíveis p/ venda</span><span class="val num">${av}</span></div>
@@ -734,7 +735,7 @@ function vLogin(){
   return `<form class="card login" id="loginform">
     <img class="logo" src="icons/mark.svg" alt="Tank You">
     <h2>${up?"Criar conta":"Entrar no Tank You"}</h2>
-    <span class="small muted">${up?"Use o e-mail dono do mudário. Você vai receber um link de confirmação.":"Entre para ver e editar o mudário."}</span>
+    <span class="small muted">${up?"Use o seu e-mail. Você vai receber um link de confirmação.":"Entre para ver e editar seus aquários."}</span>
     <div class="field"><label for="l-email">E-mail</label><input id="l-email" name="email" type="email" autocomplete="email" required></div>
     <div class="field"><label for="l-pass">Senha</label><input id="l-pass" name="password" type="password" minlength="8" autocomplete="${up?"new-password":"current-password"}" required></div>
     <button class="btn primary" type="submit">${up?"Criar conta":"Entrar"}</button>
@@ -829,10 +830,10 @@ function modalCoral(){
             <div class="field"><label for="cf-cat">Categoria</label><select id="cf-cat" data-cf="cat">${CATS.map(k=>`<option value="${k.k}" ${K===k?"selected":""}>${k.l}</option>`).join("")}</select></div>
             ${K.groups.length>1?`<div class="field"><label for="cf-group">Grupo</label><select id="cf-group" data-cf="group">${K.groups.map(g=>`<option value="${g}" ${c.group===g?"selected":""}>${GROUP_LABEL[g]}</option>`).join("")}</select></div>`:""}
             ${speciesField("cf","data-cf",c.group,c.species||"",S.spOther)}
-            ${K.rack?`<div class="field"><label for="cf-zone">Zona do rack</label><select id="cf-zone" data-cf="zone">${Object.entries(ZONES).map(([k,l])=>`<option value="${k}" ${(c.zone||"")===k?"selected":""}>${l}</option>`).join("")}</select></div>`:""}
+            ${K.luz?`<div class="field"><label for="cf-zone">Zona de iluminação</label><select id="cf-zone" data-cf="zone">${Object.entries(ZONES).map(([k,l])=>`<option value="${k}" ${(c.zone||"")===k?"selected":""}>${l}</option>`).join("")}</select></div>`:""}
             <div class="field"><label for="cf-origin">Origem</label><input id="cf-origin" data-cf="origin" value="${esc(c.origin||"")}" placeholder="Display, loja, leilão…"></div>
-            <div class="field"><label for="cf-added">Entrada no ${K.k==="peixes"?"aquário":"mudário"}</label><input id="cf-added" type="date" data-cf="addedAt" value="${esc(c.addedAt||"")}"></div>
-            ${K.rack?`<div class="field"><label for="cf-dip">Último dip</label><input id="cf-dip" type="date" data-cf="dippedAt" value="${esc(c.dippedAt||"")}"></div>`:""}
+            <div class="field"><label for="cf-added">Entrada no aquário</label><input id="cf-added" type="date" data-cf="addedAt" value="${esc(c.addedAt||"")}"></div>
+            ${K.luz?`<div class="field"><label for="cf-dip">Último dip</label><input id="cf-dip" type="date" data-cf="dippedAt" value="${esc(c.dippedAt||"")}"></div>`:""}
             <div class="field wide"><label for="cf-notes">Notas</label><textarea id="cf-notes" data-cf="notes" placeholder="Comportamento, PAR, pragas observadas, vizinhos…">${esc(c.notes||"")}</textarea></div>
           </div>
           ${showFrags?`<div class="sec">
@@ -1071,7 +1072,7 @@ const A = {
   changepass(){ S.recovery=true; S.recoveryForced=false; render(); },
   theme(el){ applyTheme(el.dataset.t); render(); },
   async sendreset(){ const email=S.session&&S.session.user&&S.session.user.email; if(!email) return; const {error}=await S.sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname}); if(error) toast(error.message,true); else toast("Link enviado para o seu e-mail"); },
-  async savecoral(el){ await saveCoralNow(); if(!S.dirty && el.dataset.close){ closeModalNow(); } },
+  async savecoral(el){ await saveCoralNow(); if(!S.dirty && S.modalKind==="coral"){ closeModalNow(); } },
   async discard(el){ await discardCoral(); if(el.dataset.close) closeModalNow(); else renderModal(); },
   keepediting(){ S.confirmClose=false; renderModal(); },
   async ncphoto(el){ const l=el.dataset.l; const id=await uploadPhoto(); if(!id||S.modalKind!=="newcoral") return; S.nc.uploads.push(id); S.nc.cover[l]=id; S.nc.gallery.push({id,light:l,d:today()}); renderModal(); },
@@ -1107,7 +1108,7 @@ const A = {
   edittest(el){ const t=S.tests.find(x=>x.id===el.dataset.id); if(!t) return; S.editTest=clone(t); S.modalKind="test"; renderModal(); },
   async deltest(){ if(!armConfirm("test")){ renderModal(); return; } const id=S.editTest.id; try{ await S.db.doc("tests/"+id).delete(); toast("Teste apagado"); closeModal(); }catch(e){ toast(errMsg(e),true); } },
   newcoral(){ const K=catByKey(S.F.habitantes.cat||"corais");
-    const c={id:rid("c"),name:"",group:K.groups[0],species:"",origin:"",addedAt:today(),dippedAt:K.rack?today():"",zone:"",notes:"",cover:{},gallery:[],frags:[],history:[]}; newFrags(c); snapHistory(c);
+    const c={id:rid("c"),name:"",group:K.groups[0],species:"",origin:"",addedAt:today(),dippedAt:K.luz?today():"",zone:"",notes:"",cover:{},gallery:[],frags:[],history:[]}; newFrags(c); snapHistory(c);
     S.draft=c; S.isNew=true; S.pendingDeletes=[]; S.dirty=true; S.confirmClose=false; S.newUploads=[]; S.webOpen=false; S.webBlob=null; S.spOther=false; S.galleryPick=null; S.modalKind="coral"; renderModal();
     setTimeout(()=>{ const n=$("#cf-name"); if(n) n.focus(); },60); },
   gpick(el){ const g=(S.draft.gallery||[]).find(x=>x.id===el.dataset.id); if(!g) return; S.light=g.light; S.carTo=el.dataset.id; renderModal(); render(); },
@@ -1152,7 +1153,7 @@ document.addEventListener("change", e=>{
   }
   if(!S.draft) return;
   if(t.dataset.cf==="cat"){ const K=catByKey(t.value); if(catOf(S.draft)===K) return; S.draft.group=K.groups[0]; S.draft.species=""; S.spOther=false;
-    if(S.isNew){ const untouched=(S.draft.frags||[]).length===1&&!Object.keys(S.draft.frags[0].photos||{}).length&&!S.draft.frags[0].price; if(!K.frags&&untouched) S.draft.frags=[]; else if(K.frags) newFrags(S.draft); if(!K.rack) S.draft.dippedAt=""; S.draft.frags.forEach(f=>{ if(!K.polyps) f.polyps=0; }); }
+    if(S.isNew){ const untouched=(S.draft.frags||[]).length===1&&!Object.keys(S.draft.frags[0].photos||{}).length&&!S.draft.frags[0].price; if(!K.frags&&untouched) S.draft.frags=[]; else if(K.frags) newFrags(S.draft); if(!K.luz) S.draft.dippedAt=""; S.draft.frags.forEach(f=>{ if(!K.polyps) f.polyps=0; }); }
     snapHistory(S.draft); renderModal(); saveCoral(); return; }
   if(t.dataset.cf==="group"){ S.draft.group=t.value; S.draft.species=""; S.spOther=false; renderModal(); saveCoral(); return; }
   if(t.dataset.cf==="speciesSel"){ if(t.value==="__other"){ S.spOther=true; S.draft.species=""; } else { S.spOther=false; S.draft.species=t.value; } renderModal(); saveCoral(); return; }
@@ -1304,7 +1305,7 @@ function modalTank(){
         <div style="display:grid;gap:6px;justify-items:start"><button type="button" class="btn sm" data-act="tkphoto">${k.photo?"Trocar foto":"Enviar foto"}</button>
         ${k.photo?`<button type="button" class="btn sm ghost danger" data-act="tkphotodel">Remover foto</button>`:""}</div></div>
       <div class="form">
-        <div class="field wide"><label for="tk-name">Nome</label><input id="tk-name" data-tk="name" required maxlength="60" value="${esc(k.name)}" placeholder="Mudário, Display, Sump…"></div>
+        <div class="field wide"><label for="tk-name">Nome</label><input id="tk-name" data-tk="name" required maxlength="60" value="${esc(k.name)}" placeholder="Display, Nano, Mudário…"></div>
         <div class="field"><label for="tk-l">Comprimento (cm)</label><input id="tk-l" data-tk="l" inputmode="decimal" autocomplete="off" value="${esc(String(k.l).replace(".",","))}"></div>
         <div class="field"><label for="tk-w">Largura (cm)</label><input id="tk-w" data-tk="w" inputmode="decimal" autocomplete="off" value="${esc(String(k.w).replace(".",","))}"></div>
         <div class="field"><label for="tk-h">Altura (cm)</label><input id="tk-h" data-tk="h" inputmode="decimal" autocomplete="off" value="${esc(String(k.h).replace(".",","))}"></div>
@@ -1412,7 +1413,7 @@ function makeDB(sb){
     S.db.collection("tests").onSnapshot(s=>{ S.allTests=s.docs.map(d=>Object.assign({id:d.id},d.data())); applyTank(); gt=true; done(); render(); }, e=>{ clearTimeout(timer); setBanner(errMsg(e)); });
     S.db.collection("corals").onSnapshot(s=>{
       S.allCorals=s.docs.map(d=>normCoral(Object.assign({id:d.id},d.data()))); applyTank(); gc=true; done();
-      if(gc&&S.session&&!S.allCorals.length&&!S.allTests.length&&!S.tanks.length) setBanner("Nenhum dado visível para esta conta. Entre com o e-mail dono do mudário.");
+      if(gc&&S.session&&!S.allCorals.length&&!S.allTests.length&&!S.tanks.length) setBanner("Nenhum dado visível para esta conta. Confira se entrou com o e-mail certo.");
       render();
       if(S.modalKind==="coral" && S.draft && !S.dirty && !S.saving && !S.isNew){
         const fresh=S.corals.find(c=>c.id===S.draft.id);
