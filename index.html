@@ -166,6 +166,15 @@ tr:last-child td{border-bottom:0}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
 .ph .tag{position:absolute;left:8px;bottom:8px;background:rgba(5,10,20,.68);color:#fff;font-size:11px;padding:2px 8px;border-radius:999px}
 .ph .tagr{left:auto;right:8px;top:8px;bottom:auto}
+.ph.tap{cursor:pointer}
+.pkgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.pkit{position:relative}
+.pkgrid .pkdel{position:absolute;top:4px;right:4px;aspect-ratio:auto;width:auto;min-width:30px;height:30px;padding:0 6px;border:0;border-radius:999px;background:rgba(5,10,20,.72);color:#fff;font-size:12px;display:grid;place-items:center}
+.pkgrid .pkdel.conf{background:var(--danger,#c0392b)}
+.pkgrid button[data-pk]{position:relative;width:100%;padding:0;border:3px solid transparent;border-radius:10px;overflow:hidden;background:none;cursor:pointer;aspect-ratio:1/1}
+.pkgrid button[data-pk].on{border-color:var(--accent)}
+.pkgrid img{width:100%;height:100%;object-fit:cover;display:block}
+.pkgrid .pl{position:absolute;left:0;right:0;bottom:0;font-size:10px;line-height:1.25;padding:2px 3px;background:rgba(5,10,20,.72);color:#fff;text-align:left}
 .ph.empty{display:grid;place-items:center;color:rgba(255,255,255,.92);font-family:var(--display);font-size:30px;font-weight:700}
 .g-zoa,.g-outros{background:linear-gradient(140deg,#1f3a8f,#6a2fb8 60%,#e0743a)}
 .g-gorg{background:linear-gradient(140deg,#2c2a6e,#7a3d9c 60%,#c5578f)}
@@ -192,6 +201,10 @@ tr:last-child td{border-bottom:0}
 .overlay{position:fixed;inset:0;background:rgba(3,8,16,.55);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:28px 16px;overflow-y:auto}
 .modal{background:var(--bg);border:1px solid var(--line);border-radius:16px;width:100%;max-width:980px;display:grid}
 .modal.narrow{max-width:620px}
+.overlay.sheet-ov{align-items:center;padding:16px}
+.modal.sheet{min-height:0 !important;border-radius:16px !important;align-content:start}
+.modal.sheet .mhead{border-radius:16px 16px 0 0 !important;padding-top:14px !important;position:static}
+.modal.sheet .mbody{gap:12px}
 .mhead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:-28px;background:var(--bg);border-radius:16px 16px 0 0;z-index:2}
 .mbody{padding:18px;display:grid;gap:20px}
 .cols{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:20px;align-items:start}
@@ -384,7 +397,7 @@ html,body{overscroll-behavior-y:contain}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.29";
+const APP_VERSION="v1.30";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -428,7 +441,7 @@ const SPECIES = {
   zoa:["Zoanthus", "Palythoa", "Protopalythoa", "Isaurus", "Epizoanthus"],
   mush:["Discosoma (mushroom)", "Discosoma neglecta", "Rhodactis", "Rhodactis inchoata (hairy mushroom)", "Ricordea florida", "Ricordea yuma", "Amplexidiscus fenestrafer (elephant ear)", "Actinodiscus"],
   soft:["Sarcophyton (toadstool leather, couro)", "Sarcophyton glaucum (toadstool leather)", "Sarcophyton elegans (yellow leather)", "Sinularia (finger leather)", "Sinularia flexibilis (finger leather)", "Sinularia dura (cabbage leather)", "Sinularia asterolobata (leather)", "Lobophytum (devil's hand leather)", "Cladiella (colt leather)", "Klyxum (colt leather)", "Rhytisma (encrusting leather)", "Capnella (kenya tree)", "Nephthea", "Litophyton", "Lemnalia", "Paralemnalia", "Xenia", "Heteroxenia (xenia pulsante)", "Anthelia", "Cespitularia", "Sympodium", "Clavularia (cloves)", "Briareum (GSP)", "Pachyclavularia (star polyps)", "Erythropodium", "Studeriotes", "Tubipora"],
-  lps:["Euphyllia (torch, hammer, frogspawn)", "Euphyllia ancora (hammer)", "Euphyllia glabrescens (torch)", "Euphyllia divisa (frogspawn)", "Euphyllia paradivisa (frogspawn)", "Duncanopsammia (duncan)", "Acanthastrea (acan)", "Micromussa (acan lord)", "Homophyllia", "Blastomussa (blasto)", "Dipsastraea / Favia", "Favites", "Goniastrea", "Platygyra (brain)", "Leptoria", "Symphyllia", "Wellsophyllia", "Australophyllia", "Caulastrea (trumpet, candy cane)", "Fungia", "Heliofungia", "Ctenactis", "Herpolitha", "Polyphyllia", "Sandalolitha", "Lobophyllia (lobo)", "Trachyphyllia (trachy)", "Catalaphyllia (elegance)", "Cynarina", "Scolymia (scoly)", "Echinophyllia", "Echinopora", "Mycedium", "Oxypora", "Pectinia", "Merulina", "Turbinaria", "Galaxea", "Plerogyra (bubble)", "Physogyra", "Goniopora", "Alveopora", "Moseleya", "Leptastrea", "Cyphastrea"],
+  lps:["Euphyllia (torch, hammer, frogspawn)", "Euphyllia ancora (hammer)", "Euphyllia glabrescens (torch)", "Euphyllia divisa (frogspawn)", "Euphyllia paradivisa (frogspawn)", "Duncanopsammia (duncan)", "Acanthastrea (acan)", "Micromussa (acan lord)", "Homophyllia", "Blastomussa (blasto)", "Blastomussa merletti (blasto)", "Blastomussa wellsi (blasto)", "Dipsastraea / Favia", "Favites", "Goniastrea", "Platygyra (brain)", "Leptoria", "Symphyllia", "Wellsophyllia", "Australophyllia", "Caulastrea (trumpet, candy cane)", "Fungia", "Heliofungia", "Ctenactis", "Herpolitha", "Polyphyllia", "Sandalolitha", "Lobophyllia (lobo)", "Trachyphyllia (trachy)", "Catalaphyllia (elegance)", "Cynarina", "Scolymia (scoly)", "Echinophyllia", "Echinopora", "Mycedium", "Oxypora", "Pectinia", "Merulina", "Turbinaria", "Galaxea", "Plerogyra (bubble)", "Physogyra", "Goniopora", "Alveopora", "Moseleya", "Leptastrea", "Cyphastrea"],
   sps:["Acropora", "Acropora millepora", "Acropora tenuis", "Acropora valida", "Acropora microclados", "Acropora tortuosa", "Acropora echinata", "Acropora nana", "Acropora granulosa", "Acropora loripes", "Acropora gemmifera", "Acropora humilis", "Acropora yongei", "Acropora formosa", "Acropora hyacinthus (tabular)", "Acropora cytherea (tabular)", "Acropora latistella", "Acropora abrotanoides", "Acropora prostrata", "Acropora digitifera", "Acropora kimbeensis", "Acropora lokani", "Acropora spathulata", "Acropora suharsonoi", "Acropora sarmentosa", "Acropora carduus", "Acropora aspera", "Acropora secale", "Acropora subulata", "Acropora rosaria", "Montipora", "Montipora capricornis (monti cap)", "Montipora danae", "Montipora undata", "Montipora setosa", "Montipora digitata", "Montipora confusa", "Montipora spongodes", "Montipora foliosa", "Montipora hispida", "Montipora tuberculosa", "Montipora monasteriata", "Montipora efflorescens", "Montipora aequituberculata", "Montipora verrucosa", "Montipora nodosa", "Stylophora (stylo)", "Stylophora pistillata (stylo)", "Pocillopora", "Pocillopora damicornis", "Pocillopora verrucosa", "Pocillopora meandrina", "Seriatopora (birdsnest)", "Seriatopora hystrix (birdsnest)", "Seriatopora caliendrum (birdsnest)", "Porites", "Porites cylindrica", "Anacropora", "Anacropora forbesi", "Hydnophora", "Hydnophora rigida", "Psammocora", "Pavona", "Pavona cactus", "Pavona decussata", "Leptoseris", "Astreopora", "Isopora", "Stylocoeniella"],
   gorg:["Antillogorgia", "Pterogorgia", "Eunicea", "Plexaura", "Muricea", "Diodogorgia", "Rumphella", "Menella"],
   nps:["Tubastraea (coral-sol)", "Dendronephthya", "Scleronephthya", "Chironephthya", "Balanophyllia"],
@@ -517,6 +530,8 @@ function photosFor(c,light){
   (c.gallery||[]).slice().sort((a,b)=>a.d<b.d?1:-1).forEach(g=>{ if(g.light===light) add(g.id); });
   return out;
 }
+function tapPh(h,attrs){ return h.replace('<div class="ph','<div '+attrs+' role="button" class="ph tap'); }
+function tapEmpty(h,attrs){ return h.replace('<div class="ph empty ','<div '+attrs+' role="button" aria-label="Adicionar foto" class="ph empty tap '); }
 function photoBox(c, light, extraTag, frag, rotate){
   if(rotate&&!frag){
     let list=photosFor(c,light), fb=false; if(!list.length){ list=photosFor(c,light==="blue"?"white":"blue"); fb=true; }
@@ -686,7 +701,7 @@ function vHabitantes(){
   const all=S.corals.map(c=>{ const t=totals(c); return {c,polyps:t.polyps,added:c.addedAt||"",price:coralPrice(c)}; });
   const list=applyF(all,F); const inCat=fk?all.filter(it=>catOf(it.c)===fk).length:all.length;
   const cards=list.map(({c})=>{const t=totals(c); const avail=t.avail?`<span class="tag tagr">${t.avail} à venda</span>`:"";
-    return `<button class="ccard" data-act="open" data-id="${esc(c.id)}">${photoBox(c,S.light,avail,null,true)}
+    return `<button class="ccard" data-act="open" data-id="${esc(c.id)}">${tapEmpty(photoBox(c,S.light,avail,null,true),`data-act="emptyphoto" data-id="${esc(c.id)}"`)}
       <div class="info"><span class="name">${esc(c.name)}</span><span class="stats num">${statsLine(c,t)}</span>
       <span><span class="chip neutral">${esc(c.species?c.species.replace(/ \(.*\)$/,""):(GROUP_SHORT[c.group]||"—"))}</span></span></div></button>`;}).join("");
   return `<section class="sec">
@@ -805,16 +820,16 @@ function modalCoral(){
   const c=S.draft; const t=totals(c); const gal=gallerySorted(c); const K=catOf(c); const showFrags=K.frags||(c.frags||[]).length>0;
   const slides=photosFor(c,S.light);
   let main;
-  if(slides.length<1) main=photoBox(c,S.light);
+  if(slides.length<1) main=tapEmpty(photoBox(c,S.light),`data-act="emptyph"`);
   else {
     const meta=id=>gal.find(g=>g.id===id)||{};
-    main=`<div class="carwrap"><div class="car" id="car">${slides.map((id,i)=>{ const m=meta(id); return `<div class="slide"><div class="ph"><img data-pid="${esc(id)}" src="${esc(imgURL(id))}" alt="Foto ${i+1} de ${slides.length}" ${i>1?'loading="lazy"':""}>${m.d?`<span class="tag">${i===0?"Capa · ":""}${fmtDate(m.d)}${m.frag?" · muda":""}</span>`:(i===0?`<span class="tag">Capa</span>`:"")}${m.ref?`<span class="tag tagref">referência</span>`:""}</div></div>`; }).join("")}</div>
+    main=`<div class="carwrap"><div class="car" id="car">${slides.map((id,i)=>{ const m=meta(id); return `<div class="slide"><div class="ph"><img data-pid="${esc(id)}" src="${esc(imgURL(id))}" alt="Foto ${i+1} de ${slides.length}" ${i>1?'loading="lazy"':""}>${m.d?`<span class="tag">${i===0?"Capa · ":""}${fmtDate(m.d)}${m.frag?" · "+esc((fragById(m.frag)||{}).label||"muda"):""}</span>`:(i===0?`<span class="tag">Capa</span>`:"")}${m.ref?`<span class="tag tagref">referência</span>`:""}</div></div>`; }).join("")}</div>
       ${slides.length>1?`<button class="carnav prev" type="button" data-act="carprev" aria-label="Foto anterior">‹</button><button class="carnav next" type="button" data-act="carnext" aria-label="Próxima foto">›</button>`:""}</div>
       ${slides.length>1?`<div class="dots" id="cardots">${slides.map((_,i)=>`<span class="${i===0?"on":""}"></span>`).join("")}</div>`:""}`;
   }
   const frags=(c.frags||[]).map((f,i)=>`
     <div class="card frag st-${esc(f.status)}">
-      ${photoBox(c,S.light,"",f)}
+      ${tapPh(photoBox(c,S.light,"",f),`data-act="fragpick" data-frag="${esc(f.id)}" aria-label="Escolher a foto de ${esc(f.label||"")}"`)}
       <div class="fbody">
         <div class="row"><input class="lbl" data-ff="label" data-frag="${esc(f.id)}" value="${esc(f.label||(Ucap(K,1)+" "+(i+1)))}" aria-label="Nome da muda">
           ${K.polyps?`<span class="stepper"><button class="edit" data-act="pol" data-frag="${esc(f.id)}" data-d="-1" aria-label="Menos um pólipo">−</button><span class="num">${+f.polyps||0} pól.</span><button class="edit" data-act="pol" data-frag="${esc(f.id)}" data-d="1" aria-label="Mais um pólipo">+</button></span>`:""}</div>
@@ -887,7 +902,7 @@ function modalTest(){
 }
 function ncThumb(light){
   const id=S.nc.cover[light]; const isRef=S.nc.gallery.some(g=>g.id===id&&g.ref);
-  return `<div class="ncph"><div class="ph ${id?"":"empty g-"+S.nc.group}">${id?`<img data-pid="${esc(id)}" src="${esc(imgURL(id))}" alt="">`:`<span class="small">sem foto</span>`}${isRef?`<span class="tag tagref">referência</span>`:""}</div>
+  return `<div class="ncph"><div class="ph ${id?"":"empty tap g-"+S.nc.group}" ${id?"":`data-act="ncphoto" data-l="${light}" role="button" aria-label="Enviar foto ${light==="blue"?"azul":"branca"}"`}>${id?`<img data-pid="${esc(id)}" src="${esc(imgURL(id))}" alt="">`:`<span class="small">sem foto</span>`}${isRef?`<span class="tag tagref">referência</span>`:""}</div>
     <span class="small"><span class="dot ${light}"></span> ${light==="blue"?"Azul":"Branca"}</span>
     <button class="btn sm" type="button" data-act="ncphoto" data-l="${light}">${id?"Trocar":"Enviar"}</button></div>`;
 }
@@ -944,7 +959,7 @@ function setCat(K){ S.draft.group=K.groups[0]; S.draft.species=""; S.spOther=fal
 /* busca de espécie pelo nome: a partir de 3 letras, em qualquer posição, sem acento */
 function normTxt(x){ return String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[-_/]/g," ").toLowerCase(); }
 /* palavras extras para a busca (família, apelidos), por gênero */
-const SP_EXTRA = {Sarcophyton:"leather couro alcyoniidae",Sinularia:"leather couro alcyoniidae",Lobophytum:"leather couro alcyoniidae",Cladiella:"leather couro alcyoniidae",Klyxum:"leather couro alcyoniidae",Rhytisma:"leather couro alcyoniidae",Goniopora:"flowerpot",Fungia:"plate",Heliofungia:"plate",Physogyra:"pearl bubble",Hydnophora:"horn",Tubipora:"organ pipe"};
+const SP_EXTRA = {Sarcophyton:"leather couro alcyoniidae",Sinularia:"leather couro alcyoniidae",Lobophytum:"leather couro alcyoniidae",Cladiella:"leather couro alcyoniidae",Klyxum:"leather couro alcyoniidae",Rhytisma:"leather couro alcyoniidae",Goniopora:"flowerpot",Fungia:"plate",Heliofungia:"plate",Physogyra:"pearl bubble",Hydnophora:"horn",Tubipora:"organ pipe",Blastomussa:"welsi wellsii"};
 const SP_INDEX = GROUPS.flatMap(g=>(SPECIES[g]||[]).map(sp=>({g,sp,n:normTxt(sp+" "+(GROUP_SHORT[g]||"")+" "+(SP_EXTRA[sp.split(" ")[0]]||""))})));
 function spLabel(sp){ const m=/^(.*?) \((.*)\)$/.exec(sp); return m?{pop:m[2],sci:m[1]}:{pop:"",sci:sp}; }
 function suggHTML(q){ const n=normTxt(q).trim(); if(n.length<3) return "";
@@ -1049,6 +1064,40 @@ async function uploadPhoto(){
   let src; try{ src=await loadImage(f); }catch(e){ toast("Formato de imagem não suportado. Use JPG ou PNG.",true); return null; }
   const cv=await openCropper(src); if(!cv) return null;
   return uploadCanvas(cv);
+}
+function addCover(l,id){ A._addcover(l,id); }
+function addFragPhoto(l,fid,id){ A._addfrag(l,fid,id); }
+function askLight(){ return new Promise(res=>{ const host=$("#cropper");
+  host.innerHTML=`<div class="overlay crop-ov sheet-ov"><div class="modal narrow sheet" role="dialog" aria-modal="true" aria-label="Luz da foto">
+    <div class="mhead"><h2>Luz da foto</h2></div>
+    <div class="mbody"><p>Essa foto foi tirada sob luz azul ou branca?</p>
+      <div class="toolbar"><button class="btn" type="button" data-l="blue"><span class="dot blue"></span>Azul</button><button class="btn" type="button" data-l="white"><span class="dot white"></span>Branca</button><button class="btn ghost" type="button" data-l="">Cancelar</button></div></div></div></div>`;
+  host.querySelectorAll("button[data-l]").forEach(b=>b.addEventListener("click",e=>{ e.stopPropagation(); host.innerHTML=""; res(b.dataset.l||null); }));
+}); }
+function pickFragPhoto(f){ return new Promise(res=>{ const host=$("#cropper"); let conf=null;
+  const done=v=>{ host.innerHTML=""; res(v); };
+  const draw=()=>{ const gal=gallerySorted(S.draft); if(!gal.length){ done(null); return; } const fr=S.draft.frags||[];
+  const users=id=>fr.filter(x=>Object.values(x.photos||{}).includes(id)).map(x=>x.label||"").filter(Boolean);
+  const cur=Object.values(f.photos||{});
+  host.innerHTML=`<div class="overlay crop-ov sheet-ov"><div class="modal narrow sheet" role="dialog" aria-modal="true" aria-label="Foto da muda">
+    <div class="mhead"><h2>Foto de ${esc(f.label||"muda")}</h2><button class="btn" type="button" data-pk="">Fechar</button></div>
+    <div class="mbody"><span class="small muted">Toque na foto que mostra ${esc(f.label||"esta muda")}. A lixeira apaga a foto do habitante.</span>
+      <div class="pkgrid">${gal.map(g=>{ const u=users(g.id); return `<div class="pkit"><button type="button" data-pk="${esc(g.id)}" class="${cur.includes(g.id)?"on":""}" aria-label="Foto de ${fmtDate(g.d)}, luz ${g.light==="blue"?"azul":"branca"}"><img data-pid="${esc(g.id)}" src="${esc(imgURL(g.id))}" alt="" loading="lazy"><span class="pl"><span class="dot ${g.light}"></span> ${fmtDate(g.d,true)}${u.length?"<br>"+esc(u.join(", ")):""}</span></button><button type="button" class="pkdel ${conf===g.id?"conf":""}" data-del="${esc(g.id)}" aria-label="Apagar esta foto">${conf===g.id?"Apagar?":`<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M6 2h4l.6 1H14v1.6H2V3h3.4zM3.4 5.6h9.2l-.7 8.2a1.3 1.3 0 0 1-1.3 1.2H5.4a1.3 1.3 0 0 1-1.3-1.2z" fill="currentColor"/></svg>`}</button></div>`; }).join("")}</div>
+      <div class="toolbar"><button class="btn sm" type="button" data-pk="new">Enviar nova foto</button>${cur.length?`<button class="btn sm ghost" type="button" data-pk="none">Tirar a foto desta muda</button>`:""}</div></div></div></div>`;
+  host.querySelectorAll("button[data-pk]").forEach(b=>b.addEventListener("click",e=>{ e.stopPropagation(); done(b.dataset.pk||null); }));
+  host.querySelectorAll("button[data-del]").forEach(b=>b.addEventListener("click",e=>{ e.stopPropagation(); const id=b.dataset.del;
+    if(conf!==id){ conf=id; draw(); return; } conf=null; A.gdel({dataset:{id}}); draw(); })); };
+  draw();
+}); }
+async function photoAskFlow(fid){
+  if(!S.draft) return;
+  if(!S.sb||!S.session){ toast("Entre na sua conta para enviar fotos.",true); return; }
+  const f=await pickFile(); if(!f) return;
+  let src; try{ src=await loadImage(f); }catch(e){ toast("Formato de imagem não suportado. Use JPG ou PNG.",true); return; }
+  const cv=await openCropper(src); if(!cv) return;
+  const l=await askLight(); if(!l) return;
+  const id=await uploadCanvas(cv); if(!id||!S.draft) return;
+  if(fid) addFragPhoto(l,fid,id); else addCover(l,id);
 }
 async function uploadCanvas(cv){
   toast("Enviando foto…");
@@ -1163,8 +1212,20 @@ const A = {
   pol(el){ const f=fragById(el.dataset.frag); if(!f) return; f.polyps=Math.max(0,(+f.polyps||0)+(+el.dataset.d)); snapFrag(f); snapHistory(S.draft); renderModal(); saveCoral(900); },
   addfrag(){ const c=S.draft; c.frags=c.frags||[]; const f={id:rid("f"),label:Ucap(catOf(c),1)+" "+(c.frags.length+1),polyps:catOf(c).polyps?1:0,status:"crescendo",photos:{},history:[]}; snapFrag(f); c.frags.push(f); snapHistory(c); renderModal(); saveCoral(300); },
   delfrag(el){ const k="f"+el.dataset.frag; if(!armConfirm(k)){ renderModal(); return; } S.confirm[k]=false; S.draft.frags=S.draft.frags.filter(f=>f.id!==el.dataset.frag); snapHistory(S.draft); renderModal(); saveCoral(200); },
-  async cover(el){ const l=el.dataset.l; const id=await uploadPhoto(); if(!id||!S.draft) return; (S.newUploads=S.newUploads||[]).push(id); const c=S.draft; c.cover=Object.assign({},c.cover,{[l]:id}); c.gallery=c.gallery||[]; c.gallery.push({id,light:l,d:today()}); S.light=l; S.galleryPick=null; renderModal(); saveCoral(0); toast("Foto adicionada. Toque em Salvar alterações."); },
-  async fragphoto(el){ const l=el.dataset.l, fid=el.dataset.frag; const id=await uploadPhoto(); if(!id||!S.draft) return; (S.newUploads=S.newUploads||[]).push(id); const f=fragById(fid); if(!f) return;
+  async cover(el){ const l=el.dataset.l; const id=await uploadPhoto(); if(!id||!S.draft) return; addCover(l,id); },
+  async fragphoto(el){ const l=el.dataset.l, fid=el.dataset.frag; const id=await uploadPhoto(); if(!id||!S.draft) return; addFragPhoto(l,fid,id); },
+  async emptyphoto(el){ openCoral(el.dataset.id); await photoAskFlow(null); },
+  async fragpick(el){ const fid=el.dataset.frag; const f=fragById(fid); if(!f) return;
+    const gal=gallerySorted(S.draft); if(!gal.length){ await photoAskFlow(fid); return; }
+    const r=await pickFragPhoto(f); if(!r) return;
+    if(r==="new"){ await photoAskFlow(fid); return; }
+    if(r==="none"){ f.photos={}; f.photoDate=""; renderModal(); saveCoral(0); toast("Foto removida da muda. Toque em Salvar alterações."); return; }
+    const g=gallerySorted(S.draft).find(x=>x.id===r); if(!g) return; const o=g.light==="blue"?"white":"blue"; const ph=Object.assign({},f.photos,{[g.light]:g.id});
+    if(ph[o]&&ph[o]!==g.id&&!(S.draft.gallery||[]).some(x=>x.id===ph[o])) delete ph[o];
+    f.photos=ph; f.photoDate=g.d||today(); S.light=g.light; renderModal(); saveCoral(0); toast(`Foto escolhida para ${f.label||"a muda"}. Toque em Salvar alterações.`); },
+  async emptyph(el){ await photoAskFlow(el.dataset.frag||null); },
+  _addcover(l,id){ (S.newUploads=S.newUploads||[]).push(id); const c=S.draft; c.cover=Object.assign({},c.cover,{[l]:id}); c.gallery=c.gallery||[]; c.gallery.push({id,light:l,d:today()}); S.light=l; S.galleryPick=null; renderModal(); saveCoral(0); toast("Foto adicionada. Toque em Salvar alterações."); },
+  _addfrag(l,fid,id){ (S.newUploads=S.newUploads||[]).push(id); const f=fragById(fid); if(!f) return;
     f.photos=Object.assign({},f.photos,{[l]:id}); f.photoDate=today(); const c=S.draft; c.gallery=c.gallery||[]; c.gallery.push({id,light:l,d:today(),frag:fid}); S.light=l; renderModal(); saveCoral(0); toast("Foto adicionada. Toque em Salvar alterações."); },
   async delcoral(){ if(!armConfirm("coral")){ renderModal(); return; } const id=S.draft.id; S.dirty=false;
     try{ await S.db.doc("corals/"+id).delete(); toast(capWord(catOf(S.draft))+(catOf(S.draft).fem?" apagada":" apagado")); S.modalKind=null; S.draft=null; S.confirm={}; renderModal(); }catch(e){ toast(errMsg(e),true); } },
