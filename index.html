@@ -510,7 +510,7 @@ function originField(c,otherOpen){ const o=String(c.origin||"").trim(); const hi
   return `<div class="field"><label for="cf-origin">Origem</label><select id="cf-origin" data-cf="originSel"><option value="" ${!o&&!other?"selected":""}>—</option>${ORIGINS.slice().sort(abc).map(x=>`<option ${x===hit&&!other?"selected":""}>${x}</option>`).join("")}<option value="__other" ${other?"selected":""}>Outros</option></select>
     ${other?`<input id="cf-origin-other" data-cf="origin" value="${esc(hit?"":o)}" placeholder="Digite a origem" style="margin-top:6px">`:""}</div>
     ${!other&&SRC_ORIG[hit]?`<div class="field"><label for="cf-src">${SRC_ORIG[hit]} (opcional)</label><input id="cf-src" data-cf="source" value="${esc(c.source||"")}" autocomplete="off" placeholder="Comece a digitar"><div class="suggs" id="cf-srcsugg" hidden></div></div>`:""}`; }
-const SRC_ORIG={Loja:"Nome da loja",Hobbista:"Nome do hobbista"};
+const SRC_ORIG={Loja:"Nome da loja",Hobbista:"Nome do hobbista","Leilão":"Nome do leilão",Troca:"Troca com"};
 function srcNames(orig){ const m=new Map(); S.allCorals.forEach(c=>{ const v=String(c.source||"").trim(); if(v&&String(c.origin||"").toLowerCase()===orig.toLowerCase()){ const k=normTxt(v); if(!m.has(k)) m.set(k,v); } }); return [...m.values()].sort(abc); }
 function updateSrcSugg(){ const b=$("#cf-srcsugg"), i=$("#cf-src"); if(!b||!i||!S.draft) return; const q=normTxt(i.value).trim();
   const list=q?srcNames(S.draft.origin||"").filter(v=>normTxt(v).includes(q)&&normTxt(v)!==q):[];
