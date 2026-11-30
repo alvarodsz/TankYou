@@ -413,7 +413,7 @@ html,body{overscroll-behavior-y:contain}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.38";
+const APP_VERSION="v1.39";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -681,10 +681,14 @@ if(S.layout&&!S.layout.habitantes&&S.layout.corais) S.layout.habitantes=S.layout
 function saveF(){ try{ const o={}; for(const k of ["habitantes","vitrine"]){ const {q,...rest}=S.F[k]; o[k]=rest; } localStorage.setItem("ty-filters",JSON.stringify(o)); }catch(e){} }
 function coralPrice(c){ const ps=(c.frags||[]).filter(f=>!INACTIVE.has(f.status)&&+f.price>0).map(f=>+f.price); return ps.length?Math.min(...ps):null; }
 function hasPhoto(c,f,l){ if(f) return !!((f.photos||{})[l]||(c.cover||{})[l]); return !!((c.cover||{})[l]||(c.frags||[]).some(x=>(x.photos||{})[l])); }
+function isLoja(c){ return String(c.origin||"").toLowerCase()==="loja"; }
+function storeOpts(list){ const m=new Map(); list.forEach(c=>{ const v=String(c.source||"").trim(); if(isLoja(c)&&v){ const k=normTxt(v); if(!m.has(k)) m.set(k,v); } }); return [...m.entries()].sort((a,b)=>abc(a[1],b[1])); }
 function applyF(items,F){
   const q=F.q.trim().toLowerCase();
   const fk=F.cat?catByKey(F.cat):null;
   let out=items.filter(it=>(!fk||catOf(it.c)===fk)&&(!F.group||it.c.group===F.group||(fk&&GROUP_CAT[F.group]!==fk))&&(!q||String(it.c.name).toLowerCase().includes(q)));
+  if(F.store==="__none") out=out.filter(it=>isLoja(it.c)&&!String(it.c.source||"").trim());
+  else if(F.store) out=out.filter(it=>isLoja(it.c)&&normTxt(String(it.c.source||"").trim())===F.store);
   if(F.photo==="blue") out=out.filter(it=>hasPhoto(it.c,it.f,"blue"));
   else if(F.photo==="white") out=out.filter(it=>hasPhoto(it.c,it.f,"white"));
   else if(F.photo==="none") out=out.filter(it=>!hasPhoto(it.c,it.f,"blue")&&!hasPhoto(it.c,it.f,"white"));
@@ -702,7 +706,8 @@ function applyF(items,F){
 }
 function filterBar(view,count,total){
   const F=S.F[view]; const fk=F.cat?catByKey(F.cat):null; const grp=(F.group&&(!fk||GROUP_CAT[F.group]===fk))?F.group:"";
-  const n=(F.sort!=="name")+(grp?1:0)+(F.photo?1:0);
+  const stores=view==="habitantes"?storeOpts(habSrc()):[]; const hasNoName=view==="habitantes"&&habSrc().some(c=>isLoja(c)&&!String(c.source||"").trim());
+  const n=(F.sort!=="name")+(grp?1:0)+(F.photo?1:0)+(F.store?1:0);
   const used=GROUPS.filter(g=>(!fk||GROUP_CAT[g]===fk)&&S.corals.some(c=>c.group===g));
   const chip=(k,v,l)=>`<button data-act="fset" data-k="${k}" data-v="${v}" aria-pressed="${F[k]===v}">${l}</button>`;
   const sortLabel=(SORTS.find(x=>x[0]===F.sort)||SORTS[0])[1];
@@ -712,6 +717,7 @@ function filterBar(view,count,total){
     ${S.fOpen?`<div class="card fpanel" id="fpanel">
       <div class="field"><label for="f-sort">Ordenar por</label><select id="f-sort" data-fk="sort">${SORTS.map(([k,l])=>`<option value="${k}" ${F.sort===k?"selected":""}>${l}</option>`).join("")}</select></div>
       ${used.length>1?`<div class="field"><span class="flabel">Grupo</span><div class="filters"><button data-act="fset" data-k="group" data-v="" aria-pressed="${!grp}">Todos</button>${used.map(g=>chip("group",g,GROUP_SHORT[g])).join("")}</div></div>`:""}
+      ${stores.length||hasNoName||F.store?`<div class="field"><label for="f-store">Loja</label><select id="f-store" data-fk="store"><option value="" ${!F.store?"selected":""}>Todas</option>${stores.map(([k,l])=>`<option value="${esc(k)}" ${F.store===k?"selected":""}>${esc(l)}</option>`).join("")}<option value="__none" ${F.store==="__none"?"selected":""}>Sem nome de loja</option></select></div>`:""}
       <div class="field"><span class="flabel">Foto</span><div class="filters">${PHOTO_F.map(([k,l])=>chip("photo",k,l)).join("")}</div></div>
       <div class="frow"><span class="small muted">Mostrando ${count} de ${total}</span><span style="margin-left:auto;display:flex;gap:6px"><button class="btn ghost sm" data-act="fclear" ${n?"":"disabled"}>Limpar</button><button class="btn sm" data-act="ftoggle">Fechar</button></span></div>
     </div>`:(n||F.q?`<span class="small muted">${count} de ${total}${F.sort!=="name"?" · "+sortLabel:""}</span>`:"")}
@@ -1268,7 +1274,7 @@ const A = {
     const l=spLabel(sp); S.draft.name=l.pop?l.pop.charAt(0).toUpperCase()+l.pop.slice(1):l.sci;
     renderModal(); saveCoral(); setTimeout(()=>{ const n=$("#cf-name"); if(n){ n.focus(); n.setSelectionRange(n.value.length,n.value.length); } },60); },
   fcat(el){ const F=S.F.habitantes; F.cat=el.dataset.v; if(F.group&&F.cat&&GROUP_CAT[F.group]!==catByKey(F.cat)) F.group=""; saveF(); render(); },
-  fclear(){ const F=S.F[S.view]; if(!F) return; Object.assign(F,{sort:"name",group:"",photo:""}); saveF(); render(); },
+  fclear(){ const F=S.F[S.view]; if(!F) return; Object.assign(F,{sort:"name",group:"",photo:"",store:""}); saveF(); render(); },
   open(el){ openCoral(el.dataset.id); },
   close(){ closeModal(); },
   bgclose(el,e){ if(e.target===el) closeModal(); },
