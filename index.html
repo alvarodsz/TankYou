@@ -167,6 +167,7 @@ tr:last-child td{border-bottom:0}
 .ph .tag{position:absolute;left:8px;bottom:8px;background:rgba(5,10,20,.68);color:#fff;font-size:11px;padding:2px 8px;border-radius:999px}
 .ph .tagr{left:auto;right:8px;top:8px;bottom:auto}
 .ph.tap{cursor:pointer}
+a.ccard{color:inherit;text-decoration:none}
 .hvseg{margin:0 0 10px;display:flex;width:100%}
 .hvseg button{flex:1;justify-content:center}
 .wcard .wtags{display:flex;flex-wrap:wrap;gap:4px}
@@ -413,7 +414,7 @@ html,body{overscroll-behavior-y:contain}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.39";
+const APP_VERSION="v1.40";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -733,18 +734,18 @@ const PRIO={alta:"Alta",media:"Média",baixa:"Baixa"};
 function wishMax(c){ const p=parseNum(String(c.maxPrice||"")); return p.v>0?p.v:null; }
 function wishCard(c){ const K=catOf(c), pr=c.priority||"media", mx=wishMax(c);
   const bits=[esc(K.l)+(K.groups.length>1&&GROUP_SHORT[c.group]?" · "+esc(GROUP_SHORT[c.group]):""), mx?`até R$ ${esc(fmt(mx,0))}`:"", K.luz&&c.zone?`luz ${esc((ZONES[c.zone]||"").toLowerCase())}`:""].filter(Boolean).join(" · ");
-  return `<button class="ccard wcard" data-act="open" data-id="${esc(c.id)}"><div class="info"><span class="name">${esc(c.name)}</span>
+  return `<a class="ccard wcard" href="#h/${esc(c.id)}" data-act="open" data-id="${esc(c.id)}"><div class="info"><span class="name">${esc(c.name)}</span>
     <span class="stats">${bits}</span>
-    <span class="wtags"><span class="chip prio-${pr}">Prioridade ${esc(PRIO[pr]||"Média").toLowerCase()}</span>${c.species&&c.species.replace(/ \(.*\)$/,"")!==c.name?` <span class="chip neutral">${esc(c.species.replace(/ \(.*\)$/,""))}</span>`:""}</span></div></button>`; }
+    <span class="wtags"><span class="chip prio-${pr}">Prioridade ${esc(PRIO[pr]||"Média").toLowerCase()}</span>${c.species&&c.species.replace(/ \(.*\)$/,"")!==c.name?` <span class="chip neutral">${esc(c.species.replace(/ \(.*\)$/,""))}</span>`:""}</span></div></a>`; }
 function vHabitantes(){
   const F=S.F.habitantes; const fk=F.cat?catByKey(F.cat):null;
   const W=S.hv==="wish";
   const all=habSrc().map(c=>{ const t=totals(c); return {c,polyps:t.polyps,added:c.addedAt||"",price:W?wishMax(c):coralPrice(c)}; });
   const list=applyF(all,F); const inCat=fk?all.filter(it=>catOf(it.c)===fk).length:all.length;
   const cards=W?list.map(({c})=>wishCard(c)).join(""):list.map(({c})=>{const t=totals(c); const avail=t.avail?`<span class="tag tagr">${t.avail} à venda</span>`:"";
-    return `<button class="ccard" data-act="open" data-id="${esc(c.id)}">${tapEmpty(photoBox(c,S.light,avail,null,true),`data-act="emptyphoto" data-id="${esc(c.id)}"`)}
+    return `<a class="ccard" href="#h/${esc(c.id)}" data-act="open" data-id="${esc(c.id)}">${tapEmpty(photoBox(c,S.light,avail,null,true),`data-act="emptyphoto" data-id="${esc(c.id)}"`)}
       <div class="info"><span class="name">${esc(c.name)}</span><span class="stats num">${statsLine(c,t)}</span>
-      <span><span class="chip neutral">${esc(c.species?c.species.replace(/ \(.*\)$/,""):(GROUP_SHORT[c.group]||"—"))}</span></span></div></button>`;}).join("");
+      <span><span class="chip neutral">${esc(c.species?c.species.replace(/ \(.*\)$/,""):(GROUP_SHORT[c.group]||"—"))}</span></span></div></a>`;}).join("");
   return `<section class="sec">
     <div class="sechead"><h2>Habitantes</h2><div class="toolbar">${W?"":lightSeg()+laySeg("habitantes")}<button class="btn primary edit" data-act="${W?"newwish":"newcoral"}">${W?"Adicionar à Wishlist":"Adicionar"}</button></div></div>
     <div class="seg hvseg" role="group" aria-label="Lista"><button data-act="hv" data-v="" aria-pressed="${!W}">No aquário <span class="n">${S.corals.length}</span></button><button data-act="hv" data-v="wish" aria-pressed="${W}">Wishlist <span class="n">${(S.wish||[]).length}</span></button></div>
@@ -1335,7 +1336,7 @@ const A = {
     try{ await S.db.doc("corals/"+id).delete(); toast(capWord(catOf(S.draft))+(catOf(S.draft).fem?" apagada":" apagado")); S.modalKind=null; S.draft=null; S.confirm={}; renderModal(); }catch(e){ toast(errMsg(e),true); } },
 };
 document.addEventListener("click", e=>{ if(S.tpOpen&&!(e.target.closest&&e.target.closest("#tankpick"))){ S.tpOpen=false; renderTankPick(); }
-  const el=e.target.closest("[data-act]"); if(!el) return; const f=A[el.dataset.act]; if(!f) return; if(el.dataset.act!=="bgclose") e.preventDefault(); f(el,e); });
+  const el=e.target.closest("[data-act]"); if(!el) return; const lk=e.target.closest("a.ccard[href]"); if(lk&&(e.ctrlKey||e.metaKey||e.shiftKey||e.button>0)) return; const f=A[el.dataset.act]; if(!f) return; if(el.dataset.act!=="bgclose") e.preventDefault(); f(el,e); });
 document.addEventListener("keydown", e=>{ if(e.key==="Escape" && S.tpOpen){ S.tpOpen=false; renderTankPick(); return; } if(e.key==="Escape" && S.modalKind && !$("#cropper").innerHTML) closeModal(); });
 document.addEventListener("input", e=>{
   const t=e.target;
@@ -1590,7 +1591,10 @@ Object.assign(A,{
 
 /* ---------- routing ---------- */
 function safeRender(){ try{ render(); }catch(e){ fail("Erro ao desenhar a tela: "+(e&&e.message||e)); } }
-function route(){ let h=location.hash.replace("#",""); if(h==="wishlist"){ S.hv="wish"; history.replaceState(null,"","#habitantes"); h="habitantes"; }
+function tryPendingOpen(){ const id=S.pendingOpen; if(!id||!S.allCorals||!S.allCorals.length) return; const c=S.allCorals.find(x=>x.id===id); if(!c) return; S.pendingOpen=null;
+  const t=tankOf("corals",id); if(t&&t!==S.tank) setTank(t,true); applyTank(); S.hv=c.wish?"wish":""; render(); openCoral(id); }
+function route(){ let h=location.hash.replace("#",""); if(h.startsWith("h/")){ S.pendingOpen=decodeURIComponent(h.slice(2)); history.replaceState(null,"","#habitantes"); h="habitantes"; setTimeout(tryPendingOpen,0); }
+  if(h==="wishlist"){ S.hv="wish"; history.replaceState(null,"","#habitantes"); h="habitantes"; }
   if(h==="corais"||h==="animais"){ history.replaceState(null,"","#habitantes"); h="habitantes"; } S.view=["painel","parametros","habitantes","vitrine","conta"].includes(h)?h:"painel"; safeRender(); }
 window.addEventListener("hashchange", route);
 route();
@@ -1626,7 +1630,7 @@ function makeDB(sb){
     let gt=false,gc=false; const done=()=>{ if(gt&&gc){ clearTimeout(timer); setBanner(""); let pv=null; try{ pv=sessionStorage.getItem("ty-ptr"); sessionStorage.removeItem("ty-ptr"); }catch(e){} if(pv) toast(pv!==APP_VERSION?"App atualizado para "+APP_VERSION:"Atualizado"); } };
     S.db.collection("tests").onSnapshot(s=>{ S.allTests=s.docs.map(d=>Object.assign({id:d.id},d.data())); applyTank(); gt=true; done(); render(); }, e=>{ clearTimeout(timer); setBanner(errMsg(e)); });
     S.db.collection("corals").onSnapshot(s=>{
-      S.allCorals=s.docs.map(d=>normCoral(Object.assign({id:d.id},d.data()))); applyTank(); gc=true; done();
+      S.allCorals=s.docs.map(d=>normCoral(Object.assign({id:d.id},d.data()))); applyTank(); gc=true; done(); if(S.pendingOpen) setTimeout(tryPendingOpen,0);
       if(gc&&S.session&&!S.allCorals.length&&!S.allTests.length&&!S.tanks.length) setBanner("Nenhum dado visível para esta conta. Confira se entrou com o e-mail certo.");
       render();
       if(S.modalKind==="coral" && S.draft && !S.dirty && !S.saving && !S.isNew){
