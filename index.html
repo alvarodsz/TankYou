@@ -413,7 +413,7 @@ html,body{overscroll-behavior-y:contain}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.35";
+const APP_VERSION="v1.36";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -433,8 +433,8 @@ const PARAMS = [
    frags: tem mudas (aparece na Vitrine). polyps: conta pólipos. luz: mostra zona de iluminação. dip: mostra último dip. fem: artigo feminino. */
 const CATS = [
   {k:"corais", l:"Corais",        one:"coral",        fem:false, frags:true,  polyps:true,  luz:true, dip:true,  web:"coral",              groups:["zoa","mush","soft","lps","sps","gorg","nps","outros"]},
-  {k:"peixes", l:"Peixes",        one:"peixe",        fem:false, frags:false, polyps:false, luz:false, dip:false, web:"peixe marinho",      groups:["palhaco","cirurgiao","gobi","bodiao","donzela","anthias","pseudo","cardinal","dragonete","anjo","anjogrande","borboleta","baiacu","gatilho","peixe_outros"]},
-  {k:"invert", l:"Invertebrados", one:"invertebrado", fem:false, frags:false, polyps:false, luz:true, dip:false, web:"invertebrado marinho", groups:["camarao","caranguejo","caramujo","ourico","estrela","pepino","molusco","inv_outros"]},
+  {k:"peixes", l:"Peixes",        one:"peixe",        fem:false, qty:true, frags:false, polyps:false, luz:false, dip:false, web:"peixe marinho",      groups:["palhaco","cirurgiao","gobi","bodiao","donzela","anthias","pseudo","cardinal","dragonete","anjo","anjogrande","borboleta","baiacu","gatilho","peixe_outros"]},
+  {k:"invert", l:"Invertebrados", one:"invertebrado", fem:false, qty:true, frags:false, polyps:false, luz:true, dip:false, web:"invertebrado marinho", groups:["camarao","caranguejo","caramujo","ourico","estrela","pepino","molusco","inv_outros"]},
   {k:"anem",   l:"Anêmonas",      one:"anêmona",      unit:["clone","clones"], fem:true,  frags:true,  polyps:false, luz:true, dip:false, web:"anêmona marinha",    groups:["anemona"]},
   {k:"alga",   l:"Macroalgas",    one:"macroalga",    fem:true,  frags:true,  polyps:false, luz:true, dip:true,  web:"macroalga marinha",  groups:["macroalga"]},
 ];
@@ -536,7 +536,8 @@ function status(p,v,q){ if(v==null) return "none"; const x = q==="<" ? v*0.98 : 
 const SLAB = {ok:"No alvo", warn:"Atenção", bad:"Fora", none:"Sem dado"};
 const imgURL = id => id ? `${SB_URL}/storage/v1/object/public/photos/${id}` : "";
 function totals(c){ const fs=(c.frags||[]).filter(f=>!INACTIVE.has(f.status)); const pc=catOf(c).polyps; return {frags:fs.length, polyps:pc?fs.reduce((a,f)=>a+(+f.polyps||0),0):0, avail:fs.filter(f=>f.status==="disponivel").length}; }
-function statsLine(c,t){ const k=catOf(c); if(!k.frags&&!(c.frags||[]).length) return capWord(k);
+function qtyOf(c){ const v=parseInt(c.qty,10); return v>0?v:1; }
+function statsLine(c,t){ const k=catOf(c); if(!k.frags&&!(c.frags||[]).length) return capWord(k)+(k.qty&&qtyOf(c)>1?` · ${qtyOf(c)} unidades`:"");
   return `${t.frags} ${U(k,t.frags)}${k.polyps?` · ${t.polyps} pólipo${t.polyps===1?"":"s"}`:""}`; }
 function initials(n){ return String(n||"?").replace(/^(Zoanthus|Zoa|Palythoa|Mush|Mushroom)\s+/i,"").split(/\s+/).slice(0,2).map(w=>w[0]||"").join("").toUpperCase(); }
 function coverFor(c, light){ const cv=c.cover||{}; const other = light==="blue"?"white":"blue"; if(cv[light]) return {id:cv[light],fallback:false}; if(cv[other]) return {id:cv[other],fallback:true}; return null; }
@@ -895,6 +896,7 @@ function modalCoral(){
             <div class="field"><label for="cf-cat">Categoria</label><select id="cf-cat" data-cf="cat">${CATS.slice().sort((a,b)=>abc(a.l,b.l)).map(k=>`<option value="${k.k}" ${K===k?"selected":""}>${k.l}</option>`).join("")}</select></div>
             ${K.groups.length>1?`<div class="field"><label for="cf-group">Grupo</label><select id="cf-group" data-cf="group">${groupsSorted(K).map(g=>`<option value="${g}" ${c.group===g?"selected":""}>${GROUP_LABEL[g]}</option>`).join("")}</select></div>`:""}
             ${speciesField("cf","data-cf",c.group,c.species||"",S.spOther)}
+            ${K.qty?`<div class="field"><label for="cf-qty">Quantidade</label><span class="stepper"><button type="button" class="edit" data-act="qty" data-d="-1" aria-label="Menos uma unidade">−</button><label class="polw"><input id="cf-qty" class="num polin" data-cf="qty" type="number" inputmode="numeric" min="1" step="1" value="${qtyOf(c)}"><span>un.</span></label><button type="button" class="edit" data-act="qty" data-d="1" aria-label="Mais uma unidade">+</button></span></div>`:""}
             ${K.luz?`<div class="field"><label for="cf-zone">Zona de iluminação</label><select id="cf-zone" data-cf="zone">${Object.entries(ZONES).map(([k,l])=>`<option value="${k}" ${(c.zone||"")===k?"selected":""}>${l}</option>`).join("")}</select></div>`:""}
             ${originField(c,S.orOther)}
             <div class="field"><label for="cf-added">Entrada no aquário</label><input id="cf-added" type="date" data-cf="addedAt" value="${esc(c.addedAt||"")}"></div>
@@ -1009,13 +1011,14 @@ const saveT={}, pending={}, chains={};
 function snapHistory(c){ const t=totals(c), d=today(); c.history=c.history||[]; const h=c.history; if(h.length&&h[h.length-1].d===d) h[h.length-1]={d,frags:t.frags,polyps:t.polyps}; else h.push({d,frags:t.frags,polyps:t.polyps}); }
 (function(){ let tm=null, n=0, btn=null;
   const stop=()=>{ if(tm){ clearTimeout(tm); tm=null; } if(btn&&n>0){ S.polHeld=true; renderModal(); setTimeout(()=>{ S.polHeld=false; },400); } btn=null; n=0; };
-  const step=()=>{ const f=btn&&S.draft&&fragById(btn.dataset.frag); if(!f){ stop(); return; } const d=+btn.dataset.d*(n>=25?5:1);
+  const step=()=>{ if(btn&&S.draft&&btn.dataset.act==="qty"){ const d=+btn.dataset.d*(n>=25?5:1); const v=Math.max(1,qtyOf(S.draft)+d); S.draft.qty=v; saveCoral(900); n++; const inp=$("#cf-qty"); if(inp) inp.value=v; if(v===1&&d<0){ stop(); return; } tm=setTimeout(step, n<6?160:n<25?80:60); return; }
+    const f=btn&&S.draft&&fragById(btn.dataset.frag); if(!f){ stop(); return; } const d=+btn.dataset.d*(n>=25?5:1);
     f.polyps=Math.max(0,(+f.polyps||0)+d); snapFrag(f); snapHistory(S.draft); saveCoral(900); n++;
     const inp=document.querySelector(`.polin[data-frag="${CSS.escape(f.id)}"]`); if(inp) inp.value=f.polyps;
     if(f.polyps===0&&d<0){ stop(); return; } tm=setTimeout(step, n<6?160:n<25?80:60); };
-  document.addEventListener("pointerdown",e=>{ const b=e.target.closest('[data-act="pol"]'); if(!b) return; btn=b; n=0; tm=setTimeout(step,450); });
+  document.addEventListener("pointerdown",e=>{ const b=e.target.closest('[data-act="pol"],[data-act="qty"]'); if(!b) return; btn=b; n=0; tm=setTimeout(step,450); });
   ["pointerup","pointercancel","pointerleave"].forEach(ev=>document.addEventListener(ev,e=>{ if(ev==="pointerleave"&&e.target!==document) return; if(btn) stop(); }));
-  document.addEventListener("contextmenu",e=>{ if(e.target.closest('[data-act="pol"]')) e.preventDefault(); });
+  document.addEventListener("contextmenu",e=>{ if(e.target.closest('[data-act="pol"],[data-act="qty"]')) e.preventDefault(); });
 })();
 function snapFrag(f){ const d=today(); f.history=f.history||[]; const h=f.history; if(h.length&&h[h.length-1].d===d) h[h.length-1]={d,polyps:+f.polyps||0}; else h.push({d,polyps:+f.polyps||0}); }
 function newFrags(c){ const K=catOf(c); if(K.frags&&!(c.frags||[]).length){ const f={id:rid("f"),label:Ucap(K,1)+" 1",polyps:K.polyps?1:0,status:"matriz",photos:{},history:[]}; snapFrag(f); c.frags=[f]; } }
@@ -1293,6 +1296,7 @@ const A = {
   vitlight(el){ S.vitLight=el.dataset.l; try{ localStorage.setItem("ty-vitlight",S.vitLight); }catch(e){} render(); },
   carprev(){ const c=$("#car"); if(c) c.scrollBy({left:-c.clientWidth,behavior:"smooth"}); },
   carnext(){ const c=$("#car"); if(c) c.scrollBy({left:c.clientWidth,behavior:"smooth"}); },
+  qty(el){ if(S.polHeld){ S.polHeld=false; return; } if(!S.draft) return; S.draft.qty=Math.max(1,qtyOf(S.draft)+(+el.dataset.d)); renderModal(); saveCoral(900); },
   pol(el){ if(S.polHeld){ S.polHeld=false; return; } const f=fragById(el.dataset.frag); if(!f) return; f.polyps=Math.max(0,(+f.polyps||0)+(+el.dataset.d)); snapFrag(f); snapHistory(S.draft); renderModal(); saveCoral(900); },
   addfrag(){ const c=S.draft; c.frags=c.frags||[]; const f={id:rid("f"),label:Ucap(catOf(c),1)+" "+(c.frags.length+1),polyps:catOf(c).polyps?1:0,status:"crescendo",photos:{},history:[]}; snapFrag(f); c.frags.push(f); snapHistory(c); renderModal(); saveCoral(300); },
   delfrag(el){ const k="f"+el.dataset.frag; if(!armConfirm(k)){ renderModal(); return; } S.confirm[k]=false; S.draft.frags=S.draft.frags.filter(f=>f.id!==el.dataset.frag); snapHistory(S.draft); renderModal(); saveCoral(200); },
@@ -1324,6 +1328,7 @@ document.addEventListener("input", e=>{
   if(t.dataset.tk && S.tk){ S.tk[t.dataset.tk]=t.value; tkLiveUpdate(); return; }
   if(t.id==="tk-delname" && S.tk){ const b=$("#tk-delgo"); if(b) b.disabled=t.value.trim()!==String(S.tk.origName||"").trim(); return; }
   if(!S.draft) return;
+  if(t.dataset.cf==="qty"){ const v=parseInt(t.value,10); S.draft.qty=v>0?Math.min(v,9999):1; saveCoral(900); return; }
   if(t.dataset.cf && t.type!=="checkbox" && t.tagName!=="SELECT"){ S.draft[t.dataset.cf]=t.value; if(t.dataset.cf==="name"){ const h=document.querySelector(".mhead h2"); if(h) h.textContent=t.value; updateSugg(t.value); } saveCoral(900); }
   if(t.dataset.ff==="polyps"){ const f=fragById(t.dataset.frag); if(f){ const v=parseInt(t.value,10); f.polyps=isFinite(v)&&v>0?Math.min(v,99999):0; snapFrag(f); snapHistory(S.draft); saveCoral(900);} }
   if(t.dataset.ff==="label"){ const f=fragById(t.dataset.frag); if(f){ f.label=t.value; saveCoral(900);} }
@@ -1349,7 +1354,7 @@ document.addEventListener("change", e=>{
     if(t.dataset.cf==="dippedAt") S.dipTouched=true;
     if(t.dataset.cf==="addedAt" && S.isNew && !S.dipTouched && catOf(S.draft).dip){ S.draft.dippedAt=t.value; const d=$("#cf-dip"); if(d) d.value=t.value; }
     saveCoral(200); }
-  if(t.dataset.ff==="polyps"){ renderModal(); }
+  if(t.dataset.ff==="polyps"||t.dataset.cf==="qty"){ renderModal(); }
   if(t.dataset.ff==="status"){ const f=fragById(t.dataset.frag); if(f){ f.status=t.value; snapHistory(S.draft); renderModal(); saveCoral(200);} }
 });
 document.addEventListener("submit", async e=>{
