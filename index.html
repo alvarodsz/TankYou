@@ -210,6 +210,7 @@ a.ccard{color:inherit;text-decoration:none}
 #cf-srcsugg{max-height:240px;overflow-y:auto}
 .suggs{display:grid;margin-top:4px;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
 .emrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.emrow .emin{flex:0 0 64px;width:64px;max-width:64px;text-align:center;font-size:22px}.embtn{width:40px;height:40px;padding:0;font-size:21px;line-height:1;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer}.embtn[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+@keyframes navr{from{transform:translateX(24px);opacity:.4}to{transform:none;opacity:1}}@keyframes navl{from{transform:translateX(-24px);opacity:.4}to{transform:none;opacity:1}}.modal.nav-r{animation:navr .18s ease-out}.modal.nav-l{animation:navl .18s ease-out}@media (prefers-reduced-motion:reduce){.modal.nav-r,.modal.nav-l{animation:none}}
 .srow{display:flex;border-bottom:1px solid var(--line)}.srow .sugg{flex:1;border-bottom:0;min-width:0}.sx{width:44px;flex:none;border:0;background:none;color:var(--muted);font-size:20px;cursor:pointer}.sx:hover{color:var(--bad)}.btn.danger-bg{background:var(--bad);border-color:var(--bad);color:#fff}
 .sugg{display:grid;gap:1px;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);cursor:pointer;min-height:44px}
 .sugg:last-child{border-bottom:0}
@@ -420,7 +421,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.46";
+const APP_VERSION="v1.47";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -878,6 +879,24 @@ function render(){
 }
 
 /* ---------- coral modal ---------- */
+function coralNavIds(){ const seen=new Set(); return [...document.querySelectorAll("a.ccard[data-id]")].map(a=>a.dataset.id).filter(id=>id&&!seen.has(id)&&seen.add(id)); }
+function navCoral(dir){ if(S.modalKind!=="coral"||!S.draft||S.isNew||S.saving||$("#cropper").innerHTML) return false;
+  const ids=coralNavIds(), i=ids.indexOf(S.draft.id); if(i<0||ids.length<2) return false;
+  const j=i+dir; if(j<0||j>=ids.length){ toast(dir>0?"Este é o último habitante da lista.":"Este é o primeiro habitante da lista."); return false; }
+  if(S.dirty){ toast("Há alterações não salvas. Salve ou descarte antes de passar para outro habitante.",true); return false; }
+  openCoral(ids[j]); const m=document.querySelector(".overlay .modal"); if(m){ m.classList.remove("nav-l","nav-r"); void m.offsetWidth; m.classList.add(dir>0?"nav-r":"nav-l"); } return true; }
+(function(){ let x0=null,y0=0,t0=0;
+  const hscroll=el=>{ for(let n=el;n&&n!==document.body;n=n.parentElement){ if(n.scrollWidth>n.clientWidth+2){ const ox=getComputedStyle(n).overflowX; if(ox==="auto"||ox==="scroll") return true; } } return false; };
+  document.addEventListener("touchstart",e=>{ x0=null; if(S.modalKind!=="coral"||e.touches.length!==1) return; const t=e.target;
+    if(!t.closest||!t.closest(".overlay .modal")||t.closest("#cropper,input,textarea,select,[contenteditable],.car,.gallery")||hscroll(t)) return;
+    x0=e.touches[0].clientX; y0=e.touches[0].clientY; t0=Date.now(); },{passive:true});
+  document.addEventListener("touchend",e=>{ if(x0===null) return; const t=e.changedTouches[0]; const dx=t.clientX-x0, dy=t.clientY-y0; x0=null;
+    if(Date.now()-t0>700||Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.8) return; navCoral(dx<0?1:-1); },{passive:true});
+  document.addEventListener("touchcancel",()=>{ x0=null; },{passive:true});
+  document.addEventListener("keydown",e=>{ if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft") return; if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey) return;
+    const a=document.activeElement; if(a&&a.matches&&a.matches("input,textarea,select,[contenteditable]")) return;
+    if(S.modalKind!=="coral") return; if(navCoral(e.key==="ArrowRight"?1:-1)) e.preventDefault(); });
+})();
 function openCoral(id){ const c=S.allCorals.find(x=>x.id===id); if(!c) return; S.moveTo=null; S.moveToday=false; S.draft=clone(c); S.isNew=false; S.pendingDeletes=[]; S.dirty=false; S.confirmClose=false; S.newUploads=[]; S.webOpen=false; S.webBlob=null; S.spOther=false; S.orOther=false; S.dipTouched=false; S.galleryPick=null; S.modalKind="coral"; renderModal(); }
 function gallerySorted(c){ return (c.gallery||[]).slice().sort((a,b)=>a.d<b.d?1:-1); }
 function growthSVG(h){
