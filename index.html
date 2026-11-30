@@ -248,7 +248,10 @@ tr:last-child td{border-bottom:0}
 .stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--surface)}
 .stepper button{border:0;background:transparent;width:32px;height:32px;cursor:pointer;font-size:17px}
 .stepper button:hover{background:var(--band)}
-.stepper span{min-width:72px;text-align:center;font-size:14px}
+.stepper .polw{display:inline-flex;align-items:center;gap:3px;padding:0 4px;font-size:14px}
+.stepper .polin{width:52px;height:32px;border:0;background:transparent;text-align:right;font-size:16px;padding:0;-moz-appearance:textfield;appearance:textfield}
+.stepper .polin::-webkit-outer-spin-button,.stepper .polin::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.stepper button{touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:14px;z-index:90;opacity:0;transition:opacity .2s;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.25);max-width:calc(100vw - 32px);text-align:center}
 .toast.on{opacity:1}
 body:has(#modal .overlay) .toast{bottom:auto;top:calc(76px + env(safe-area-inset-top))}
@@ -397,7 +400,7 @@ html,body{overscroll-behavior-y:contain}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.32";
+const APP_VERSION="v1.33";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -832,7 +835,7 @@ function modalCoral(){
       ${tapPh(photoBox(c,S.light,"",f),`data-act="fragpick" data-frag="${esc(f.id)}" aria-label="Escolher a foto de ${esc(f.label||"")}"`)}
       <div class="fbody">
         <div class="row"><input class="lbl" data-ff="label" data-frag="${esc(f.id)}" value="${esc(f.label||(Ucap(K,1)+" "+(i+1)))}" aria-label="Nome da muda">
-          ${K.polyps?`<span class="stepper"><button class="edit" data-act="pol" data-frag="${esc(f.id)}" data-d="-1" aria-label="Menos um pólipo">−</button><span class="num">${+f.polyps||0} pól.</span><button class="edit" data-act="pol" data-frag="${esc(f.id)}" data-d="1" aria-label="Mais um pólipo">+</button></span>`:""}</div>
+          ${K.polyps?`<span class="stepper"><button class="edit" data-act="pol" data-frag="${esc(f.id)}" data-d="-1" aria-label="Menos um pólipo">−</button><label class="polw"><input class="num polin" data-ff="polyps" data-frag="${esc(f.id)}" type="number" inputmode="numeric" min="0" step="1" value="${+f.polyps||0}" aria-label="Pólipos de ${esc(f.label||"")}"><span>pól.</span></label><button class="edit" data-act="pol" data-frag="${esc(f.id)}" data-d="1" aria-label="Mais um pólipo">+</button></span>`:""}</div>
         <div class="row">
           <select data-ff="status" data-frag="${esc(f.id)}" aria-label="Status da muda">${Object.entries(STATUS).sort((a,b)=>abc(a[1],b[1])).map(([k,l])=>`<option value="${k}" ${f.status===k?"selected":""}>${l}</option>`).join("")}</select>
           <input class="price num" data-ff="price" data-frag="${esc(f.id)}" inputmode="decimal" placeholder="R$ preço" value="${f.price!=null?esc(String(f.price).replace(".",",")):""}" aria-label="Preço">
@@ -951,6 +954,16 @@ function closeModalNow(){ S.pendingDeletes=[]; if(S.isNew&&S.newUploads&&S.newUp
 /* ---------- saving ---------- */
 const saveT={}, pending={}, chains={};
 function snapHistory(c){ const t=totals(c), d=today(); c.history=c.history||[]; const h=c.history; if(h.length&&h[h.length-1].d===d) h[h.length-1]={d,frags:t.frags,polyps:t.polyps}; else h.push({d,frags:t.frags,polyps:t.polyps}); }
+(function(){ let tm=null, n=0, btn=null;
+  const stop=()=>{ if(tm){ clearTimeout(tm); tm=null; } if(btn&&n>0){ S.polHeld=true; renderModal(); setTimeout(()=>{ S.polHeld=false; },400); } btn=null; n=0; };
+  const step=()=>{ const f=btn&&S.draft&&fragById(btn.dataset.frag); if(!f){ stop(); return; } const d=+btn.dataset.d*(n>=25?5:1);
+    f.polyps=Math.max(0,(+f.polyps||0)+d); snapFrag(f); snapHistory(S.draft); saveCoral(900); n++;
+    const inp=document.querySelector(`.polin[data-frag="${CSS.escape(f.id)}"]`); if(inp) inp.value=f.polyps;
+    if(f.polyps===0&&d<0){ stop(); return; } tm=setTimeout(step, n<6?160:n<25?80:60); };
+  document.addEventListener("pointerdown",e=>{ const b=e.target.closest('[data-act="pol"]'); if(!b) return; btn=b; n=0; tm=setTimeout(step,450); });
+  ["pointerup","pointercancel","pointerleave"].forEach(ev=>document.addEventListener(ev,e=>{ if(ev==="pointerleave"&&e.target!==document) return; if(btn) stop(); }));
+  document.addEventListener("contextmenu",e=>{ if(e.target.closest('[data-act="pol"]')) e.preventDefault(); });
+})();
 function snapFrag(f){ const d=today(); f.history=f.history||[]; const h=f.history; if(h.length&&h[h.length-1].d===d) h[h.length-1]={d,polyps:+f.polyps||0}; else h.push({d,polyps:+f.polyps||0}); }
 function newFrags(c){ const K=catOf(c); if(K.frags&&!(c.frags||[]).length){ const f={id:rid("f"),label:Ucap(K,1)+" 1",polyps:K.polyps?1:0,status:"matriz",photos:{},history:[]}; snapFrag(f); c.frags=[f]; } }
 function setCat(K){ S.draft.group=K.groups[0]; S.draft.species=""; S.spOther=false;
@@ -1209,7 +1222,7 @@ const A = {
   vitlight(el){ S.vitLight=el.dataset.l; try{ localStorage.setItem("ty-vitlight",S.vitLight); }catch(e){} render(); },
   carprev(){ const c=$("#car"); if(c) c.scrollBy({left:-c.clientWidth,behavior:"smooth"}); },
   carnext(){ const c=$("#car"); if(c) c.scrollBy({left:c.clientWidth,behavior:"smooth"}); },
-  pol(el){ const f=fragById(el.dataset.frag); if(!f) return; f.polyps=Math.max(0,(+f.polyps||0)+(+el.dataset.d)); snapFrag(f); snapHistory(S.draft); renderModal(); saveCoral(900); },
+  pol(el){ if(S.polHeld){ S.polHeld=false; return; } const f=fragById(el.dataset.frag); if(!f) return; f.polyps=Math.max(0,(+f.polyps||0)+(+el.dataset.d)); snapFrag(f); snapHistory(S.draft); renderModal(); saveCoral(900); },
   addfrag(){ const c=S.draft; c.frags=c.frags||[]; const f={id:rid("f"),label:Ucap(catOf(c),1)+" "+(c.frags.length+1),polyps:catOf(c).polyps?1:0,status:"crescendo",photos:{},history:[]}; snapFrag(f); c.frags.push(f); snapHistory(c); renderModal(); saveCoral(300); },
   delfrag(el){ const k="f"+el.dataset.frag; if(!armConfirm(k)){ renderModal(); return; } S.confirm[k]=false; S.draft.frags=S.draft.frags.filter(f=>f.id!==el.dataset.frag); snapHistory(S.draft); renderModal(); saveCoral(200); },
   async cover(el){ const l=el.dataset.l; const id=await uploadPhoto(); if(!id||!S.draft) return; addCover(l,id); },
@@ -1241,6 +1254,7 @@ document.addEventListener("input", e=>{
   if(t.id==="tk-delname" && S.tk){ const b=$("#tk-delgo"); if(b) b.disabled=t.value.trim()!==String(S.tk.origName||"").trim(); return; }
   if(!S.draft) return;
   if(t.dataset.cf && t.type!=="checkbox" && t.tagName!=="SELECT"){ S.draft[t.dataset.cf]=t.value; if(t.dataset.cf==="name"){ const h=document.querySelector(".mhead h2"); if(h) h.textContent=t.value; updateSugg(t.value); } saveCoral(900); }
+  if(t.dataset.ff==="polyps"){ const f=fragById(t.dataset.frag); if(f){ const v=parseInt(t.value,10); f.polyps=isFinite(v)&&v>0?Math.min(v,99999):0; snapFrag(f); snapHistory(S.draft); saveCoral(900);} }
   if(t.dataset.ff==="label"){ const f=fragById(t.dataset.frag); if(f){ f.label=t.value; saveCoral(900);} }
   if(t.dataset.ff==="price"){ const f=fragById(t.dataset.frag); if(f){ const p=parseNum(t.value); f.price=p.v; saveCoral(900);} }
 });
@@ -1262,6 +1276,7 @@ document.addEventListener("change", e=>{
     if(t.dataset.cf==="dippedAt") S.dipTouched=true;
     if(t.dataset.cf==="addedAt" && S.isNew && !S.dipTouched && catOf(S.draft).dip){ S.draft.dippedAt=t.value; const d=$("#cf-dip"); if(d) d.value=t.value; }
     saveCoral(200); }
+  if(t.dataset.ff==="polyps"){ renderModal(); }
   if(t.dataset.ff==="status"){ const f=fragById(t.dataset.frag); if(f){ f.status=t.value; snapHistory(S.draft); renderModal(); saveCoral(200);} }
 });
 document.addEventListener("submit", async e=>{
