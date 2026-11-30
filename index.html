@@ -550,10 +550,12 @@ function tapPh(h,attrs){ return h.replace('<div class="ph','<div '+attrs+' role=
 function tapEmpty(h,attrs){ return h.replace('<div class="ph empty ','<div '+attrs+' role="button" aria-label="Adicionar foto" class="ph empty tap '); }
 function photoBox(c, light, extraTag, frag, rotate){
   if(rotate&&!frag){
-    let list=photosFor(c,light), fb=false; if(!list.length){ list=photosFor(c,light==="blue"?"white":"blue"); fb=true; }
+    const o=light==="blue"?"white":"blue"; const a=photosFor(c,light), bo=photosFor(c,o).filter(id=>!a.includes(id));
+    const list=a.map(id=>[id,light]).concat(bo.map(id=>[id,o]));
     if(list.length>1){
       const ref=id=>(c.gallery||[]).some(g=>g.id===id&&g.ref);
-      return `<div class="ph rot">${list.map((id,i)=>`<div class="rs ${i===0?"on":""}"><img data-pid="${esc(id)}" src="${esc(imgURL(id))}" alt="${esc(c.name)}" loading="lazy"></div>`).join("")}${fb?`<span class="tag">só luz ${light==="blue"?"branca":"azul"}</span>`:""}${ref(list[0])?`<span class="tag tagref">referência</span>`:""}<span class="tag tagcount">${list.length} fotos</span>${extraTag||""}</div>`;
+      const mixed=a.length&&bo.length;
+      return `<div class="ph rot">${list.map(([id,l],i)=>`<div class="rs ${i===0?"on":""}"><img data-pid="${esc(id)}" src="${esc(imgURL(id))}" alt="${esc(c.name)} sob luz ${l==="blue"?"azul":"branca"}" loading="lazy">${mixed?`<span class="tag tagl"><span class="dot ${l}"></span>${l==="blue"?"Azul":"Branca"}</span>`:""}</div>`).join("")}${!a.length?`<span class="tag">só luz ${light==="blue"?"branca":"azul"}</span>`:""}${ref(list[0][0])?`<span class="tag tagref">referência</span>`:""}<span class="tag tagcount">${list.length} fotos</span>${extraTag||""}</div>`;
     }
   }
   let pick = null;
