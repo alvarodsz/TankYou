@@ -205,6 +205,7 @@ a.ccard{color:inherit;text-decoration:none}
 .cats::-webkit-scrollbar{display:none}
 .cats button{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer;color:var(--muted);white-space:nowrap}
 .cats button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--band);font-weight:600}
+#cf-srcsugg{max-height:240px;overflow-y:auto}
 .suggs{display:grid;margin-top:4px;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
 .sugg{display:grid;gap:1px;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);cursor:pointer;min-height:44px}
 .sugg:last-child{border-bottom:0}
@@ -240,7 +241,7 @@ a.ccard{color:inherit;text-decoration:none}
 .gallery img{width:54px;height:54px;object-fit:cover;display:block}
 .gallery .gpick span{position:absolute;left:0;right:0;bottom:0;font-size:9px;background:rgba(5,10,20,.65);color:#fff;text-align:center}
 .form{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.field{display:grid;gap:4px}
+.field{display:grid;gap:4px;align-content:start}
 .field.wide{grid-column:1/-1}
 .field label{font-size:12px;color:var(--muted);font-weight:500}
 .field input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;display:block;min-height:38px}
@@ -414,7 +415,7 @@ html,body{overscroll-behavior-y:contain}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.40";
+const APP_VERSION="v1.41";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -510,12 +511,14 @@ const QUAR = {"":"—", loja:"Feita pela loja", casa:"Feita em casa", nenhuma:"S
 function originField(c,otherOpen){ const o=String(c.origin||"").trim(); const hit=ORIGINS.find(x=>x.toLowerCase()===o.toLowerCase()); const other=otherOpen||(!!o&&!hit);
   return `<div class="field"><label for="cf-origin">Origem</label><select id="cf-origin" data-cf="originSel"><option value="" ${!o&&!other?"selected":""}>—</option>${ORIGINS.slice().sort(abc).map(x=>`<option ${x===hit&&!other?"selected":""}>${x}</option>`).join("")}<option value="__other" ${other?"selected":""}>Outros</option></select>
     ${other?`<input id="cf-origin-other" data-cf="origin" value="${esc(hit?"":o)}" placeholder="Digite a origem" style="margin-top:6px">`:""}</div>
-    ${!other&&SRC_ORIG[hit]?`<div class="field"><label for="cf-src">${SRC_ORIG[hit]} (opcional)</label><input id="cf-src" data-cf="source" value="${esc(c.source||"")}" autocomplete="off" placeholder="Comece a digitar"><div class="suggs" id="cf-srcsugg" hidden></div></div>`:""}`; }
+    ${!other&&SRC_ORIG[hit]?`<div class="field"><label for="cf-src">${SRC_ORIG[hit]} (opcional)</label><input id="cf-src" data-cf="source" value="${esc(c.source||"")}" autocomplete="off" placeholder="Escolha ou digite"><div class="suggs" id="cf-srcsugg" hidden></div></div>`:""}`; }
 const SRC_ORIG={Loja:"Nome da loja",Hobbista:"Nome do hobbista","Leilão":"Nome do leilão",Troca:"Troca com"};
 function srcNames(orig){ const m=new Map(); S.allCorals.forEach(c=>{ const v=String(c.source||"").trim(); if(v&&String(c.origin||"").toLowerCase()===orig.toLowerCase()){ const k=normTxt(v); if(!m.has(k)) m.set(k,v); } }); return [...m.values()].sort(abc); }
 function updateSrcSugg(){ const b=$("#cf-srcsugg"), i=$("#cf-src"); if(!b||!i||!S.draft) return; const q=normTxt(i.value).trim();
-  const list=q?srcNames(S.draft.origin||"").filter(v=>normTxt(v).includes(q)&&normTxt(v)!==q):[];
-  b.innerHTML=list.slice(0,8).map(v=>`<button type="button" class="sugg" data-act="srcpick" data-v="${esc(v)}"><span>${esc(v)}</span></button>`).join(""); b.hidden=!list.length; }
+  const all=srcNames(S.draft.origin||""); const exact=q&&all.some(v=>normTxt(v)===q); const list=!q?all:exact?all.filter(v=>normTxt(v)!==q):all.filter(v=>normTxt(v).includes(q));
+  b.innerHTML=list.slice(0,q?8:30).map(v=>`<button type="button" class="sugg" data-act="srcpick" data-v="${esc(v)}"><span>${esc(v)}</span></button>`).join(""); b.hidden=!list.length; }
+document.addEventListener("focusin",e=>{ if(e.target&&e.target.id==="cf-src") updateSrcSugg(); });
+document.addEventListener("focusout",e=>{ if(e.target&&e.target.id==="cf-src") setTimeout(()=>{ const b=$("#cf-srcsugg"), i=$("#cf-src"); if(b&&document.activeElement!==i){ b.hidden=true; } },250); });
 const ZONES = {"":"—", centro:"Alta", meio:"Média", periferia:"Baixa"};
 
 const S = {
