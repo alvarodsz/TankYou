@@ -22,7 +22,7 @@
 :root{
   --bg:#f1f7fa; --surface:#ffffff; --ink:#0a1a2a; --muted:#4e6478; --line:#d5e3ec;
   --accent:#0b7f95; --accent-ink:#ffffff; --band:rgba(11,127,149,.10); --sec:#d6287e;
-  --brand-a:#0b7f95; --brand-b:#d6287e;
+  --brand-a:#c2187a; --brand-m:#7b3fe4; --brand-n:#2a6fe0; --brand-b:#0b8fb0;
   --ok:#3f7d12; --warn:#a86b12; --bad:#c2264b;
   --ok-bg:rgba(63,125,18,.11); --warn-bg:rgba(168,107,18,.12); --bad-bg:rgba(194,38,75,.10);
   --display:"Nunito", "Avenir Next Rounded", "Avenir Next", system-ui, sans-serif;
@@ -34,7 +34,7 @@
   :root:not([data-theme="light"]){
     --bg:#050a14; --surface:#0c1626; --ink:#eaf6ff; --muted:#8fa6bf; --line:#1a2a40;
     --accent:#22d3ee; --accent-ink:#03202a; --band:rgba(34,211,238,.14); --sec:#ff4fa3;
-    --brand-a:#7df9ff; --brand-b:#ff4fa3;
+    --brand-a:#ff4fd8; --brand-m:#9b5cff; --brand-n:#3bb8ff; --brand-b:#3bd8ff;
     --ok:#a3e635; --warn:#fbbf24; --bad:#fb7185;
     --ok-bg:rgba(163,230,53,.13); --warn-bg:rgba(251,191,36,.14); --bad-bg:rgba(251,113,133,.14);
     color-scheme: dark;
@@ -43,7 +43,7 @@
 :root[data-theme="dark"]{
   --bg:#050a14; --surface:#0c1626; --ink:#eaf6ff; --muted:#8fa6bf; --line:#1a2a40;
   --accent:#22d3ee; --accent-ink:#03202a; --band:rgba(34,211,238,.14); --sec:#ff4fa3;
-  --brand-a:#7df9ff; --brand-b:#ff4fa3;
+  --brand-a:#ff4fd8; --brand-m:#9b5cff; --brand-n:#3bb8ff; --brand-b:#3bd8ff;
   --ok:#a3e635; --warn:#fbbf24; --bad:#fb7185;
   --ok-bg:rgba(163,230,53,.13); --warn-bg:rgba(251,191,36,.14); --bad-bg:rgba(251,113,133,.14);
   color-scheme: dark;
@@ -58,9 +58,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
 h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:-.01em}
-h1{font-size:26px;font-weight:800;display:flex;align-items:center;gap:10px;letter-spacing:-.02em}
-h1 .b-word{background:linear-gradient(90deg,var(--brand-a),var(--brand-b));-webkit-background-clip:text;background-clip:text;color:transparent}
-h1 img{width:34px;height:34px;border-radius:9px;display:block}
+h1{font-size:33px;font-weight:800;letter-spacing:-.02em;line-height:1}
+.wm{display:inline-block;white-space:nowrap;padding-top:6px}
+.wm .wa{background:linear-gradient(90deg,var(--brand-a),var(--brand-m));-webkit-background-clip:text;background-clip:text;color:transparent}
+.wm .wb{background:linear-gradient(90deg,var(--brand-n),var(--brand-b));-webkit-background-clip:text;background-clip:text;color:transparent}
+.wm img{height:1.4em;width:auto;vertical-align:-.07em;margin:0 -.17em 0 -.1em}
 .login .logo{width:72px;height:72px;border-radius:18px;justify-self:center}
 h2{font-size:19px;font-weight:800}
 h3{font-size:15px;font-weight:600;font-family:var(--body)}
@@ -392,7 +394,7 @@ span.price{color:var(--sec);font-weight:700}
 <header>
   <div class="hwrap">
     <div class="brand">
-      <h1><img src="icons/mark.svg" alt=""><span class="b-word">Tank You</span></h1>
+      <h1 class="wm" aria-label="Tank You"><span class="wa" aria-hidden="true">Tank</span><img src="icons/y-coral.svg" alt=""><span class="wb" aria-hidden="true">ou</span></h1>
 
     </div>
     <div class="navrow"><div id="tankpick" hidden></div>
@@ -420,7 +422,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.46";
+const APP_VERSION="v1.47";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
