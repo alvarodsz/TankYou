@@ -207,6 +207,7 @@ a.ccard{color:inherit;text-decoration:none}
 .cats button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--band);font-weight:600}
 #cf-srcsugg{max-height:240px;overflow-y:auto}
 .suggs{display:grid;margin-top:4px;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
+.srow{display:flex;border-bottom:1px solid var(--line)}.srow .sugg{flex:1;border-bottom:0;min-width:0}.sx{width:44px;flex:none;border:0;background:none;color:var(--muted);font-size:20px;cursor:pointer}.sx:hover{color:var(--bad)}.btn.danger-bg{background:var(--bad);border-color:var(--bad);color:#fff}
 .sugg{display:grid;gap:1px;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);cursor:pointer;min-height:44px}
 .sugg:last-child{border-bottom:0}
 .sugg:active,.sugg:hover{background:var(--band)}
@@ -415,7 +416,7 @@ html,body{overscroll-behavior-y:contain}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.43";
+const APP_VERSION="v1.44";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -513,12 +514,31 @@ function originField(c,otherOpen){ const o=String(c.origin||"").trim(); const hi
     ${other?`<input id="cf-origin-other" data-cf="origin" value="${esc(hit?"":o)}" placeholder="Digite a origem" style="margin-top:6px">`:""}</div>
     ${!other&&SRC_ORIG[hit]?`<div class="field"><label for="cf-src">${SRC_ORIG[hit]} (opcional)</label><input id="cf-src" data-cf="source" value="${esc(c.source||"")}" autocomplete="off" placeholder="Escolha ou digite"><div class="suggs" id="cf-srcsugg" hidden></div></div>`:""}`; }
 const SRC_ORIG={Loja:"Nome da loja",Hobbista:"Nome do hobbista","Leilão":"Nome do leilão",Troca:"Troca com"};
-function srcNames(orig){ const m=new Map(); S.allCorals.forEach(c=>{ const v=String(c.source||"").trim(); if(v&&String(c.origin||"").toLowerCase()===orig.toLowerCase()){ const k=normTxt(v); if(!m.has(k)) m.set(k,v); } }); return [...m.values()].sort(abc); }
+function srcNames(orig){ const m=new Map(); S.allCorals.forEach(c=>{ const v=String(c.source||"").trim(); if(v&&String(c.origin||"").trim().toLowerCase()===String(orig).trim().toLowerCase()){ const k=normTxt(v); if(!m.has(k)) m.set(k,v); } }); return [...m.values()].sort(abc); }
 function updateSrcSugg(){ const b=$("#cf-srcsugg"), i=$("#cf-src"); if(!b||!i||!S.draft) return; const q=normTxt(i.value).trim();
-  const all=srcNames(S.draft.origin||""); const exact=q&&all.some(v=>normTxt(v)===q); const list=!q?all:exact?all.filter(v=>normTxt(v)!==q):all.filter(v=>normTxt(v).includes(q));
-  b.innerHTML=list.slice(0,q?8:30).map(v=>`<button type="button" class="sugg" data-act="srcpick" data-v="${esc(v)}"><span>${esc(v)}</span></button>`).join(""); b.hidden=!list.length; }
+  const all=srcNames(S.draft.origin||""); const exact=q&&all.some(v=>normTxt(v)===q); const list=!q||exact?all:all.filter(v=>normTxt(v).includes(q));
+  b.innerHTML=list.slice(0,q?8:30).map(v=>`<div class="srow"><button type="button" class="sugg" data-act="srcpick" data-v="${esc(v)}"><span>${esc(v)}</span></button><button type="button" class="sx" data-act="srcdel" data-v="${esc(v)}" aria-label="Remover ${esc(v)} das sugestões">×</button></div>`).join(""); b.hidden=!list.length; }
 document.addEventListener("focusin",e=>{ if(e.target&&e.target.id==="cf-src") updateSrcSugg(); });
 document.addEventListener("focusout",e=>{ if(e.target&&e.target.id==="cf-src") setTimeout(()=>{ const b=$("#cf-srcsugg"), i=$("#cf-src"); if(b&&document.activeElement!==i){ b.hidden=true; } },250); });
+function srcDelSheet(name){ if(!S.draft) return; const host=$("#cropper"); const orig=String(S.draft.origin||""); const k=normTxt(String(name).trim());
+  const used=S.allCorals.filter(c=>String(c.origin||"").trim().toLowerCase()===orig.trim().toLowerCase()&&normTxt(String(c.source||"").trim())===k);
+  const others=srcNames(orig).filter(v=>normTxt(v)!==k); const n=used.length;
+  const names=used.slice(0,6).map(c=>esc(c.name||"Sem nome")).join(", ")+(n>6?` e mais ${n-6}`:"");
+  const close=()=>{ host.innerHTML=""; };
+  host.innerHTML=`<div class="overlay crop-ov sheet-ov"><div class="modal narrow sheet" role="dialog" aria-modal="true" aria-label="Remover nome">
+    <div class="mhead"><h2>Remover “${esc(name)}”?</h2></div>
+    <div class="mbody">${n?`<p class="small">Usado em ${n} ${n===1?"habitante":"habitantes"}: ${names}.</p>
+      <div class="field"><label for="sd-to">Trocar por</label><select id="sd-to"><option value="">Deixar sem nome</option>${others.map(v=>`<option>${esc(v)}</option>`).join("")}</select></div>
+      <p class="small muted">${n===1?"A ficha desse habitante será atualizada":"As fichas desses habitantes serão atualizadas"} na hora.</p>`:`<p class="small muted">Nenhum habitante salvo usa esse nome. Ele sai da lista.</p>`}
+      <div class="toolbar"><button class="btn primary sm danger-bg" type="button" data-sd="go">Remover</button><button class="btn ghost sm" type="button" data-sd="no">Cancelar</button></div></div></div></div>`;
+  host.querySelector('[data-sd="no"]').addEventListener("click",e=>{ e.stopPropagation(); close(); });
+  host.querySelector('[data-sd="go"]').addEventListener("click",async e=>{ e.stopPropagation(); const btn=e.currentTarget; if(btn.disabled) return; btn.disabled=true;
+    const sel=$("#sd-to"); const to=sel?sel.value:""; let ok=0;
+    try{ for(const c of used){ const d=clone(c); delete d.id; d.source=to; d.updatedAt=new Date().toISOString(); await S.db.doc("corals/"+c.id).set(d); ok++; } }
+    catch(err){ toast(errMsg(err)+(ok?` (${ok} de ${n} atualizados)`:""),true); close(); return; }
+    if(S.draft&&normTxt(String(S.draft.source||"").trim())===k){ S.draft.source=to; const i=$("#cf-src"); if(i) i.value=to; }
+    close(); updateSrcSugg(); const b=$("#cf-srcsugg"); if(b&&document.activeElement!==$("#cf-src")) b.hidden=true;
+    toast(n?(to?`Trocado por “${to}” em ${n} ${n===1?"habitante":"habitantes"}`:`Nome removido de ${n} ${n===1?"habitante":"habitantes"}`):"Removido das sugestões"); }); }
 const ZONES = {"":"—", centro:"Alta", meio:"Média", periferia:"Baixa"};
 
 const S = {
@@ -685,7 +705,7 @@ if(S.layout&&!S.layout.habitantes&&S.layout.corais) S.layout.habitantes=S.layout
 function saveF(){ try{ const o={}; for(const k of ["habitantes","vitrine"]){ const {q,...rest}=S.F[k]; o[k]=rest; } localStorage.setItem("ty-filters",JSON.stringify(o)); }catch(e){} }
 function coralPrice(c){ const ps=(c.frags||[]).filter(f=>!INACTIVE.has(f.status)&&+f.price>0).map(f=>+f.price); return ps.length?Math.min(...ps):null; }
 function hasPhoto(c,f,l){ if(f) return !!((f.photos||{})[l]||(c.cover||{})[l]); return !!((c.cover||{})[l]||(c.frags||[]).some(x=>(x.photos||{})[l])); }
-function isLoja(c){ return String(c.origin||"").toLowerCase()==="loja"; }
+function isLoja(c){ return String(c.origin||"").trim().toLowerCase()==="loja"; }
 function storeOpts(list){ const m=new Map(); list.forEach(c=>{ const v=String(c.source||"").trim(); if(isLoja(c)&&v){ const k=normTxt(v); if(!m.has(k)) m.set(k,v); } }); return [...m.entries()].sort((a,b)=>abc(a[1],b[1])); }
 function applyF(items,F){
   const q=F.q.trim().toLowerCase();
@@ -1315,6 +1335,7 @@ const A = {
   vitlight(el){ S.vitLight=el.dataset.l; try{ localStorage.setItem("ty-vitlight",S.vitLight); }catch(e){} render(); },
   carprev(){ const c=$("#car"); if(c) c.scrollBy({left:-c.clientWidth,behavior:"smooth"}); },
   carnext(){ const c=$("#car"); if(c) c.scrollBy({left:c.clientWidth,behavior:"smooth"}); },
+  srcdel(el){ srcDelSheet(el.dataset.v); },
   srcpick(el){ if(!S.draft) return; S.draft.source=el.dataset.v; const i=$("#cf-src"); if(i) i.value=el.dataset.v; const b=$("#cf-srcsugg"); if(b){ b.hidden=true; b.innerHTML=""; } saveCoral(200); },
   qty(el){ if(S.polHeld){ S.polHeld=false; return; } if(!S.draft) return; S.draft.qty=Math.max(1,qtyOf(S.draft)+(+el.dataset.d)); renderModal(); saveCoral(900); },
   pol(el){ if(S.polHeld){ S.polHeld=false; return; } const f=fragById(el.dataset.frag); if(!f) return; f.polyps=Math.max(0,(+f.polyps||0)+(+el.dataset.d)); snapFrag(f); snapHistory(S.draft); renderModal(); saveCoral(900); },
