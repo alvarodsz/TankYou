@@ -413,7 +413,7 @@ html,body{overscroll-behavior-y:contain}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.37";
+const APP_VERSION="v1.38";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -508,7 +508,13 @@ const ORIGINS = ["Display","Loja","Leilão","Troca","Hobbista"];
 const QUAR = {"":"—", loja:"Feita pela loja", casa:"Feita em casa", nenhuma:"Sem quarentena"};
 function originField(c,otherOpen){ const o=String(c.origin||"").trim(); const hit=ORIGINS.find(x=>x.toLowerCase()===o.toLowerCase()); const other=otherOpen||(!!o&&!hit);
   return `<div class="field"><label for="cf-origin">Origem</label><select id="cf-origin" data-cf="originSel"><option value="" ${!o&&!other?"selected":""}>—</option>${ORIGINS.slice().sort(abc).map(x=>`<option ${x===hit&&!other?"selected":""}>${x}</option>`).join("")}<option value="__other" ${other?"selected":""}>Outros</option></select>
-    ${other?`<input id="cf-origin-other" data-cf="origin" value="${esc(hit?"":o)}" placeholder="Digite a origem" style="margin-top:6px">`:""}</div>`; }
+    ${other?`<input id="cf-origin-other" data-cf="origin" value="${esc(hit?"":o)}" placeholder="Digite a origem" style="margin-top:6px">`:""}</div>
+    ${!other&&SRC_ORIG[hit]?`<div class="field"><label for="cf-src">${SRC_ORIG[hit]} (opcional)</label><input id="cf-src" data-cf="source" value="${esc(c.source||"")}" autocomplete="off" placeholder="Comece a digitar"><div class="suggs" id="cf-srcsugg" hidden></div></div>`:""}`; }
+const SRC_ORIG={Loja:"Nome da loja",Hobbista:"Nome do hobbista"};
+function srcNames(orig){ const m=new Map(); S.allCorals.forEach(c=>{ const v=String(c.source||"").trim(); if(v&&String(c.origin||"").toLowerCase()===orig.toLowerCase()){ const k=normTxt(v); if(!m.has(k)) m.set(k,v); } }); return [...m.values()].sort(abc); }
+function updateSrcSugg(){ const b=$("#cf-srcsugg"), i=$("#cf-src"); if(!b||!i||!S.draft) return; const q=normTxt(i.value).trim();
+  const list=q?srcNames(S.draft.origin||"").filter(v=>normTxt(v).includes(q)&&normTxt(v)!==q):[];
+  b.innerHTML=list.slice(0,8).map(v=>`<button type="button" class="sugg" data-act="srcpick" data-v="${esc(v)}"><span>${esc(v)}</span></button>`).join(""); b.hidden=!list.length; }
 const ZONES = {"":"—", centro:"Alta", meio:"Média", periferia:"Baixa"};
 
 const S = {
@@ -1299,6 +1305,7 @@ const A = {
   vitlight(el){ S.vitLight=el.dataset.l; try{ localStorage.setItem("ty-vitlight",S.vitLight); }catch(e){} render(); },
   carprev(){ const c=$("#car"); if(c) c.scrollBy({left:-c.clientWidth,behavior:"smooth"}); },
   carnext(){ const c=$("#car"); if(c) c.scrollBy({left:c.clientWidth,behavior:"smooth"}); },
+  srcpick(el){ if(!S.draft) return; S.draft.source=el.dataset.v; const i=$("#cf-src"); if(i) i.value=el.dataset.v; const b=$("#cf-srcsugg"); if(b){ b.hidden=true; b.innerHTML=""; } saveCoral(200); },
   qty(el){ if(S.polHeld){ S.polHeld=false; return; } if(!S.draft) return; S.draft.qty=Math.max(1,qtyOf(S.draft)+(+el.dataset.d)); renderModal(); saveCoral(900); },
   pol(el){ if(S.polHeld){ S.polHeld=false; return; } const f=fragById(el.dataset.frag); if(!f) return; f.polyps=Math.max(0,(+f.polyps||0)+(+el.dataset.d)); snapFrag(f); snapHistory(S.draft); renderModal(); saveCoral(900); },
   addfrag(){ const c=S.draft; c.frags=c.frags||[]; const f={id:rid("f"),label:Ucap(catOf(c),1)+" "+(c.frags.length+1),polyps:catOf(c).polyps?1:0,status:"crescendo",photos:{},history:[]}; snapFrag(f); c.frags.push(f); snapHistory(c); renderModal(); saveCoral(300); },
@@ -1332,7 +1339,7 @@ document.addEventListener("input", e=>{
   if(t.id==="tk-delname" && S.tk){ const b=$("#tk-delgo"); if(b) b.disabled=t.value.trim()!==String(S.tk.origName||"").trim(); return; }
   if(!S.draft) return;
   if(t.dataset.cf==="qty"){ const v=parseInt(t.value,10); S.draft.qty=v>0?Math.min(v,9999):1; saveCoral(900); return; }
-  if(t.dataset.cf && t.type!=="checkbox" && t.tagName!=="SELECT"){ S.draft[t.dataset.cf]=t.value; if(t.dataset.cf==="name"){ const h=document.querySelector(".mhead h2"); if(h) h.textContent=t.value; updateSugg(t.value); } saveCoral(900); }
+  if(t.dataset.cf && t.type!=="checkbox" && t.tagName!=="SELECT"){ S.draft[t.dataset.cf]=t.value; if(t.dataset.cf==="name"){ const h=document.querySelector(".mhead h2"); if(h) h.textContent=t.value; updateSugg(t.value); } if(t.dataset.cf==="source") updateSrcSugg(); saveCoral(900); }
   if(t.dataset.ff==="polyps"){ const f=fragById(t.dataset.frag); if(f){ const v=parseInt(t.value,10); f.polyps=isFinite(v)&&v>0?Math.min(v,99999):0; snapFrag(f); snapHistory(S.draft); saveCoral(900);} }
   if(t.dataset.ff==="label"){ const f=fragById(t.dataset.frag); if(f){ f.label=t.value; saveCoral(900);} }
   if(t.dataset.ff==="price"){ const f=fragById(t.dataset.frag); if(f){ const p=parseNum(t.value); f.price=p.v; saveCoral(900);} }
@@ -1348,7 +1355,7 @@ document.addEventListener("change", e=>{
   if(!S.draft) return;
   if(t.dataset.cf==="cat"){ const K=catByKey(t.value); if(catOf(S.draft)===K) return; setCat(K); renderModal(); saveCoral(); return; }
   if(t.dataset.cf==="group"){ S.draft.group=t.value; S.draft.species=""; S.spOther=false; renderModal(); saveCoral(); return; }
-  if(t.dataset.cf==="originSel"){ if(t.value==="__other"){ S.orOther=true; S.draft.origin=""; } else { S.orOther=false; S.draft.origin=t.value; } renderModal(); saveCoral(); if(S.orOther) setTimeout(()=>{ const n=$("#cf-origin-other"); if(n) n.focus(); },60); return; }
+  if(t.dataset.cf==="originSel"){ const prev=S.draft.origin; if(t.value==="__other"){ S.orOther=true; S.draft.origin=""; } else { S.orOther=false; S.draft.origin=t.value; } if(prev!==S.draft.origin&&S.draft.source) S.draft.source=""; renderModal(); saveCoral(); if(S.orOther) setTimeout(()=>{ const n=$("#cf-origin-other"); if(n) n.focus(); },60); return; }
   if(t.dataset.cf==="speciesSel"){ if(t.value==="__other"){ S.spOther=true; S.draft.species=""; } else { S.spOther=false; S.draft.species=t.value; } renderModal(); saveCoral(); return; }
   if(t.dataset.move){ S.moveTo=t.value||null; S.moveToday=false; renderModal(); return; }
   if(t.id==="cf-movetoday"){ S.moveToday=t.checked; return; }
