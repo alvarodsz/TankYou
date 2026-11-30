@@ -207,6 +207,7 @@ a.ccard{color:inherit;text-decoration:none}
 .cats button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--band);font-weight:600}
 #cf-srcsugg{max-height:240px;overflow-y:auto}
 .suggs{display:grid;margin-top:4px;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
+.emrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.emrow .emin{flex:0 0 64px;width:64px;max-width:64px;text-align:center;font-size:22px}.embtn{width:40px;height:40px;padding:0;font-size:21px;line-height:1;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer}.embtn[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .srow{display:flex;border-bottom:1px solid var(--line)}.srow .sugg{flex:1;border-bottom:0;min-width:0}.sx{width:44px;flex:none;border:0;background:none;color:var(--muted);font-size:20px;cursor:pointer}.sx:hover{color:var(--bad)}.btn.danger-bg{background:var(--bad);border-color:var(--bad);color:#fff}
 .sugg{display:grid;gap:1px;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);cursor:pointer;min-height:44px}
 .sugg:last-child{border-bottom:0}
@@ -416,7 +417,7 @@ html,body{overscroll-behavior-y:contain}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.44";
+const APP_VERSION="v1.45";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -706,13 +707,21 @@ function saveF(){ try{ const o={}; for(const k of ["habitantes","vitrine"]){ con
 function coralPrice(c){ const ps=(c.frags||[]).filter(f=>!INACTIVE.has(f.status)&&+f.price>0).map(f=>+f.price); return ps.length?Math.min(...ps):null; }
 function hasPhoto(c,f,l){ if(f) return !!((f.photos||{})[l]||(c.cover||{})[l]); return !!((c.cover||{})[l]||(c.frags||[]).some(x=>(x.photos||{})[l])); }
 function isLoja(c){ return String(c.origin||"").trim().toLowerCase()==="loja"; }
-function storeOpts(list){ const m=new Map(); list.forEach(c=>{ const v=String(c.source||"").trim(); if(isLoja(c)&&v){ const k=normTxt(v); if(!m.has(k)) m.set(k,v); } }); return [...m.entries()].sort((a,b)=>abc(a[1],b[1])); }
+function oKey(c){ return String(c.origin||"").trim().toLowerCase(); }
+function originOpts(list){ const m=new Map(); list.forEach(c=>{ const k=oKey(c); if(!m.has(k)){ const raw=String(c.origin||"").trim(); m.set(k,{k,l:k?(ORIGINS.find(x=>x.toLowerCase()===k)||raw):"Sem origem",names:new Map(),noName:false}); }
+  const e=m.get(k), v=String(c.source||"").trim(); if(v){ const nk=normTxt(v); if(!e.names.has(nk)) e.names.set(nk,v); } else e.noName=true; });
+  return [...m.values()].sort((a,b)=>(!a.k)-(!b.k)||abc(a.l,b.l)).map(e=>Object.assign(e,{names:[...e.names.entries()].sort((a,b)=>abc(a[1],b[1]))})); }
+function fixOrigF(F){ if(F.store&&!/^(o|s|n):|^__noorig$/.test(F.store)) F.store=F.store==="__none"?"n:loja":"s:loja|"+F.store; return F.store||""; }
+function matchOrig(c,v){ if(!v) return true; const k=oKey(c), src=normTxt(String(c.source||"").trim()); if(v==="__noorig") return !k;
+  const t=v[0], r=v.slice(2); if(t==="o") return k===r; if(t==="n") return k===r&&!src; if(t==="s"){ const i=r.indexOf("|"); return k===r.slice(0,i)&&src===r.slice(i+1); } return true; }
+function origSelect(F,list){ const v=fixOrigF(F), opts=originOpts(list); if(opts.length<2&&!v&&!(opts[0]&&opts[0].names.length)) return "";
+  const o=(val,l)=>`<option value="${esc(val)}" ${v===val?"selected":""}>${esc(l)}</option>`;
+  return `<div class="field"><label for="f-store">Origem</label><select id="f-store" data-fk="store">${o("","Todas")}${opts.map(e=>!e.k?o("__noorig","Sem origem"):!e.names.length?o("o:"+e.k,e.l):`<optgroup label="${esc(e.l)}">${o("o:"+e.k,e.l+": todos")}${e.names.map(([nk,l])=>o("s:"+e.k+"|"+nk,l)).join("")}${e.noName?o("n:"+e.k,e.l+" sem nome"):""}</optgroup>`).join("")}</select></div>`; }
 function applyF(items,F){
   const q=F.q.trim().toLowerCase();
   const fk=F.cat?catByKey(F.cat):null;
   let out=items.filter(it=>(!fk||catOf(it.c)===fk)&&(!F.group||it.c.group===F.group||(fk&&GROUP_CAT[F.group]!==fk))&&(!q||String(it.c.name).toLowerCase().includes(q)));
-  if(F.store==="__none") out=out.filter(it=>isLoja(it.c)&&!String(it.c.source||"").trim());
-  else if(F.store) out=out.filter(it=>isLoja(it.c)&&normTxt(String(it.c.source||"").trim())===F.store);
+  const ov=fixOrigF(F); if(ov) out=out.filter(it=>matchOrig(it.c,ov));
   if(F.photo==="blue") out=out.filter(it=>hasPhoto(it.c,it.f,"blue"));
   else if(F.photo==="white") out=out.filter(it=>hasPhoto(it.c,it.f,"white"));
   else if(F.photo==="none") out=out.filter(it=>!hasPhoto(it.c,it.f,"blue")&&!hasPhoto(it.c,it.f,"white"));
@@ -730,7 +739,6 @@ function applyF(items,F){
 }
 function filterBar(view,count,total){
   const F=S.F[view]; const fk=F.cat?catByKey(F.cat):null; const grp=(F.group&&(!fk||GROUP_CAT[F.group]===fk))?F.group:"";
-  const stores=view==="habitantes"?storeOpts(habSrc()):[]; const hasNoName=view==="habitantes"&&habSrc().some(c=>isLoja(c)&&!String(c.source||"").trim());
   const n=(F.sort!=="name")+(grp?1:0)+(F.photo?1:0)+(F.store?1:0);
   const used=GROUPS.filter(g=>(!fk||GROUP_CAT[g]===fk)&&S.corals.some(c=>c.group===g));
   const chip=(k,v,l)=>`<button data-act="fset" data-k="${k}" data-v="${v}" aria-pressed="${F[k]===v}">${l}</button>`;
@@ -741,7 +749,7 @@ function filterBar(view,count,total){
     ${S.fOpen?`<div class="card fpanel" id="fpanel">
       <div class="field"><label for="f-sort">Ordenar por</label><select id="f-sort" data-fk="sort">${SORTS.map(([k,l])=>`<option value="${k}" ${F.sort===k?"selected":""}>${l}</option>`).join("")}</select></div>
       ${used.length>1?`<div class="field"><span class="flabel">Grupo</span><div class="filters"><button data-act="fset" data-k="group" data-v="" aria-pressed="${!grp}">Todos</button>${used.map(g=>chip("group",g,GROUP_SHORT[g])).join("")}</div></div>`:""}
-      ${stores.length||hasNoName||F.store?`<div class="field"><label for="f-store">Loja</label><select id="f-store" data-fk="store"><option value="" ${!F.store?"selected":""}>Todas</option>${stores.map(([k,l])=>`<option value="${esc(k)}" ${F.store===k?"selected":""}>${esc(l)}</option>`).join("")}<option value="__none" ${F.store==="__none"?"selected":""}>Sem nome de loja</option></select></div>`:""}
+      ${view==="habitantes"?origSelect(F,habSrc()):""}
       <div class="field"><span class="flabel">Foto</span><div class="filters">${PHOTO_F.map(([k,l])=>chip("photo",k,l)).join("")}</div></div>
       <div class="frow"><span class="small muted">Mostrando ${count} de ${total}</span><span style="margin-left:auto;display:flex;gap:6px"><button class="btn ghost sm" data-act="fclear" ${n?"":"disabled"}>Limpar</button><button class="btn sm" data-act="ftoggle">Fechar</button></span></div>
     </div>`:(n||F.q?`<span class="small muted">${count} de ${total}${F.sort!=="name"?" · "+sortLabel:""}</span>`:"")}
@@ -1456,7 +1464,7 @@ async function loadTanks(){
   const {data,error}=await S.sb.from("tanks").select("id,data,position").order("position").order("id"); if(error) throw error;
   S.tanks=data.map(r=>Object.assign({},r.data,{id:r.id,position:r.position})); S.tanksLoaded=true; applyTank(); render();
 }
-function tankThumb(t,lg){ return `<span class="tkth ${lg?"lg":""}">${t&&t.photo?`<img data-pid="${esc(t.photo)}" src="${esc(imgURL(t.photo))}" alt="">`:"🐠"}</span>`; }
+function tankThumb(t,lg){ return `<span class="tkth ${lg?"lg":""}">${t&&t.photo?`<img data-pid="${esc(t.photo)}" src="${esc(imgURL(t.photo))}" alt="">`:esc((t&&t.emoji)||"🐠")}</span>`; }
 function tankMeta(t){ const d=t.dims||{}; const dims=(d.l&&d.w&&d.h)?`${fmt(d.l,0)}×${fmt(d.w,0)}×${fmt(d.h,0)} cm`:""; return [t.liters?`${fmt(t.liters,0)} L`:"",dims].filter(Boolean).join(" · "); }
 function renderTankPick(){
   const el=$("#tankpick"); if(!el) return;
@@ -1507,12 +1515,14 @@ async function saveOrder(){
 /* ficha do aquário (criar e editar) */
 function openTankForm(id,from){
   const t=id?S.tanks.find(x=>x.id===id):null; const d=(t&&t.dims)||{};
-  S.tk={id:t?t.id:null, name:t?t.name||"":"", l:d.l??"", w:d.w??"", h:d.h??"", liters:t&&t.liters!=null?t.liters:"", startedAt:t?t.startedAt||"":"", photo:t?t.photo||"":"", origPhoto:t?t.photo||"":"", origName:t?t.name||"":"", uploads:[], del:false, from:from||null};
+  S.tk={id:t?t.id:null, name:t?t.name||"":"", l:d.l??"", w:d.w??"", h:d.h??"", liters:t&&t.liters!=null?t.liters:"", startedAt:t?t.startedAt||"":"", photo:t?t.photo||"":"", emoji:t?t.emoji||"":"", origPhoto:t?t.photo||"":"", origName:t?t.name||"":"", uploads:[], del:false, from:from||null};
   S.tkOrig=JSON.stringify(tkData()); S.confirm={}; S.modalKind="tank"; S.tpOpen=false; renderTankPick(); renderModal();
   if(!t) setTimeout(()=>{ const n=$("#tk-name"); if(n) n.focus(); },60);
 }
 function numOrNull(v){ const r=parseNum(v); return r.v==null||r.bad?null:r.v; }
-function tkData(){ const k=S.tk; const o={name:String(k.name||"").trim(), dims:{l:numOrNull(k.l),w:numOrNull(k.w),h:numOrNull(k.h)}, liters:numOrNull(k.liters), startedAt:k.startedAt||"", photo:k.photo||""}; return o; }
+function tkData(){ const k=S.tk; const o={name:String(k.name||"").trim(), dims:{l:numOrNull(k.l),w:numOrNull(k.w),h:numOrNull(k.h)}, liters:numOrNull(k.liters), startedAt:k.startedAt||"", photo:k.photo||"", emoji:firstEmoji(k.emoji)}; if(!o.emoji) delete o.emoji; return o; }
+function firstEmoji(v){ v=String(v||"").trim(); if(!v) return ""; try{ if(Intl.Segmenter){ const it=new Intl.Segmenter("pt",{granularity:"grapheme"}).segment(v)[Symbol.iterator]().next(); return it.value?it.value.segment:""; } }catch(e){} return Array.from(v).slice(0,2).join(""); }
+const TK_EMOJIS=["🐠","🐟","🐡","🦈","🐙","🦑","🦀","🦐","🐚","🪸","🐢","🌊","⭐","🏝️"];
 function tkDirty(){ return !!S.tk && JSON.stringify(tkData())!==S.tkOrig; }
 function grossL(){ const d=tkData().dims; return (d.l&&d.w&&d.h)?d.l*d.w*d.h/1000:null; }
 function tkLiveUpdate(){ const h=$("#tk-gross"); if(h){ const g=grossL(); h.textContent=g?`Volume bruto pelas medidas: ${fmt(g,0)} L`:""; } }
@@ -1544,6 +1554,7 @@ function modalTank(){
         ${k.photo?`<button type="button" class="btn sm ghost danger" data-act="tkphotodel">Remover foto</button>`:""}</div></div>
       <div class="form">
         <div class="field wide"><label for="tk-name">Nome</label><input id="tk-name" data-tk="name" required maxlength="60" value="${esc(k.name)}" placeholder="Display, Nano, Mudário…"></div>
+        <div class="field wide"><label for="tk-emoji">Emoji</label><div class="emrow"><input id="tk-emoji" class="emin" data-tk="emoji" autocomplete="off" value="${esc(k.emoji||"")}" placeholder="🐠" aria-label="Emoji do aquário">${TK_EMOJIS.map(e=>`<button type="button" class="embtn" data-act="tkemoji" data-v="${e}" aria-pressed="${firstEmoji(k.emoji)===e}" aria-label="Usar ${e}">${e}</button>`).join("")}</div><span class="hint">Toque num sugerido ou digite qualquer emoji. Aparece no seletor quando o aquário não tem foto.</span></div>
         <div class="field"><label for="tk-l">Comprimento (cm)</label><input id="tk-l" data-tk="l" inputmode="decimal" autocomplete="off" value="${esc(String(k.l).replace(".",","))}"></div>
         <div class="field"><label for="tk-w">Largura (cm)</label><input id="tk-w" data-tk="w" inputmode="decimal" autocomplete="off" value="${esc(String(k.w).replace(".",","))}"></div>
         <div class="field"><label for="tk-h">Altura (cm)</label><input id="tk-h" data-tk="h" inputmode="decimal" autocomplete="off" value="${esc(String(k.h).replace(".",","))}"></div>
@@ -1605,6 +1616,7 @@ Object.assign(A,{
   tkup(el){ const i=+el.dataset.i; const o=S.tkOrder; if(i>0){ [o[i-1],o[i]]=[o[i],o[i-1]]; } S.confirm={}; renderModal(); },
   tkdown(el){ const i=+el.dataset.i; const o=S.tkOrder; if(i<o.length-1){ [o[i+1],o[i]]=[o[i],o[i+1]]; } S.confirm={}; renderModal(); },
   tksaveorder(){ saveOrder(); },
+  tkemoji(el){ if(!S.tk) return; S.tk.emoji=el.dataset.v; renderModal(); },
   tkopen(el){ if(orderDirty()){ toast("Salve ou descarte a nova ordem primeiro.",true); return; } openTankForm(el.dataset.id,"tanks"); },
   async tkphoto(){ const id=await uploadPhoto(); if(!id||!S.tk) return; S.tk.uploads.push(id); S.tk.photo=id; renderModal(); toast("Foto enviada. Toque em Salvar para manter."); },
   tkphotodel(){ if(!S.tk) return; S.tk.photo=""; renderModal(); },
