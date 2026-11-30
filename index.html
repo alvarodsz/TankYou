@@ -11,7 +11,6 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script>try{var t=localStorage.getItem("ty-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <title>Tank You</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -395,7 +394,7 @@ span.price{color:var(--sec);font-weight:700}
 <header>
   <div class="hwrap">
     <div class="brand">
-      <h1 class="wm" aria-label="Tank You"><span class="wa" aria-hidden="true">Tank</span><img src="icons/y-coral.svg" alt=""><span class="wb" aria-hidden="true">ou</span></h1>
+      <h1 class="wm" aria-label="Tank You"><span class="wa" aria-hidden="true">Tank</span><img src="icons/y-coral.png" alt=""><span class="wb" aria-hidden="true">ou</span></h1>
 
     </div>
     <div class="navrow"><div id="tankpick" hidden></div>
@@ -849,7 +848,7 @@ function vLogin(){
   </form>`;
   const up=m==="signup";
   return `<form class="card login" id="loginform">
-    <img class="logo" src="icons/mark.svg" alt="Tank You">
+    <img class="logo" src="icons/mark.png" alt="Tank You">
     <h2>${up?"Criar conta":"Entrar no Tank You"}</h2>
     <span class="small muted">${up?"Use o seu e-mail. Você vai receber um link de confirmação.":"Entre para ver e editar seus aquários."}</span>
     <div class="field"><label for="l-email">E-mail</label><input id="l-email" name="email" type="email" autocomplete="email" required></div>
