@@ -223,11 +223,13 @@ button.farol{cursor:pointer}
 .farol.f-none i{background:transparent;border:2px dashed var(--muted)}
 .farol.f-warn b,.farol.f-bad b{text-decoration:underline dotted;text-underline-offset:2px}
 #fpop{position:fixed;z-index:80;width:min(300px,calc(100vw - 24px));background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35);padding:12px 14px;font-size:13px;line-height:1.35}
-#fpop h4{margin:0 0 6px;font-size:13px;display:flex;align-items:center;gap:7px}
-#fpop h4 i{width:12px;height:12px;border-radius:50%;display:inline-block}
-#fpop ul{margin:0;padding:0;list-style:none;display:grid;gap:7px}
-#fpop li b{display:block}
-#fpop li span{color:var(--muted)}
+#fpop{max-height:min(60vh,360px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#fpop h4{margin:0 0 8px;font-size:13px;display:flex;align-items:center;gap:7px;position:sticky;top:-12px;background:var(--surface);padding:12px 0 6px;margin-top:-12px;z-index:1}
+#fpop h4 i,#fpop li b i{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+#fpop ul.fg{margin:0;padding:0;list-style:none;display:grid;gap:12px}
+#fpop ul.fg>li>b{display:flex;gap:7px;align-items:baseline;font-size:13px;line-height:1.3}
+#fpop ul.fg>li>b i{transform:translateY(0)}
+#fpop ul.fg ul{margin:4px 0 0 17px;padding:0;list-style:none;display:grid;gap:2px;color:var(--muted)}
 .wsw{position:relative;overflow:hidden;overflow:clip;border-radius:14px}
 .wsw>.wcard{position:relative;z-index:1;touch-action:pan-y;transform:translateX(var(--sx,0px));transition:transform .2s ease;user-select:none;-webkit-user-select:none}
 .wsw.drag>.wcard{transition:none}
@@ -589,7 +591,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.82";
+const APP_VERSION="v1.83";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -968,11 +970,12 @@ function wishMax(c){ const p=parseNum(String(c.maxPrice||"")); return p.v>0?p.v:
 const FAROL=[["ok","Compatível"],["warn","Atenção"],["bad","Não compatível"]];
 /* farol da Wishlist (v1.71): pior caso entre o animal e os habitantes do aquário + os outros itens da Wishlist; litragem mínima conta como atenção */
 function farolSev(c,cd,r){ if(r.k==="p") return 2; const ka=rsKind(c,cd), kb=rsKind(r.o,(spInfo(r.o)||{}).d); if(ka==="anem"&&kb==="anem") return 2; if(/belisca corais|come corais/i.test(r.why)) return 2; return 1; }
-function farolOf(c){ const info=spInfo(c); if(!info) return {s:-1,why:["Espécie ainda sem dados na base"]};
-  const cp=rsCompat(c,info); let sv=0; const why=[];
-  cp.far.forEach(r=>{ const x=farolSev(c,info.d,r); sv=Math.max(sv,x); why.push((x===2?"Não compatível":"Atenção")+": "+(r.o.name||"?")+(r.o.wish?" (Wishlist)":"")+" · "+r.why); });
-  const tk=curTank(), L=tk&&+tk.liters>0?+tk.liters:0; if(L&&info.d.minL&&L<info.d.minL){ sv=Math.max(sv,1); why.push(`Atenção: pede pelo menos ${info.d.minL} L (seu: ${L} L)`); }
-  return {s:sv,why}; }
+function farolOf(c){ const info=spInfo(c); if(!info) return {s:-1,why:["Espécie ainda sem dados na base"],items:[]};
+  const cp=rsCompat(c,info); let sv=0; const why=[], items=[];
+  const tpl=(t,o)=>{ let x=String(t||""); [[c.name,"{c}"],[o.name,"{o}"]].forEach(([n,k])=>{ if(n&&n.length>2) x=x.split(n).join(k); }); return x; };
+  cp.far.forEach(r=>{ const x=farolSev(c,info.d,r); sv=Math.max(sv,x); why.push((x===2?"Não compatível":"Atenção")+": "+(r.o.name||"?")+(r.o.wish?" (Wishlist)":"")+" · "+r.why); items.push({sev:x,txt:tpl(r.why,r.o),name:(r.o.name||"?")+(r.o.wish?" (Wishlist)":"")}); });
+  const tk=curTank(), L=tk&&+tk.liters>0?+tk.liters:0; if(L&&info.d.minL&&L<info.d.minL){ sv=Math.max(sv,1); why.push(`Atenção: pede pelo menos ${info.d.minL} L (seu: ${L} L)`); items.push({sev:1,txt:`Pede pelo menos ${info.d.minL} L (seu aquário: ${L} L)`,name:""}); }
+  return {s:sv,why,items}; }
 const FAROL_K=["ok","warn","bad"];
 function farolKey(c){ const f=farolOf(c); return f.s<0?"none":FAROL_K[f.s]; }
 function farolHTML(c){ const f=farolOf(c); const [k,l]=f.s<0?["none","Sem dados"]:FAROL[f.s]; const tap=f.s>=1;
@@ -1002,12 +1005,16 @@ function wishDel(id){ const c=(S.wish||[]).find(x=>x.id===id); if(!c) return;
     async()=>{ try{ await S.db.doc("corals/"+id).delete(); toast("Removido da Wishlist"); }catch(e){ toast(errMsg(e),true); } }); }
 function farolClose(){ const e=document.getElementById("fpop"); if(e) e.remove(); S.fpopId=null; }
 function farolOpen(el){ const id=el.dataset.id; if(S.fpopId===id){ farolClose(); return; } farolClose(); const c=(S.wish||[]).find(x=>x.id===id); if(!c) return;
-  const f=farolOf(c); const k=FAROL_K[f.s]; const lv=FAROL[f.s]; const rows=f.why.filter(w=>!/^Compatível/.test(w)).map(w=>{ const m=w.match(/^(Não compatível|Atenção): (.*?)(?: · (.*))?$/); return m?`<li><b>${esc(m[2])}</b><span>${esc(m[3]||m[1])}</span></li>`:`<li><span>${esc(w)}</span></li>`; });
-  const box=document.createElement("div"); box.id="fpop"; box.setAttribute("role","dialog"); box.innerHTML=`<h4><i style="background:${k==="warn"?"#facc15":"#ef4444"}"></i>${esc(lv[1])} · ${esc(c.name)}</h4><ul>${rows.join("")}</ul>`;
+  const f=farolOf(c); const k=FAROL_K[f.s]; const lv=FAROL[f.s];
+  const sub=t=>{ t=t.replace(/\{c\}/g,"este animal").replace(/\{o\}/g,"o animal da lista"); return t.charAt(0).toUpperCase()+t.slice(1); };
+  const G=new Map(); f.items.forEach(it=>{ const key=it.sev+"|"+it.txt; if(!G.has(key)) G.set(key,{sev:it.sev,txt:it.txt,names:[]}); if(it.name) G.get(key).names.push(it.name); });
+  const groups=[...G.values()].sort((a,b)=>(b.sev-a.sev)||abc(a.txt,b.txt));
+  const rows=groups.map(g=>`<li><b><i style="background:${g.sev===2?"#ef4444":"#facc15"}"></i>${esc(sub(g.txt))}${g.names.length?":":""}</b>${g.names.length?`<ul>${[...new Set(g.names)].sort(abc).map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:""}</li>`);
+  const box=document.createElement("div"); box.id="fpop"; box.setAttribute("role","dialog"); box.innerHTML=`<h4><i style="background:${k==="warn"?"#facc15":"#ef4444"}"></i>${esc(lv[1])} · ${esc(c.name)}</h4><ul class="fg">${rows.join("")}</ul>`;
   document.body.appendChild(box); S.fpopId=id; const r=el.getBoundingClientRect(), w=box.offsetWidth, h=box.offsetHeight, vw=window.innerWidth, vh=window.innerHeight;
   let left=Math.min(Math.max(8,r.right-w),vw-w-8); let top=r.bottom+6; if(top+h>vh-8) top=Math.max(8,r.top-h-6); box.style.left=left+"px"; box.style.top=top+"px"; }
 document.addEventListener("click",e=>{ if(S.fpopId&&!e.target.closest("#fpop,.farol")) farolClose(); },true);
-window.addEventListener("scroll",()=>{ if(S.fpopId) farolClose(); },true);
+window.addEventListener("scroll",e=>{ if(S.fpopId&&!(e.target&&e.target.id==="fpop")) farolClose(); },true);
 function wthumb(c){ const p=coverFor(c,S.light)||coverFor(c,S.light==="blue"?"white":"blue"); const k=catOf(c).k;
   return `<span class="wthumb ${p?"":"k-"+k}">${p?`<img src="${esc(imgURL(p.id))}" alt="" loading="lazy">`:catIcon(k)}</span>`; }
 const IC_PEN='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
