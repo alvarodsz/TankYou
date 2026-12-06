@@ -342,6 +342,9 @@ html,body{overscroll-behavior-y:contain;overscroll-behavior-x:none}
 .overlay.rs-glass .chip.neutral{background:var(--gl-card);border-color:var(--gl-line);color:var(--ink)}
 .overlay.rs-glass .photo .ph{box-shadow:0 10px 30px rgba(0,0,0,.3)}
 .overlay.rs-glass .rs-val,.overlay.rs-glass .rs-h{text-shadow:0 1px 3px rgba(var(--gl-veil),.5)}
+.overlay.rs-glass .rs-t.ok .rs-val,.overlay.rs-glass .rs-t.warn .rs-val,.overlay.rs-glass .rs-t.bad .rs-val{color:var(--ink)}
+.overlay.rs-glass .rs-t.ok .rs-val::before,.overlay.rs-glass .rs-t.warn .rs-val::before,.overlay.rs-glass .rs-t.bad .rs-val::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px;background:var(--bad);box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+.overlay.rs-glass .rs-t.ok .rs-val::before{background:var(--ok)}.overlay.rs-glass .rs-t.warn .rs-val::before{background:var(--warn)}
 .modal.rs .rs-pen svg{width:18px;height:18px}
 .rs-ic{width:16px;height:16px;flex:none}
 .rs-name{display:none}
@@ -574,7 +577,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.80";
+const APP_VERSION="v1.81";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
