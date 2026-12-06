@@ -743,7 +743,7 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.112-teste";
+const APP_VERSION="v1.113-teste";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -958,7 +958,7 @@ function photoBox(c, light, extraTag, frag, rotate){
     if(list.length>1){
       const ref=id=>(c.gallery||[]).some(g=>g.id===id&&g.ref);
       const mixed=a.length&&bo.length;
-      return `<div class="ph rot">${list.map(([id,l],i)=>`<div class="rs ${i===0?"on":""}"><img data-pid="${esc(id)}" src="${esc(imgURL(id))}" alt="${esc(c.name)} sob luz ${l==="blue"?"azul":"branca"}" loading="lazy"><span class="trow">${mixed?`<span class="tag tagl"><span class="dot ${l}"></span>${l==="blue"?"Azul":"Branca"}</span>`:(!a.length?`<span class="tag">só luz ${light==="blue"?"branca":"azul"}</span>`:"")}<span class="tag tagcount">${list.length} fotos</span></span></div>`).join("")}${ref(list[0][0])?`<span class="tag tagref">referência</span>`:""}${extraTag||""}</div>`;
+      return `<div class="ph rot">${list.map(([id,l],i)=>`<div class="rs ${i===0?"on":""}"><img data-pid="${esc(id)}" src="${esc(imgURL(id))}" alt="${esc(c.name)} sob luz ${l==="blue"?"azul":"branca"}" loading="lazy"><span class="trow">${mixed?`<span class="tag tagl"><span class="dot ${l}"></span>${l==="blue"?"Azul":"Branca"}</span>`:(!a.length?`<span class="tag tagl"><span class="dot ${o}"></span>${o==="blue"?"Azul":"Branca"}</span>`:"")}<span class="tag tagcount">${list.length} fotos</span></span></div>`).join("")}${ref(list[0][0])?`<span class="tag tagref">referência</span>`:""}${extraTag||""}</div>`;
     }
   }
   let pick = null;
@@ -967,7 +967,7 @@ function photoBox(c, light, extraTag, frag, rotate){
   const k=catOf(c);
   if(!pick) return `<div class="ph empty k-${k.k}" aria-label="${esc(capWord(k))} sem foto" role="img">${catIcon(k.k)}${extraTag||""}</div>`;
   const isRef=(c.gallery||[]).some(g=>g.id===pick.id&&g.ref);
-  const tag = (pick.fallback ? `<span class="tag">só luz ${light==="blue"?"branca":"azul"}</span>` : "") + (isRef?`<span class="tag tagref">referência</span>`:"");
+  const tag = (pick.fallback ? (()=>{const o=light==="blue"?"white":"blue"; return `<span class="tag tagl"><span class="dot ${o}"></span>${o==="blue"?"Azul":"Branca"}</span>`;})() : "") + (isRef?`<span class="tag tagref">referência</span>`:"");
   return `<div class="ph"><img data-pid="${esc(pick.id)}" src="${esc(imgURL(pick.id))}" alt="${esc(c.name)} sob luz ${light==="blue"?"azul":"branca"}" loading="lazy">${tag}${extraTag||""}</div>`;
 }
 let toastT; function toast(msg, err){ const t=$("#toast"); t.textContent=msg; t.className="toast on"+(err?" err":""); clearTimeout(toastT); toastT=setTimeout(()=>t.className="toast",err?4200:1600); }
