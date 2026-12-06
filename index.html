@@ -380,7 +380,9 @@ html,body{overscroll-behavior-y:contain;overscroll-behavior-x:none}
 @keyframes favpop{0%{transform:scale(.6)}55%{transform:scale(1.35)}100%{transform:scale(1)}}
 @keyframes favunpop{0%{transform:scale(1.15)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.favbtn.pop svg,.favbtn.unpop svg{animation:none}}
-.favmark{display:inline-block;width:13px;height:13px;vertical-align:-1px;margin-right:5px;fill:#e8456b}
+.favmark{position:absolute;right:8px;bottom:8px;width:24px;height:24px;padding:4px;box-sizing:border-box;border-radius:50%;background:rgba(5,10,20,.55);fill:#ff5a80;pointer-events:none;z-index:2}
+.ccard{position:relative}
+.grid.list .ccard .favmark{right:auto;left:68px;bottom:auto;top:calc(50% + 20px)}
 .rs-headm .rs-name{display:block;font-size:22px;line-height:1.15}
 .rs-leg{display:flex;flex-direction:column;gap:3px;margin:8px 0 0;padding:11px 12px;border-radius:14px;font-size:13px;line-height:1.4;border:1px solid transparent}
 .rs-leg.proibido{background:var(--bad-bg);color:var(--bad)}.rs-leg.invasora{background:var(--warn-bg);color:var(--warn)}.rs-leg b{font-size:13.5px}
@@ -762,7 +764,7 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.127";
+const APP_VERSION="v1.128";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1322,8 +1324,8 @@ function vHabitantes(){
   const list=applyF(all,F); const inCat=fk?all.filter(it=>catOf(it.c)===fk).length:all.length;
   const cards=W?list.map(({c})=>wishCard(c)).join(""):list.map(({c})=>{const t=totals(c);
     return `<a class="ccard" href="#h/${esc(c.id)}" data-act="open" data-id="${esc(c.id)}">${photoBox(c,S.light,"",null,true)}
-      <div class="info"><span class="name">${c.fav?`<svg class="favmark" viewBox="0 0 24 24" role="img" aria-label="Favorito"><path d="${FAV_P}"/></svg>`:""}${esc(c.name)}</span><span class="stats num">${statsLine(c,t)}</span>
-      <span><span class="chip neutral">${esc(c.species?c.species.replace(/ \(.*\)$/,""):(GROUP_SHORT[c.group]||"—"))}</span>${legChip(legOf(c))}</span></div></a>`;}).join("");
+      <div class="info"><span class="name">${esc(c.name)}</span><span class="stats num">${statsLine(c,t)}</span>
+      <span><span class="chip neutral">${esc(c.species?c.species.replace(/ \(.*\)$/,""):(GROUP_SHORT[c.group]||"—"))}</span>${legChip(legOf(c))}</span></div>${c.fav?`<svg class="favmark" viewBox="0 0 24 24" role="img" aria-label="Favorito"><path d="${FAV_P}"/></svg>`:""}</a>`;}).join("");
   return `<section class="sec">
     <div class="sechead"><h2>${W?"Wishlist":"Habitantes"}</h2><div class="toolbar">${W?"":lightSeg()+laySeg("habitantes")}<button class="btn primary edit" data-act="${W?"newwish":"newcoral"}">${W?"Adicionar à Wishlist":"Adicionar"}</button></div></div>
     ${catBar()}
