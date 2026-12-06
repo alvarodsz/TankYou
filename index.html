@@ -437,7 +437,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.54";
+const APP_VERSION="v1.55";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1175,10 +1175,10 @@ function mergeSheet(){ const c0=S.draft; if(!c0) return; if(S.dirty){ toast("Sal
       <div class="mglist">${cands.map(x=>`<label class="mgrow"><input type="checkbox" data-mg="${esc(x.id)}" ${sel.has(x.id)?"checked":""}><span class="mgth">${thumb(x)}</span><span class="mgtx"><b>${esc(x.name||"Sem nome")}</b><span class="small muted">${spKey(x)===sp?"":esc(x.species||"")+" · "}${info(x)}</span></span></label>`).join("")}</div>
       <div class="toolbar"><button class="btn primary sm" type="button" data-mgo="next" ${sel.size?"":"disabled"}>Continuar${sel.size?` (${sel.size+1} em 1)`:""}</button><button class="btn ghost sm" type="button" data-mgo="no">Cancelar</button></div>`; }
     else { const keep=picked[0], gone=picked.slice(1), r=buildMerge(picked); const g=(r.gallery||[]).length, f=(r.frags||[]).length;
-      body=`<div class="mgsum"><span class="small muted">Fica (o mais antigo, com os dados dele)</span><div class="mgrow"><span class="mgth">${thumb(keep)}</span><span class="mgtx"><b>${esc(keep.name||"Sem nome")}</b><span class="small muted">${info(keep)}</span></span></div></div>
-        <div class="mgsum"><span class="small muted">Saem e entram nele (${gone.length})</span>${gone.map(x=>`<div class="mgrow"><span class="mgth">${thumb(x)}</span><span class="mgtx"><b>${esc(x.name||"Sem nome")}</b><span class="small muted">${info(x)}</span></span></div>`).join("")}</div>
-        <p class="small">Resultado: <b>${g} foto${g===1?"":"s"}</b>${K.frags?` e <b>${f} ${U(K,f)}</b>`:""}${K.qty?`, <b>${r.qty} unidades</b>`:""}. Campos vazios do mais antigo são completados pelos outros; as notas são juntadas.</p>
-        <p class="small mgwarn">${gone.length===1?"O outro cadastro é apagado":`Os outros ${gone.length} cadastros são apagados`} depois que tudo for gravado no que fica. As fotos não se perdem e o histórico de alterações guarda uma cópia.</p>
+      body=`<div class="mgsum"><span class="small muted">Mantido (o mais antigo)</span><div class="mgrow"><span class="mgth">${thumb(keep)}</span><span class="mgtx"><b>${esc(keep.name||"Sem nome")}</b><span class="small muted">${info(keep)}</span></span></div></div>
+        <div class="mgsum"><span class="small muted">Serão unificados nele (${gone.length})</span>${gone.map(x=>`<div class="mgrow"><span class="mgth">${thumb(x)}</span><span class="mgtx"><b>${esc(x.name||"Sem nome")}</b><span class="small muted">${info(x)}</span></span></div>`).join("")}</div>
+        <p class="small">${gone.length===1?"O outro cadastro será unificado":`Os outros ${gone.length} cadastros serão unificados`} em um só após a confirmação, com ${g} foto${g===1?"":"s"}${K.frags?` e ${f} ${U(K,f)}`:""}${K.qty?` e ${r.qty} unidades`:""}.</p>
+        <p class="small mgwarn"><b>Ação irreversível.</b></p>
         <div class="toolbar"><button class="btn primary sm danger-bg" type="button" data-mgo="go" ${busy?"disabled":""}>${busy?"Aglutinando…":`Aglutinar ${picked.length} em 1`}</button><button class="btn ghost sm" type="button" data-mgo="back" ${busy?"disabled":""}>Voltar</button></div>`; }
     host.innerHTML=`<div class="overlay crop-ov sheet-ov"><div class="modal narrow sheet" role="dialog" aria-modal="true" aria-label="Aglutinar duplicados">
       <div class="mhead"><h2>${step===1?"Aglutinar duplicados":"Confirmar aglutinação"}</h2></div><div class="mbody">${body}</div></div></div>`;
