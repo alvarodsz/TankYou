@@ -302,7 +302,9 @@ html,body{overscroll-behavior-y:contain;overscroll-behavior-x:none}
 .rs-h{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-family:var(--body);margin:0}
 .rs-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .rs-tiles .span2{grid-column:span 2}
-.rs-t{padding:10px 12px;min-width:0}
+.rs-t{padding:10px 12px;min-width:0;overflow-wrap:anywhere}
+.rs-tiles .rs-t.wide{grid-column:1/-1 !important}
+.rs-chips .chip{white-space:normal;max-width:100%;line-height:1.3;padding-top:2px;padding-bottom:2px}
 .rs-lab{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12.5px}
 .rs-val{font-family:var(--head);font-weight:800;font-size:16px;margin:2px 0 7px;line-height:1.2}
 .rs-t.ok .rs-val{color:var(--ok)}.rs-t.warn .rs-val{color:var(--warn)}.rs-t.bad .rs-val{color:var(--bad)}
@@ -349,9 +351,15 @@ html,body{overscroll-behavior-y:contain;overscroll-behavior-x:none}
 .rs-allbtn{width:100%;margin-top:8px}
 .rs-empty{padding:14px}
 .rs-src{margin:0}
-.rs-mapm{max-width:420px}
-.rs-mapm .mbody{justify-items:center;gap:12px}
-.rs-map{position:relative;margin:14px auto 6px}
+.rs-mapov{position:fixed;inset:0;z-index:70;background:rgba(3,8,16,.35)}
+.rs-mapm{position:fixed;z-index:71;display:flex;flex-direction:column;max-width:none;border-radius:16px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.rs-mapm .mhead{position:static;flex:none}
+.rs-mapm .mbody{flex:1;min-height:0;overflow:auto;justify-items:center;align-content:start;grid-auto-rows:max-content;gap:12px}
+@media (max-width:760px){.rs-mapm{border-radius:0}.rs-mapm .mhead{padding-top:calc(14px + env(safe-area-inset-top))}}
+.rs-map{position:relative;margin:18px auto 10px}
+.rs-mav .rs-mnm{position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%);white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis;font:600 12px var(--body);color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:2px 8px;pointer-events:none;opacity:0;transition:opacity .12s;z-index:3}
+@media (hover:hover){.rs-mav:hover .rs-mnm,.rs-mav:focus-visible .rs-mnm{opacity:1}.rs-mav:hover{z-index:4;transform:scale(1.08)}}
+.rs-mav.sel{box-shadow:0 0 0 3px var(--accent);z-index:4}
 .rs-r2{position:absolute;inset:0;border-radius:50%;border:1.5px dashed color-mix(in srgb,var(--bad) 50%,transparent);background:radial-gradient(circle,transparent 55%,var(--bad-bg))}
 .rs-r1{position:absolute;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--ok) 45%,transparent);background:var(--ok-bg)}
 .rs-mc{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;border:3px solid var(--accent);box-shadow:0 0 22px rgba(34,211,238,.45);display:grid}
@@ -507,12 +515,12 @@ span.price{color:var(--sec);font-weight:700}
 <div class="ptr" id="ptr" role="status" aria-live="polite" aria-label=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><g class="arc" style="transform-origin:12px 12px"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></g></svg></div>
 
 <script src="supabase.js"></script>
-<script src="especies.js?v=1"></script>
+<script src="especies.js?v=2"></script>
 <script>
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.66";
+const APP_VERSION="v1.67";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1163,6 +1171,7 @@ function rsPair(a,ad,b,bd){
     if(kb==="anem") return F("f","Anêmona anda e queima corais",bd?bd.dist:20);
     if(kb==="fish"){ if(bd&&bd.host&&bd.host.includes(ga)) return N("Pode adotar como hospedeiro"); if(bd&&bd.reef===2) return F("f","Belisca corais"); return null; }
     if(kb==="inv"&&has(bd,"knocks")) return F("f","Pode derrubar mudas soltas");
+    if(kb==="inv"&&bd&&bd.reef===2) return F("p","Come corais");
     return null; }
   if(ka==="anem"){
     if(kb==="coral") return F("f","Queima corais em que encosta",ad?ad.dist:20);
@@ -1174,17 +1183,36 @@ function rsPair(a,ad,b,bd){
       if(has(ad,"cave")&&has(bd,"cave")) return F("t","Disputam toca e território");
       if(has(ad,"tang")&&has(bd,"tang")) return F("t","Cirurgiões brigam entre si");
       if(has(ad,"pods")&&has(bd,"pods")) return F("c","Disputam os mesmos copépodes");
+      if((has(bd,"eatfish")||has(bd,"predfish"))&&ad.adult&&ad.adult<=10) return F("p","Predador: pode comer peixes pequenos");
+      if((has(ad,"eatfish")||has(ad,"predfish"))&&bd.adult&&bd.adult<=10) return F("p",`${a.name} pode comê-lo`);
+      if(has(ad,"damsel")&&has(bd,"damsel")) return F("t","Donzelas brigam entre si");
+      if(has(ad,"angel")&&has(bd,"angel")) return F("t","Peixes-anjo brigam entre si");
       if(bd.temper>=2&&ad.temper===0) return F("t",bd.temper===3?"Agressivo: pode perseguir":"Territorial: pode perseguir");
       if(ad.temper>=2&&bd.temper===0) return F("t",`${a.name} pode persegui-lo`);
       return N("Convive bem"); }
     if(kb==="coral"){ if(ad&&ad.host&&ad.host.includes(gb)) return N("Pode adotar como hospedeiro"); if(ad&&ad.reef===2) return F("f",`${a.name} belisca corais`); return null; }
     if(kb==="anem"){ if(ad&&ad.host&&ad.host.includes(gb)) return N("Pode adotar como hospedeira"); if(ad&&ad.adult&&ad.adult<=8) return F("p","A anêmona pode capturar peixes pequenos"); return null; }
+    if(kb==="inv"&&ad){ if(has(ad,"eatshrimp")&&has(bd,"shrimp")) return F("p",`${a.name} come camarões pequenos`);
+      if(has(ad,"eatinv")) return F("p",`${a.name} come invertebrados`);
+      if(has(bd,"eatfish")&&ad.adult&&ad.adult<=10) return F("p","Predador: pode comer peixes pequenos");
+      if(has(ad,"pods")&&has(bd,"pods")) return F("c","Come os copépodes da população"); }
     return null; }
+  if(ka==="inv"&&kb==="fish"&&bd){
+    if(has(bd,"eatshrimp")&&has(ad,"shrimp")) return F("p",`${b.name} come camarões pequenos`);
+    if(has(bd,"eatinv")) return F("p",`${b.name} come invertebrados`);
+    if(has(ad,"eatfish")&&bd.adult&&bd.adult<=10) return F("p",`${a.name} pode comer este peixe`);
+    if(has(ad,"shrimp")&&/Limpador/.test(ad.role||"")) return N("Limpa os peixes");
+    return null; }
+  if(ka==="inv"&&kb==="coral"){ if(ad&&has(ad,"knocks")) return F("f",`${a.name} pode derrubar esta muda se estiver solta`); if(ad&&ad.reef===2) return F("p",`${a.name} come corais`); return null; }
   if(ka==="inv"&&kb==="inv"){
     if(has(ad,"hermit")&&has(bd,"snail")) return F("p","Paguros podem matar caramujos pela concha");
     if(has(ad,"snail")&&has(bd,"hermit")) return F("p","Paguros podem matar caramujos pela concha");
     if(has(ad,"shrimp")&&has(bd,"shrimpAggr")) return F("f","Ataca outros camarões");
-    if(has(ad,"shrimpAggr")&&has(bd,"shrimp")) return F("f",`${a.name} ataca outros camarões`); }
+    if(has(ad,"shrimpAggr")&&has(bd,"shrimp")) return F("f",`${a.name} ataca outros camarões`);
+    if(has(bd,"eatshrimp")&&has(ad,"shrimp")) return F("p","Come camarões pequenos");
+    if(has(ad,"eatshrimp")&&has(bd,"shrimp")) return F("p",`${a.name} come camarões pequenos`);
+    if(has(bd,"eatinv")) return F("p","Come invertebrados");
+    if(has(ad,"eatinv")) return F("p",`${a.name} come invertebrados`); }
   return null; }
 const RS_K={f:"Guerra física",q:"Guerra química",t:"Território / briga",p:"Predação",c:"Disputa por comida"};
 function rsCompat(c,ci){ const near=[],far=[]; const pool=(S.corals||[]).filter(x=>x.id!==c.id);
@@ -1221,7 +1249,7 @@ function rsPos(p){ if(!p) return ""; const W=300,H=118,sY=84,alt=p.alt||[];
   else if(p.base==="coluna"){ const y=alt.includes(1)?44:alt.includes(0)?20:70; m=[[200,y],[228,y+7],[250,y-4]]; }
   else if(sand) m=[[214,sY+3]];
   else if(rock){ const y=alt.includes(0)?32:alt.includes(1)?44:62; m=[[alt.includes(0)?86:62,y]]; }
-  m.forEach(([x,y])=>g+=`<circle cx="${x}" cy="${y}" r="7" class="pz-mk"/>`);
+  if(!p.sump) m.forEach(([x,y])=>g+=`<circle cx="${x}" cy="${y}" r="7" class="pz-mk"/>`);
   if(p.sump) g+=`<rect x="1" y="1" width="${W-2}" height="${H-2}" rx="10" class="pz-dim"/><rect x="60" y="36" width="180" height="56" rx="8" class="pz-sump"/><text x="150" y="68" text-anchor="middle" class="pz-ton">Sump / refúgio</text>`;
   g+=`</svg>`;
   const ttl=p.sump?"Sump / refúgio":[alt.map(i=>["Topo","Meio","Fundo"][i]).join(" a ").toLowerCase().replace(/^./,x=>x.toUpperCase()), {rocha:"na rocha",areia:"na areia",coluna:"nadando livre"}[p.base]||""].filter(Boolean).join(", ");
@@ -1247,9 +1275,13 @@ function rsBody(c,info){ const d=info.d, k=d.t, tk=curTank(), L=tk&&+tk.liters>0
       rsScale("jump","Salta do aquário",["Não","Às vezes","Muito"],d.jump,d.jump,C3[d.jump],d.jump?"precisa de tampa":""),
       rsScale("wild","Origem",["Cativeiro","Ambos","Natureza"],d.origin,d.origin,["ok","acc","warn"][d.origin])].join("")+
       `<div class="span2">${rsNums([lit,adult,{i:"ok",l:"Com corais",v:["Reef safe","Cautela","Não"][d.reef],u:""}])}</div>`+rsPos(d.pos); }
+  else if(k==="alga"){ t=[rsScale("care","Cuidado",["Iniciante","Moderado","Avançado"],d.care,d.care,C3[d.care]),rsScale("sun","Luz",["Baixa","Média","Alta"],d.light[0],d.light[1],"acc"),
+      rsScale("grow","Crescimento",["Lento","Moderado","Rápido"],d.growth,d.growth,"acc"),rsScale("drop","Exporta nutrientes",["Pouco","Médio","Muito"],d.exp,d.exp,["warn","acc","ok"][d.exp]),
+      rsScale("temp","Invasiva",["Não","Atenção","Sim"],d.inv,d.inv,C3[d.inv],"",true)].join("")+
+      `<div class="card rs-t span2 wide"><div class="rs-lab">${rsI("role")}Onde manter</div><div class="rs-val">${{display:"No aquário principal",sump:"No sump / refúgio",ambos:"Aquário ou refúgio"}[d.local]||"—"}</div>${d.eaten?`<div class="rs-note">Quem come: ${esc(d.eaten)}</div>`:""}${(d.risks||[]).length?`<div class="rs-chips">${d.risks.map(r=>`<span class="chip warn">${esc(r)}</span>`).join("")}</div>`:""}</div>`+rsPos(d.pos); }
   else { t=[rsScale("care","Cuidado",["Iniciante","Moderado","Avançado"],d.care,d.care,C3[d.care]),rsScale("ok","Com corais",["Reef safe","Cautela","Não"],d.reef,d.reef,C3[d.reef])].join("")+
-      `<div class="card rs-t span2"><div class="rs-lab">${rsI("role")}Função</div><div class="rs-val">${esc(d.role||"—")}</div>${(d.risks||[]).length?`<div class="rs-chips">${d.risks.map(r=>`<span class="chip warn">${esc(r)}</span>`).join("")}</div>`:""}</div>`+
-      `<div class="span2">${rsNums([lit,adult])}</div>`+rsPos(d.pos); }
+      `<div class="card rs-t span2 wide"><div class="rs-lab">${rsI("role")}Função</div><div class="rs-val">${esc(d.role||"—")}</div>${(d.risks||[]).length?`<div class="rs-chips">${d.risks.map(r=>`<span class="chip warn">${esc(r)}</span>`).join("")}</div>`:""}</div>`+
+      (d.minL?`<div class="span2">${rsNums([lit,adult])}</div>`:"")+rsPos(d.pos); }
   return `<div class="rs-tiles">${t}</div>${(k==="fish"||k==="inv")?rsFood(d.food):""}${d.host&&d.host.length&&k==="anem"?`<div class="rs-sec"><h3 class="rs-h">Hospeda</h3><div class="rs-chips"><span class="chip acc">Palhaços (Amphiprion, Premnas)</span></div></div>`:""}`; }
 function rsList(arr,near,lim){ const rows=(lim?arr.slice(0,lim):arr);
   if(near) return `<div class="rs-chips">${rows.map(x=>`<span class="rs-pchip">${rsAv(x.o)}${esc(x.o.name)}</span>`).join("")}${lim&&arr.length>lim?`<button class="rs-pchip more" data-act="rsall">+${arr.length-lim}</button>`:""}</div>`;
@@ -1277,25 +1309,30 @@ function modalResumo(){ const c=S.allCorals.find(x=>x.id===S.rsId); if(!c) retur
         <p class="small muted rs-src">Fonte: consenso do hobby (LiveAquaria, Reef2Reef, ReefBuilders). Valores de referência; ainda em revisão.</p>
       </div></div></div></div></div>`; }
 function openResumo(id){ const c=S.allCorals.find(x=>x.id===id); if(!c) return; closeRsMap(); S.draft=null; S.dirty=false; S.confirmClose=false; S.rsId=id; S.rsAll=false; S.modalKind="resumo"; renderModal(); }
+function rsMapBox(){ const m=$("#modal .modal.rs"); const vw=window.innerWidth, vh=window.innerHeight;
+  if(!m||vw<=760) return {l:0,t:0,w:vw,h:vh}; const r=m.getBoundingClientRect(); const t=Math.max(r.top,8), bt=Math.min(r.bottom,vh-8);
+  return {l:r.left,t,w:r.width,h:Math.max(360,bt-t)}; }
 function rsMapHTML(){ const c=S.allCorals.find(x=>x.id===S.rsId), cp=S.rsCp; if(!c||!cp) return ""; const k=rsKind(c,(spInfo(c)||{}).d);
-  const sz=Math.min(320,window.innerWidth-56), m=sz/2, near=cp.near.slice(0,10), far=cp.far.slice(0,16);
-  const ring=(arr,rad,st,bad,off)=>arr.map((x,i)=>{ const a=st+i*(2*Math.PI/Math.max(arr.length,1)); const s=bad?34:36;
-    return `<button class="rs-mav ${bad?"bad":"ok"} ${x.k==="q"?"dash":""}" data-act="rsmapsel" data-i="${off+i}" style="left:${m+Math.cos(a)*rad-s/2}px;top:${m+Math.sin(a)*rad-s/2}px;width:${s}px;height:${s}px" aria-label="${esc(x.o.name)}">${rsAv(x.o,s-4)}</button>`; }).join("");
+  const B=rsMapBox(); const sz=Math.max(260,Math.min(B.w-48,B.h-250,720)), m=sz/2, near=cp.near.slice(0,12), far=cp.far.slice(0,20);
+  const big=Math.round(Math.min(84,Math.max(36,sz*.12))), cen=Math.round(Math.min(150,Math.max(84,sz*.24)));
+  const ring=(arr,rad,st,bad,off)=>arr.map((x,i)=>{ const a=st+i*(2*Math.PI/Math.max(arr.length,1)); const s=bad?big-4:big;
+    return `<button class="rs-mav ${bad?"bad":"ok"} ${x.k==="q"?"dash":""} ${S.rsSel===off+i?"sel":""}" data-act="rsmapsel" data-i="${off+i}" style="left:${m+Math.cos(a)*rad-s/2}px;top:${m+Math.sin(a)*rad-s/2}px;width:${s}px;height:${s}px" aria-label="${esc(x.o.name)}">${rsAv(x.o,s-4)}<span class="rs-mnm">${esc(x.o.name)}</span></button>`; }).join("");
   const sel=S.rsSel!=null?(S.rsSel<near.length?near[S.rsSel]:far[S.rsSel-near.length]):null;
-  const kinds=[...new Set(far.map(x=>x.k))];
-  return `<div class="overlay sheet-ov" data-mp="bg"><div class="modal sheet rs-mapm" role="dialog" aria-modal="true" aria-label="Mapa de vizinhança">
+  const kinds=[...new Set(far.map(x=>x.k))]; const r1=sz*.19;
+  return `<div class="rs-mapov" data-mp="bg"></div><div class="modal rs-mapm" role="dialog" aria-modal="true" aria-label="Mapa de vizinhança" style="left:${B.l}px;top:${B.t}px;width:${B.w}px;height:${B.h}px">
     <div class="mhead"><div><h2>Mapa de vizinhança</h2><span class="small muted">${esc(c.name)} · ${esc((curTank()||{}).name||"")}</span></div><button class="btn" data-mp="x" aria-label="Fechar mapa">✕</button></div>
-    <div class="mbody"><div class="rs-map" style="width:${sz}px;height:${sz}px"><div class="rs-r2"></div><div class="rs-r1" style="inset:${sz*.21}px"></div>
-      <span class="rs-mc">${rsAv(c,80)}</span>${ring(near,sz*.29,-1.2,false,0)}${ring(far,m-20,-1.45,true,near.length)}
-      <span class="rs-rl ok" style="top:${sz*.21-9}px">perto</span><span class="rs-rl bad" style="bottom:-8px">${k==="coral"?"longe":"atenção"}</span></div>
-      <div class="rs-mtip">${sel?`<b>${esc(sel.o.name)}</b><span>${sel.near?"Pode ficar perto":RS_K[sel.k]}${sel.cm?` · ≥ ${sel.cm} cm`:""} · ${esc(sel.why)}</span>`:`<span class="muted">Toque num animal para ver o motivo</span>`}</div>
+    <div class="mbody"><div class="rs-mtip">${sel?`<b>${esc(sel.o.name)}</b><span>${sel.near?(k==="coral"?"Pode ficar perto":"Convive bem"):RS_K[sel.k]}${sel.cm?` · ≥ ${sel.cm} cm`:""} · ${esc(sel.why)}</span>`:`<span class="muted">${matchMedia("(hover:hover)").matches?"Passe o mouse para ver o nome; clique para ver o motivo":"Toque num animal para ver o nome e o motivo"}</span>`}</div>
+      <div class="rs-map" style="width:${sz}px;height:${sz}px"><div class="rs-r2"></div><div class="rs-r1" style="inset:${r1}px"></div>
+      <span class="rs-mc">${rsAv(c,cen)}</span>${ring(near,sz*.28,-1.2,false,0)}${ring(far,m-big/2-4,-1.45,true,near.length)}
+      <span class="rs-rl ok" style="top:${r1-9}px">perto</span><span class="rs-rl bad" style="bottom:-8px">${k==="coral"?"longe":"atenção"}</span></div>
       <div class="rs-leg"><span class="ok">● ${k==="coral"?"Pode ficar perto":"Convive bem"} (${cp.near.length})</span>${kinds.map(x=>`<span class="bad">${x==="q"?"◌":"●"} ${RS_K[x]}</span>`).join("")}</div>
-      ${cp.near.length>near.length||cp.far.length>far.length?`<p class="small muted" style="text-align:center">Mostrando ${near.length+far.length} de ${cp.near.length+cp.far.length}. A lista completa está no resumo.</p>`:""}</div></div></div>`; }
+      ${cp.near.length>near.length||cp.far.length>far.length?`<p class="small muted" style="text-align:center">Mostrando ${near.length+far.length} de ${cp.near.length+cp.far.length}. A lista completa está no resumo.</p>`:""}</div></div>`; }
 function openRsMap(){ S.rsMap=true; S.rsSel=null; renderRsMap(); }
 function renderRsMap(){ const host=$("#cropper"); if(!S.rsMap){ return; } host.innerHTML=rsMapHTML();
   host.querySelector('[data-mp="x"]').addEventListener("click",e=>{ e.stopPropagation(); closeRsMap(); });
   host.querySelector('[data-mp="bg"]').addEventListener("click",e=>{ if(e.target===e.currentTarget) closeRsMap(); });
   host.querySelectorAll('[data-act="rsmapsel"]').forEach(b=>b.addEventListener("click",e=>{ e.stopPropagation(); S.rsSel=+b.dataset.i; renderRsMap(); })); }
+window.addEventListener("resize",()=>{ if(S.rsMap) renderRsMap(); });
 function closeRsMap(){ if(!S.rsMap) return; S.rsMap=false; S.rsSel=null; $("#cropper").innerHTML=""; }
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&S.rsMap){ e.stopImmediatePropagation(); closeRsMap(); } },true);
 function gallerySorted(c){ return (c.gallery||[]).slice().sort((a,b)=>a.d<b.d?1:-1); }
