@@ -224,7 +224,7 @@ button.farol{cursor:pointer}
 .farol.f-warn b,.farol.f-bad b{text-decoration:underline dotted;text-underline-offset:2px}
 #fpop{position:fixed;z-index:80;width:min(300px,calc(100vw - 24px));background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35);padding:12px 14px;font-size:13px;line-height:1.35}
 #fpop{max-height:min(60vh,360px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-#fpop h4{margin:0 0 8px;font-size:13px;display:flex;align-items:center;gap:7px;position:sticky;top:-12px;background:var(--surface);padding:12px 0 6px;margin-top:-12px;z-index:1}
+#fpop h4{margin:-12px 0 0;font-size:13px;display:flex;align-items:center;gap:7px;position:sticky;top:-12px;background:var(--surface);padding:12px 0 10px;z-index:1}
 #fpop h4 i,#fpop li b i{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
 #fpop ul.fg{margin:0;padding:0;list-style:none;display:grid;gap:12px}
 #fpop ul.fg>li>b{display:flex;gap:7px;align-items:baseline;font-size:13px;line-height:1.3}
@@ -1042,7 +1042,7 @@ function wishDel(id){ const c=(S.wish||[]).find(x=>x.id===id); if(!c) return;
 function farolClose(){ const e=document.getElementById("fpop"); if(e) e.remove(); S.fpopId=null; }
 function farolOpen(el){ const id=el.dataset.id; if(S.fpopId===id){ farolClose(); return; } farolClose(); const c=(S.wish||[]).find(x=>x.id===id); if(!c) return;
   const f=farolOf(c); const k=FAROL_K[f.s]; const lv=FAROL[f.s];
-  const sub=t=>{ t=t.replace(/\{c\}/g,"este animal").replace(/\{o\}/g,"o animal da lista"); return t.charAt(0).toUpperCase()+t.slice(1); };
+  const sub=t=>{ t=t.replace(/\b(d)o \{c\}/gi,"$1este animal").replace(/\b(d)a \{c\}/gi,"$1esta").replace(/\b(n)o \{c\}/gi,"$1este animal").replace(/\{c\}/g,"este animal").replace(/\b(d)o \{o\}/gi,"$1o animal da lista").replace(/\{o\}/g,"o animal da lista"); return t.charAt(0).toUpperCase()+t.slice(1); };
   const G=new Map(); f.items.forEach(it=>{ const key=it.sev+"|"+it.txt; if(!G.has(key)) G.set(key,{sev:it.sev,txt:it.txt,names:[]}); if(it.name) G.get(key).names.push(it.name); });
   const groups=[...G.values()].sort((a,b)=>(b.sev-a.sev)||abc(a.txt,b.txt));
   const rows=groups.map(g=>`<li><b><i style="background:${g.sev===2?"#ef4444":"#facc15"}"></i>${esc(sub(g.txt))}${g.names.length?":":""}</b>${g.names.length?`<ul>${[...new Set(g.names)].sort(abc).map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:""}</li>`);
