@@ -15,7 +15,7 @@
 <title>Tank You</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
 <style>
 /* Layout: cabeçalho fixo com abas; painel de resumo → detalhe; corais em grade quadrada (WYSIWYG) */
 :root{
@@ -622,6 +622,52 @@ span.price{color:var(--sec);font-weight:700}
 .dangerbox{padding:12px 14px;display:grid;gap:10px;border-color:var(--bad)}
 .dangerbox ul{margin:0;padding-left:18px}
 #tankform .form{align-items:start}
+/* Visual "foto e dado em foco" (v1.109): DM Sans, superfícies tonais, foto cheia nos cards de habitante, alertas coloridos sobre a foto */
+:root{--bg:#f5f7f8;--surface:#fff;--line:rgba(10,26,42,.07)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#070c14;--surface:#0f1724;--line:rgba(255,255,255,.06)}}
+:root[data-theme="dark"]{--bg:#070c14;--surface:#0f1724;--line:rgba(255,255,255,.06)}
+:root[data-theme="light"]{--bg:#f5f7f8;--surface:#fff;--line:rgba(10,26,42,.07)}
+:root{--body:"DM Sans",system-ui,sans-serif;--display:"DM Sans",system-ui,sans-serif;--mono:"DM Sans",system-ui,sans-serif}
+
+body{font-family:var(--body)}h1,h2,h3{font-family:var(--body)}
+h2{font-size:26px;font-weight:700;letter-spacing:-.03em}
+header{border-bottom:1px solid var(--line)}
+nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:600}
+.card{border-radius:16px;border-color:var(--line)}
+.btn{border-radius:12px;font-weight:600}
+.chart{padding:14px 14px 8px!important}
+.chart .top{flex-direction:column;align-items:flex-start;gap:0}
+.chart .top .v.num{font-family:var(--body)!important;font-size:34px!important;font-weight:700;letter-spacing:-.04em;line-height:1.1;font-variant-numeric:tabular-nums}
+.chart:has(.chip.warn) .top .v{color:var(--warn)}
+.chart:has(.chip.bad) .top .v{color:var(--bad)}
+.chart h3{font-size:13px;font-weight:500;color:var(--muted);order:-1}
+.chart .top{display:flex}
+.chart .chip{background:none!important;padding:0;font-weight:600;text-transform:none}
+.chart:has(.chip.ok) .chip::before{content:"● ";font-size:9px}
+.chart:has(.chip.warn) .chip::before{content:"▲ ";font-size:9px}
+.chart svg line[stroke-dasharray]{display:none}
+.chart svg circle[r="2.8"]{opacity:0}
+.chart svg path{stroke-width:2;stroke-linejoin:round}
+.chart svg rect{fill:var(--band)}
+.ccard:not(.wcard){position:relative;border:0;border-radius:18px;overflow:hidden}
+.ccard:not(.wcard) .ph{aspect-ratio:4/5}
+.ccard:not(.wcard) .info{position:absolute;left:0;right:0;bottom:0;padding:44px 12px 11px;background:linear-gradient(transparent,rgba(2,6,12,.88));color:#fff;gap:2px}
+.ccard:not(.wcard) .stats,.ccard:not(.wcard) .info .muted{color:rgba(255,255,255,.78)}
+.ccard:not(.wcard) .name{font-weight:700;font-size:15px;line-height:1.2}
+.ph .tag{top:8px;bottom:auto;left:8px}
+.photo{margin:-18px -18px 0}
+.photo .ph{border-radius:0}
+.field input,.field select,.field textarea{border-radius:12px;border-color:var(--line)}
+.modal{border:0}
+.ccard:not(.wcard) .info,.ccard:not(.wcard) .info *{color:#fff}
+.ccard:not(.wcard) .info .stats,.ccard:not(.wcard) .info .sp{color:rgba(255,255,255,.8)}
+.ccard:not(.wcard) .info .chip{background:rgba(255,255,255,.16);border-color:transparent}
+
+/* Tags de alerta sempre coloridas, mesmo sobre a foto */
+.ccard:not(.wcard) .info .chip.warn{background:#fbbf24;color:#1c1100;border-color:transparent;font-weight:700}
+.ccard:not(.wcard) .info .chip.bad{background:#ef4444;color:#fff;border-color:transparent;font-weight:700}
+.ccard:not(.wcard) .info .chip.warn *,.ccard:not(.wcard) .info .chip.bad *{color:inherit}
+.wm,.wm span{font-family:"Nunito","Avenir Next Rounded",system-ui,sans-serif}
 </style>
 </head>
 <body>
@@ -660,7 +706,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.108";
+const APP_VERSION="v1.109";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
