@@ -177,6 +177,10 @@ a.btn{text-decoration:none;color:inherit}
 .exi{display:grid;min-width:0;flex:1}.exi b,.exi span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .exs{display:grid;justify-items:end;gap:2px;flex:none}
 .exbox{display:grid;gap:6px;border-color:var(--warn)}
+.bt-list{display:grid;gap:8px}
+.bt-o{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;font:inherit;text-align:left;cursor:pointer}
+.bt-o .bt-n{flex:1;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-o[aria-checked="true"]{border-color:var(--accent);background:var(--band)}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 @media (min-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
 @media (min-width:900px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -535,7 +539,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.74";
+const APP_VERSION="v1.75";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1175,7 +1179,7 @@ window.addEventListener("popstate",()=>{ if(S.ignorePop){ S.ignorePop=false; ret
 /* voltar do celular com uma janela por cima da ficha (recorte, histórico, mapa, escolha de foto…): fecha só essa janela */
 function cropperBack(){ const h=$("#cropper"); if(!h||!h.innerHTML) return false;
   if(S.rsMap){ closeRsMap(); return true; }
-  const b=h.querySelector('#cr-cancel,[data-sd="no"],[data-act="lgclose"],[data-pk=""],[data-l=""],[data-mgo="no"],[data-gn="no"]');
+  const b=h.querySelector('#cr-cancel,[data-sd="no"],[data-act="lgclose"],[data-pk=""],[data-l=""],[data-mgo="no"],[data-gn="no"],[data-bt="no"]');
   if(b) b.click(); else h.innerHTML=""; if(S.logC&&!h.innerHTML) S.logC=null; return true; }
 function openCoral(id){ const c=S.allCorals.find(x=>x.id===id); if(!c) return; S.merge=null; S.moveTo=null; S.moveToday=false; S.draft=clone(c); S.isNew=false; S.pendingDeletes=[]; S.dirty=false; S.confirmClose=false; S.newUploads=[]; S.webOpen=false; S.webBlob=null; S.spOther=false; S.orOther=false; S.dipTouched=false; S.galleryPick=null; S.modalKind="coral"; renderModal(); }
 /* ---------- ficha-resumo (v1.62): abre ao tocar no habitante; o lápis leva à ficha de edição ---------- */
@@ -1758,6 +1762,18 @@ function vEx(){ const n=goneCounts(), all=(S.gone||[]).slice().sort((a,b)=>Strin
     <div class="filters" role="group" aria-label="Motivo">${fb("","Todos",all.length)}${fb("morreu","Morreu",n.morreu)}${fb("vendido","Vendido",n.vendido)}${fb("doado","Doado",n.doado)}</div>
     <div class="exl">${rows||`<div class="card empty-state small">${all.length?"Nenhum com esse motivo.":"Ninguém saiu do aquário ainda. Para tirar um habitante, abra a ficha dele e toque em Remover do aquário."}</div>`}</div>
   </section>`; }
+/* v1.74: com mais de um aquário, Voltar ao aquário pergunta o destino (pré-marca o de origem) */
+function pickBackTank(c0,cur){ return new Promise(res=>{ const host=$("#cropper"); let sel=S.tanks.some(t=>t.id===cur)?cur:"";
+  const done=v=>{ host.innerHTML=""; res(v); };
+  const draw=()=>{ host.innerHTML=`<div class="overlay crop-ov sheet-ov" data-bt="bg"><div class="modal narrow sheet" role="dialog" aria-modal="true" aria-label="Voltar para qual aquário?">
+    <div class="mhead"><h2>Voltar para qual aquário?</h2></div>
+    <div class="mbody"><p style="margin:0">Escolha onde <b>${esc(c0.name||"o habitante")}</b> vai ficar.</p>
+      <div class="bt-list" role="radiogroup" aria-label="Aquário">${S.tanks.map(t=>`<button type="button" class="bt-o" role="radio" aria-checked="${sel===t.id}" data-bt="t" data-id="${esc(t.id)}">${tankThumb(t)}<span class="bt-n">${esc(t.name||"Aquário")}</span>${t.id===cur?`<span class="small muted">onde estava</span>`:""}</button>`).join("")}</div>
+      <div class="toolbar"><button class="btn primary" type="button" data-bt="go" ${sel?"":"disabled"}>Voltar ao aquário</button><button class="btn ghost" type="button" data-bt="no">Cancelar</button></div></div></div></div>`;
+    host.querySelector('[data-bt="bg"]').addEventListener("click",e=>{ e.stopPropagation(); const a=e.target.closest("[data-bt]"); if(!a) return; const k=a.dataset.bt;
+      if(k==="bg"){ if(e.target===a) done(null); return; } if(k==="no"){ done(null); return; }
+      if(k==="t"){ sel=a.dataset.id; draw(); return; } if(k==="go"&&sel) done(sel); }); };
+  draw(); }); }
 function exBox(c){ const G=c.gone;
   return `<div class="card exbox"><b>${esc(GONE[G.reason]||"Removido")}${G.at?" em "+fmtDate(G.at):""}</b><span class="small muted">Não está mais no aquário. Os dados e as fotos continuam guardados.</span>
     <div class="toolbar"><button class="btn" data-act="exback" ${S.saving?"disabled":""}>Voltar ao aquário</button><button class="btn sm ghost danger" data-act="exdel">${S.confirm.exdel?"Toque de novo para apagar, sem volta":"Apagar definitivamente"}</button></div></div>`; }
@@ -2013,8 +2029,10 @@ const A = {
     f.photos=Object.assign({},f.photos,{[l]:id}); f.photoDate=today(); const c=S.draft; c.gallery=c.gallery||[]; c.gallery.push({id,light:l,d:today(),frag:fid}); S.light=l; renderModal(); saveCoral(0); toast("Foto adicionada. Toque em Salvar alterações."); },
   removecoral(){ goneSheet(); },
   exf(el){ S.exF=el.dataset.f||""; render(); },
-  async exback(){ const c0=S.allCorals.find(x=>x.id===S.rsId); if(!c0||!c0.gone||S.saving) return; const c=clone(c0); delete c.id; delete c.gone; c.updatedAt=new Date().toISOString();
-    S.saving=true; try{ await S.db.doc("corals/"+c0.id).set(c); S.saving=false; renderModal(); toast(`${c0.name||"Habitante"} voltou ao aquário`); }catch(e){ S.saving=false; toast(errMsg(e),true); } },
+  async exback(){ const c0=S.allCorals.find(x=>x.id===S.rsId); if(!c0||!c0.gone||S.saving) return;
+    let to=tankOf("corals",c0.id); if(S.tanks.length>1){ to=await pickBackTank(c0,to); if(!to) return; }
+    const c=clone(c0); delete c.id; delete c.gone; c.updatedAt=new Date().toISOString(); const tk=S.tanks.find(t=>t.id===to);
+    S.saving=true; try{ await S.db.doc("corals/"+c0.id).set(c,to||undefined); S.saving=false; renderModal(); toast(`${c0.name||"Habitante"} voltou ${tk&&S.tanks.length>1?"para "+tk.name:"ao aquário"}`); }catch(e){ S.saving=false; toast(errMsg(e),true); } },
   async exdel(){ if(!armConfirm("exdel")){ renderModal(); return; } const id=S.rsId; const c0=S.allCorals.find(x=>x.id===id); if(!c0) return;
     try{ await S.db.doc("corals/"+id).delete(); toast(`${c0.name||"Habitante"} apagado definitivamente`); closeModalNow(); render(); }catch(e){ toast(errMsg(e),true); } },
   async delcoral(){ if(!armConfirm("coral")){ renderModal(); return; } const id=S.draft.id; S.dirty=false;
