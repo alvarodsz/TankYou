@@ -699,6 +699,11 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 .ph .trow .tagcount{background:rgba(5,10,20,.6)}
 .pn-cl{white-space:normal;line-height:1.15;font-size:12.5px}
 .pn-cat{padding:10px;gap:10px}.pn-cat .wthumb{width:42px;height:42px}
+/* Espaçamento de títulos (v1.112): título mais perto do que vem abaixo */
+#view>.sec{gap:8px}
+#view>.sec+.sec{margin-top:34px}
+#view>.sec>h2,#view>.sec>.sechead{line-height:1.15}
+#view>.sec>.sechead{gap:6px 10px}
 </style>
 </head>
 <body>
@@ -737,7 +742,7 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.111";
+const APP_VERSION="v1.112";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
