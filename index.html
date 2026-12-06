@@ -660,7 +660,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.105";
+const APP_VERSION="v1.106";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1113,7 +1113,7 @@ function drawFS(){ const h=$("#fshost"); if(!h||!S.fsOpen) return; const view=S.
   const c=cn.count; const txt=c===0?"Nenhum resultado":WV?`Ver ${c} na Wishlist`:`Ver ${c} habitante${c===1?"":"s"}`;
   h.innerHTML=`<div class="fs-ov" data-act="fsbg"><div class="fs-sheet" role="dialog" aria-modal="true" aria-label="Filtros"><div class="fs-head"><span class="fs-grab" aria-hidden="true"></span><div class="fs-t"><h2>Filtros</h2><button type="button" class="btn ghost sm" data-act="fclear" ${n?"":"disabled"}>Limpar</button></div></div>
     <div class="fs-body">${rows}</div><div class="fs-foot"><button type="button" class="btn primary" data-act="fsclose">${txt}</button></div></div></div>`;
-  const nb=h.querySelector(".fs-body"); if(nb) nb.scrollTop=sc; if(aid){ const el=$("#"+aid); if(el){ el.focus(); try{ el.setSelectionRange(apos,apos); }catch(e){} } } }
+  const nb=h.querySelector(".fs-body"); if(nb) nb.scrollTop=sc; if(S.fsReveal&&nb){ S.fsReveal=false; const sec=nb.querySelector(".fs-sec .fs-row[aria-expanded=true]"), box=sec&&sec.parentElement; if(box){ const nr=nb.getBoundingClientRect(), br=box.getBoundingClientRect(); let d=br.bottom-nr.bottom+12; if(br.top-d<nr.top) d=br.top-nr.top; if(d>0) nb.scrollTo({top:nb.scrollTop+d,behavior:"smooth"}); } } if(aid){ const el=$("#"+aid); if(el){ el.focus(); try{ el.setSelectionRange(apos,apos); }catch(e){} } } }
 function habSrc(){ return S.view==="wishlist"?(S.wish||[]):S.corals; }
 function catBar(){
   const F=S.F[S.view==="wishlist"?"wishlist":"habitantes"]; const src=habSrc(); const cnt=k=>src.filter(c=>catOf(c)===k).length;
@@ -2403,7 +2403,7 @@ const A = {
   fsopen(){ fsOpen(); },
   fsclose(){ fsClose(); },
   fsbg(el,e){ if(e.target===el) fsClose(); },
-  fsrow(el){ S.fsRow=S.fsRow===el.dataset.s?null:el.dataset.s; drawFS(); },
+  fsrow(el){ S.fsRow=S.fsRow===el.dataset.s?null:el.dataset.s; S.fsReveal=!!S.fsRow; drawFS(); },
   layout(el){ S.layout[S.view]=el.dataset.m; try{ localStorage.setItem("ty-layout",JSON.stringify(S.layout)); }catch(e){} render(); },
   farol(el){ farolOpen(el); },
   fset(el){ const F=S.F[S.view]; if(!F) return; const k=el.dataset.k, v=el.dataset.v; if(v==="") F[k]=[]; else { if(k==="group"){ const fk=F.cat?catByKey(F.cat):null; F.group=fa(F,"group").filter(g=>!fk||GROUP_CAT[g]===fk); } const a=fa(F,k).slice(), i=a.indexOf(v); if(i>=0) a.splice(i,1); else a.push(v); F[k]=a; } saveF(); render(); },
