@@ -439,7 +439,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.59";
+const APP_VERSION="v1.60";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -466,6 +466,11 @@ const CATS = [
 ];
 const GROUP_CAT = {}; CATS.forEach(k=>k.groups.forEach(g=>GROUP_CAT[g]=k));
 function catOf(c){ return GROUP_CAT[(c&&c.group)||""]||CATS[0]; }
+/* Pólipos/bocas só fazem sentido em corais de pólipo contável: LPS, softs (zoas, palys, cogumelos) e não fotossintetizantes.
+   SPS, gorgônias e LPS incrustantes/meandroides (chalice, Leptastrea…) não mostram. O valor salvo em frags[].polyps nunca é apagado. */
+const NO_POLYP_GROUPS=new Set(["sps","gorg"]);
+const NO_POLYP_GENERA=new Set(["echinophyllia","echinopora","mycedium","oxypora","pectinia","merulina","turbinaria","galaxea","leptastrea","cyphastrea","platygyra","leptoria","montastrea","hydnophora","pavona","psammocora","porites","montipora","acropora","chalice"]);
+function hasPolyps(c){ if(!catOf(c).polyps) return false; if(NO_POLYP_GROUPS.has((c&&c.group)||"")) return false; return !NO_POLYP_GENERA.has(genusOf(c)); }
 function U(K,n){ const u=K.unit||["muda","mudas"]; return n===1?u[0]:u[1]; }
 function Ucap(K,n){ const w=U(K,n); return w.charAt(0).toUpperCase()+w.slice(1); }
 function catByKey(k){ return CATS.find(x=>x.k===k)||CATS[0]; }
@@ -591,7 +596,7 @@ const imgURL = id => id ? `${SB_URL}/storage/v1/object/public/photos/${id}` : ""
 function totals(c){ const fs=(c.frags||[]).filter(f=>!INACTIVE.has(f.status)); const pc=catOf(c).polyps; return {frags:fs.length, polyps:pc?fs.reduce((a,f)=>a+(+f.polyps||0),0):0, avail:fs.filter(f=>f.status==="disponivel").length}; }
 function qtyOf(c){ const v=parseInt(c.qty,10); return v>0?v:1; }
 function statsLine(c,t){ const k=catOf(c); if(!k.frags&&!(c.frags||[]).length) return capWord(k)+(k.qty&&qtyOf(c)>1?` · ${qtyOf(c)} unidades`:"");
-  return `${t.frags} ${U(k,t.frags)}${k.polyps?` · ${t.polyps} pólipo${t.polyps===1?"":"s"}`:""}`; }
+  return `${t.frags} ${U(k,t.frags)}${hasPolyps(c)?` · ${t.polyps} pólipo${t.polyps===1?"":"s"}`:""}`; }
 function initials(n){ return String(n||"?").replace(/^(Zoanthus|Zoa|Palythoa|Mush|Mushroom)\s+/i,"").split(/\s+/).slice(0,2).map(w=>w[0]||"").join("").toUpperCase(); }
 function coverFor(c, light){ const cv=c.cover||{}; const other = light==="blue"?"white":"blue"; if(cv[light]) return {id:cv[light],fallback:false}; if(cv[other]) return {id:cv[other],fallback:true}; return null; }
 function photosFor(c,light){
@@ -638,7 +643,7 @@ function vPainel(){
     return `<div class="card tile s-${st}"><span class="lab">${p.l}</span>
       <span class="val num">${t?esc(fmtV(p,t)):"—"}${p.u&&t?`<small>${p.u}</small>`:""}</span>
       <span class="meta">${t?`<span class="chip ${st==="none"?"neutral":st}">${SLAB[st]}</span> em ${fmtDate(t.date,true)}`:"sem medição"} · alvo ${p.alvo}</span></div>`; }).join("");
-  const all = S.corals; let fr=0,po=0,av=0; all.forEach(c=>{const t=totals(c); fr+=t.frags; po+=t.polyps; av+=t.avail;});
+  const all = S.corals; let fr=0,po=0,av=0; all.forEach(c=>{const t=totals(c); fr+=t.frags; if(hasPolyps(c)) po+=t.polyps; av+=t.avail;});
   const last = ts[ts.length-1];
   const notes = ts.slice(-3).reverse().filter(t=>t.obs).map(t=>`<div class="card note"><span class="small muted">${fmtDate(t.date)}${t.time?" · "+esc(t.time):""}${dayN(t.date)!=null?" · dia "+dayN(t.date):""}</span><span>${esc(t.obs)}</span></div>`).join("");
   return `
@@ -654,7 +659,7 @@ function vPainel(){
     <div class="tiles stock ${lay("painel")}">
       <div class="card tile"><span class="lab">Cadastrados</span><span class="val num">${all.length}</span></div>
       <div class="card tile"><span class="lab">Mudas ativas</span><span class="val num">${fr}</span></div>
-      <div class="card tile"><span class="lab">Pólipos</span><span class="val num">${po}</span></div>
+      <div class="card tile"><span class="lab">Pólipos/bocas</span><span class="val num">${po}</span></div>
       <div class="card tile"><span class="lab">Disponíveis p/ venda</span><span class="val num">${av}</span></div>
     </div>
   </section>
@@ -718,7 +723,7 @@ const lay=v=>S.layout[v]==="list"?"list":"grid";
 const IC_GRID='<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1.2" fill="currentColor"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1.2" fill="currentColor"/><rect x="1.5" y="9" width="5.5" height="5.5" rx="1.2" fill="currentColor"/><rect x="9" y="9" width="5.5" height="5.5" rx="1.2" fill="currentColor"/></svg>';
 const IC_LIST='<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="1.5" y="2" width="3.5" height="3.5" rx="1" fill="currentColor"/><rect x="6.5" y="2.75" width="8" height="2" rx="1" fill="currentColor"/><rect x="1.5" y="6.25" width="3.5" height="3.5" rx="1" fill="currentColor"/><rect x="6.5" y="7" width="8" height="2" rx="1" fill="currentColor"/><rect x="1.5" y="10.5" width="3.5" height="3.5" rx="1" fill="currentColor"/><rect x="6.5" y="11.25" width="8" height="2" rx="1" fill="currentColor"/></svg>';
 function laySeg(v){ const m=lay(v); return `<div class="seg lay" role="group" aria-label="Modo de exibição"><button data-act="layout" data-m="grid" aria-pressed="${m==="grid"}" aria-label="Galeria" title="Galeria">${IC_GRID}</button><button data-act="layout" data-m="list" aria-pressed="${m==="list"}" aria-label="Lista" title="Lista">${IC_LIST}</button></div>`; }
-const SORTS=[["name","Nome (A–Z)"],["polyps","Pólipos (mais → menos)"],["added_asc","Entrada no tanque (mais antigo primeiro)"],["added_desc","Entrada no tanque (mais recente primeiro)"],["price_asc","Preço (menor → maior)"],["price_desc","Preço (maior → menor)"]];
+const SORTS=[["name","Nome (A–Z)"],["polyps","Pólipos/bocas (mais → menos)"],["added_asc","Entrada no tanque (mais antigo primeiro)"],["added_desc","Entrada no tanque (mais recente primeiro)"],["price_asc","Preço (menor → maior)"],["price_desc","Preço (maior → menor)"]];
 const PHOTO_F=[["","Todas"],["blue","Com foto azul"],["white","Com foto branca"],["none","Sem foto"]];
 const F_DEFAULT={q:"",sort:"name",group:"",photo:"",cat:""};
 S.F=(()=>{ let saved={}; try{ saved=JSON.parse(localStorage.getItem("ty-filters")||"{}"); }catch(e){}
@@ -793,7 +798,7 @@ function wishCard(c){ const K=catOf(c), pr=c.priority||"media", mx=wishMax(c);
 function vHabitantes(){
   const F=S.F.habitantes; const fk=F.cat?catByKey(F.cat):null;
   const W=S.hv==="wish";
-  const all=habSrc().map(c=>{ const t=totals(c); return {c,polyps:t.polyps,added:c.addedAt||"",price:W?wishMax(c):coralPrice(c)}; });
+  const all=habSrc().map(c=>{ const t=totals(c); return {c,polyps:hasPolyps(c)?t.polyps:-1,added:c.addedAt||"",price:W?wishMax(c):coralPrice(c)}; });
   const list=applyF(all,F); const inCat=fk?all.filter(it=>catOf(it.c)===fk).length:all.length;
   const cards=W?list.map(({c})=>wishCard(c)).join(""):list.map(({c})=>{const t=totals(c); const avail=t.avail?`<span class="tag tagr">${t.avail} à venda</span>`:"";
     return `<a class="ccard" href="#h/${esc(c.id)}" data-act="open" data-id="${esc(c.id)}">${tapEmpty(photoBox(c,S.light,avail,null,true),`data-act="emptyphoto" data-id="${esc(c.id)}"`)}
@@ -823,7 +828,7 @@ function vVitrine(){
   const items=applyF(all,S.F.vitrine);
   const cards=items.map(({c,f})=>`<button class="ccard" data-act="open" data-id="${esc(c.id)}">${vitPhoto(c,f)}
      <div class="info"><span class="name">${esc(c.name)}</span>
-     <span class="stats num">${esc(f.label||Ucap(catOf(c),1))}${catOf(c).polyps?` · ${+f.polyps||0} pólipo${(+f.polyps||0)===1?"":"s"}`:""}</span>
+     <span class="stats num">${esc(f.label||Ucap(catOf(c),1))}${hasPolyps(c)?` · ${+f.polyps||0} pólipo${(+f.polyps||0)===1?"":"s"}`:""}</span>
      <span class="price">${f.price?("R$ "+fmt(f.price,0)):"Sob consulta"}</span>
      ${f.photoDate?`<span class="small muted">foto de ${fmtDate(f.photoDate)}</span>`:""}</div></button>`).join("");
   return `<section class="sec">
@@ -1062,7 +1067,7 @@ function growthSVG(h){
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Pólipos ao longo do tempo" style="width:100%;height:auto"><style>text{fill:var(--muted);font:10px var(--mono)}</style>${g}</svg>`;
 }
 function modalCoral(){
-  const c=S.draft; const t=totals(c); const gal=gallerySorted(c); const K=catOf(c); const showFrags=K.frags||(c.frags||[]).length>0;
+  const c=S.draft; const t=totals(c); const gal=gallerySorted(c); const K=catOf(c); const PK=hasPolyps(c); const showFrags=K.frags||(c.frags||[]).length>0;
   const slides=photosFor(c,S.light);
   let main;
   if(slides.length<1) main=tapEmpty(photoBox(c,S.light),`data-act="emptyph"`);
@@ -1077,7 +1082,7 @@ function modalCoral(){
       ${tapPh(photoBox(c,S.light,"",f),`data-act="fragpick" data-frag="${esc(f.id)}" aria-label="Escolher a foto de ${esc(f.label||"")}"`)}
       <div class="fbody">
         <div class="row"><input class="lbl" data-ff="label" data-frag="${esc(f.id)}" value="${esc(f.label||(Ucap(K,1)+" "+(i+1)))}" aria-label="Nome da muda">
-          ${K.polyps?`<span class="stepper"><button class="edit" data-act="pol" data-frag="${esc(f.id)}" data-d="-1" aria-label="Menos um pólipo">−</button><label class="polw"><input class="num polin" data-ff="polyps" data-frag="${esc(f.id)}" type="number" inputmode="numeric" min="0" step="1" value="${+f.polyps||0}" aria-label="Pólipos de ${esc(f.label||"")}"><span>pól.</span></label><button class="edit" data-act="pol" data-frag="${esc(f.id)}" data-d="1" aria-label="Mais um pólipo">+</button></span>`:""}</div>
+          ${PK?`<span class="stepper"><button class="edit" data-act="pol" data-frag="${esc(f.id)}" data-d="-1" aria-label="Menos um pólipo">−</button><label class="polw"><input class="num polin" data-ff="polyps" data-frag="${esc(f.id)}" type="number" inputmode="numeric" min="0" step="1" value="${+f.polyps||0}" aria-label="Pólipos/bocas de ${esc(f.label||"")}"><span>pól.</span></label><button class="edit" data-act="pol" data-frag="${esc(f.id)}" data-d="1" aria-label="Mais um pólipo">+</button></span>`:""}</div>
         <div class="row">
           <select data-ff="status" data-frag="${esc(f.id)}" aria-label="Status da muda">${Object.entries(STATUS).sort((a,b)=>abc(a[1],b[1])).map(([k,l])=>`<option value="${k}" ${f.status===k?"selected":""}>${l}</option>`).join("")}</select>
           <input class="price num" data-ff="price" data-frag="${esc(f.id)}" inputmode="decimal" placeholder="R$ preço" value="${f.price!=null?esc(String(f.price).replace(".",",")):""}" aria-label="Preço">
@@ -1089,7 +1094,7 @@ function modalCoral(){
       </div>
     </div>`).join("");
   return `<div class="overlay" data-act="bgclose"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(c.name)}">
-    <div class="mhead"><div><h2>${esc(c.name||(S.isNew?"Novo habitante":"Sem nome"))}</h2><span class="small muted num">${S.isNew?"Ainda não adicionado · ":""}${showFrags?`${t.frags} ${U(K,t.frags)} ativ${K.unit?"o":"a"}${t.frags===1?"":"s"}${K.polyps?` · ${t.polyps} pólipo${t.polyps===1?"":"s"}`:""}${t.avail?` · ${t.avail} à venda`:""}`:esc(K.l)}</span></div>
+    <div class="mhead"><div><h2>${esc(c.name||(S.isNew?"Novo habitante":"Sem nome"))}</h2><span class="small muted num">${S.isNew?"Ainda não adicionado · ":""}${showFrags?`${t.frags} ${U(K,t.frags)} ativ${K.unit?"o":"a"}${t.frags===1?"":"s"}${PK?` · ${t.polyps} pólipo${t.polyps===1?"":"s"}`:""}${t.avail?` · ${t.avail} à venda`:""}`:esc(K.l)}</span></div>
       <button class="btn" data-act="close">Fechar</button></div>
     <div class="mbody">
       <div class="cols">
@@ -1123,7 +1128,7 @@ function modalCoral(){
             <div class="sechead"><h3>${Ucap(K,2)}</h3><button class="btn sm edit" data-act="addfrag">Adicionar ${U(K,1)}</button></div>
             <div class="frags">${frags||`<div class="card empty-state small">Nenhum${K.unit?"":"a"} ${U(K,1)}.</div>`}</div>
           </div>`:""}
-          ${K.polyps?`<div class="sec"><h3>Crescimento (pólipos nas mudas ativas)</h3><div class="card" style="padding:10px 12px">${growthSVG(c.history)}</div></div>`:""}
+          ${PK?`<div class="sec"><h3>Crescimento (pólipos/bocas nas mudas ativas)</h3><div class="card" style="padding:10px 12px">${growthSVG(c.history)}</div></div>`:""}
           ${!S.isNew&&S.tanks.length>1?moveBox(c):""}
           ${S.isNew?"":mergeBox(c)}
           ${S.isNew?"":`<div class="toolbar edit" style="justify-content:space-between"><button class="btn sm ghost" data-act="coralLog">Histórico de alterações</button><button class="btn sm ghost danger" data-act="delcoral">${S.confirm.coral?`Toque de novo para apagar ${K.fem?"esta":"este"} ${esc(K.one)}`:`Apagar ${esc(K.one)}`}</button></div>`}
@@ -1261,7 +1266,7 @@ function modalNewCoral(){
         <div class="field wide"><label for="n-name">Nome</label><input id="n-name" data-nc="name" required value="${esc(n.name)}" placeholder="Zoanthus Utter Chaos"></div>
         <div class="field"><label for="n-group">Grupo</label><select id="n-group" data-nc="group">${CATS[0].groups.map(g=>`<option value="${g}" ${n.group===g?"selected":""}>${GROUP_LABEL[g]}</option>`).join("")}</select></div>
         ${speciesField("n","data-nc",n.group,n.species,n.spOther)}
-        <div class="field"><label for="n-polyps">Pólipos na primeira muda</label><input id="n-polyps" data-nc="polyps" type="number" min="0" value="${esc(n.polyps)}"></div>
+        <div class="field"><label for="n-polyps">Pólipos/bocas na primeira muda</label><input id="n-polyps" data-nc="polyps" type="number" min="0" value="${esc(n.polyps)}"></div>
         <div class="field"><label for="n-origin">Origem</label><input id="n-origin" data-nc="origin" value="${esc(n.origin)}" placeholder="Loja, leilão, display…"></div>
         <div class="field"><label for="n-dip">Dip feito em</label><input id="n-dip" data-nc="dippedAt" type="date" value="${esc(n.dippedAt)}"></div>
       </div>
