@@ -633,7 +633,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.99";
+const APP_VERSION="v1.100";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -989,16 +989,16 @@ const rng=r=>r?Array.from({length:r[1]-r[0]+1},(_,i)=>r[0]+i):null;
 const SPF_ALL=["coral","anem","fish","inv","alga"];
 const SPF=[
  {k:"care",l:"Cuidado",kinds:SPF_ALL,common:1,o:["Iniciante","Moderado","Avançado"],g:d=>d.care},
- {k:"growth",l:"Crescimento",kinds:["coral","alga"],o:["Lento","Moderado","Rápido"],g:d=>d.growth},
+ {k:"growth",l:"Crescimento",kinds:["coral","alga"],common:1,o:["Lento","Moderado","Rápido"],g:d=>d.growth},
  {k:"flow",l:"Fluxo",kinds:["coral","anem"],common:1,o:["Baixo","Médio","Alto"],g:d=>rng(d.flow)},
  {k:"light",l:"Luz",kinds:["coral","anem","alga"],common:1,o:["Baixa","Média","Alta"],g:d=>rng(d.light)},
  {k:"temper",l:"Temperamento",kinds:["coral","anem","fish"],common:1,o:["Pacífico","Semi-agressivo","Agressivo"],g:d=>d.t==="anem"?d.aggr:Math.min(2,d.temper|0)},
  {k:"size",l:"Tamanho adulto",kinds:SPF_ALL,common:1,o:["até 10 cm","10 a 30 cm","mais de 30 cm"],g:d=>d.adult>0?(d.adult<=10?0:d.adult<=30?1:2):null},
  {k:"minL",l:"Litragem mínima",kinds:SPF_ALL,common:1,o:["até 100 L","100 a 300 L","mais de 300 L"],g:d=>d.minL>0?(d.minL<=100?0:d.minL<=300?1:2):null},
  {k:"alt",l:"Posição no aquário",kinds:SPF_ALL,common:1,o:["Topo","Meio","Fundo"],g:d=>d.pos&&!d.pos.sump&&d.pos.alt&&d.pos.alt.length?d.pos.alt:null},
- {k:"jump",l:"Salta do aquário",kinds:["fish"],o:["Não","Às vezes","Muito"],g:d=>d.jump},
- {k:"reef",l:"Com corais",kinds:["fish","inv"],o:["Reef safe","Cautela","Não"],g:d=>d.reef},
- {k:"wild",l:"Cativeiro ou natureza",kinds:["fish"],o:["Cativeiro","Ambos","Natureza"],g:d=>d.origin}];
+ {k:"jump",l:"Salta do aquário",kinds:["fish"],common:1,o:["Não","Às vezes","Muito"],g:d=>d.jump},
+ {k:"reef",l:"Com corais",kinds:["fish","inv"],common:1,o:["Reef safe","Cautela","Não"],g:d=>d.reef},
+ {k:"wild",l:"Cativeiro ou selvagem",kinds:["fish"],common:1,o:["Cativeiro","Ambos","Selvagem"],g:d=>d.origin}];
 const CAT_KIND={corais:"coral",peixes:"fish",invert:"inv",anem:"anem",alga:"alga"};
 function spAttrs(F){ const kind=F.cat?CAT_KIND[F.cat]:null; return SPF.filter(a=>kind?a.kinds.includes(kind):a.common); }
 function spVals(c,a){ const i=spInfo(c); if(!i||!i.d||!a.kinds.includes(i.d.t)) return null; let v; try{ v=a.g(i.d); }catch(e){ return null; } return v==null?null:Array.isArray(v)?v:[v]; }
@@ -1543,7 +1543,7 @@ function rsBody(c,info){ const d=info.d, k=d.t, tk=curTank(), L=tk&&+tk.liters>0
   else if(k==="fish"){ const T=["Pacífico","Semiagressivo","Agressivo"], tm=Math.min(2,d.temper|0);
     t=[rsScale("care","Cuidado",["Iniciante","Moderado","Avançado"],d.care,d.care,C3[d.care],undefined,undefined,"care"),rsScale("temp","Temperamento",T,tm,tm,C3[tm],d.tnote,undefined,"temper").replace(/<\/div>$/,d.terr?`<div class="rs-chips"><span class="chip warn">Territorial: ${esc(d.terr)}</span></div></div>`:"</div>"),
       rsScale("jump","Salta do aquário",["Não","Às vezes","Muito"],d.jump,d.jump,C3[d.jump],d.jump?"precisa de tampa":"",undefined,"jump"),
-      rsScale("wild","Origem",["Cativeiro","Ambos","Natureza"],d.origin,d.origin,["ok","acc","warn"][d.origin],undefined,undefined,"wild")].join("")+
+      rsScale("wild","Origem",["Cativeiro","Ambos","Selvagem"],d.origin,d.origin,["ok","acc","warn"][d.origin],undefined,undefined,"wild")].join("")+
       `<div class="span2">${rsNums([lit,adult,{i:"ok",l:"Com corais",v:["Reef safe","Cautela","Não"][d.reef],u:"",f:["reef",[d.reef]]}])}</div>`+rsPos(d.pos); }
   else if(k==="alga"){ t=[rsScale("care","Cuidado",["Iniciante","Moderado","Avançado"],d.care,d.care,C3[d.care],undefined,undefined,"care"),rsScale("sun","Luz",["Baixa","Média","Alta"],d.light[0],d.light[1],"acc",undefined,undefined,"light"),
       rsScale("grow","Crescimento",["Lento","Moderado","Rápido"],d.growth,d.growth,"acc",undefined,undefined,"growth"),rsScale("drop","Exporta nutrientes",["Pouco","Médio","Muito"],d.exp,d.exp,["warn","acc","ok"][d.exp]),

@@ -3,7 +3,7 @@
    Chave: nome científico em minúsculas, sem o parêntese (como em SPECIES no index.html). Vale também só o gênero.
    Escalas (índices): care 0 iniciante·1 moderado·2 avançado | light/flow [de,até] 0 baixa·1 média·2 alta | growth 0 lento·1 moderado·2 rápido
    coral temper 0 pacífico·1 semi-agressivo·2 agressivo | peixe temper 0 pacífico·1 semiagressivo·2 agressivo (+ terr: contra quem é territorial)
-   jump 0 não·1 às vezes·2 muito | origin 0 cativeiro·1 ambos·2 natureza | reef 0 sim·1 com cautela·2 não | anêmona aggr/moves 0 baixa·1 média·2 alta
+   jump 0 não·1 às vezes·2 muito | origin 0 cativeiro·1 ambos·2 selvagem | reef 0 sim·1 com cautela·2 não | anêmona aggr/moves 0 baixa·1 média·2 alta
    food: [ração, congelado, vivo, artêmia, alga, só microvida] (1 = come)
    pos: alt [0 topo,1 meio,2 fundo], base rocha|areia|coluna|sump, cave rocha|areia, needs [texto], note
    tags de compatibilidade: euph (Euphyllia), sweeper (tentáculos varredores), chem (guerra química), encroach (cresce por cima),
