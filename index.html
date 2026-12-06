@@ -368,6 +368,19 @@ html,body{overscroll-behavior-y:contain;overscroll-behavior-x:none}
 .rs-ic{width:16px;height:16px;flex:none}
 .rs-name{display:none}
 .rs-headm{display:grid;gap:2px}
+/* favoritar (v1.123): coração à direita do nome; contorno = não favorito, cheio = favorito */
+.rs-nrow{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.rs-nrow .rs-name{min-width:0;flex:1;overflow-wrap:anywhere}
+.favbtn{flex:none;width:44px;height:44px;margin:-8px -8px -8px 0;display:grid;place-items:center;border:0;background:none;color:var(--muted);border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .15s,background .15s}
+.favbtn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;transition:fill .15s}
+.favbtn:hover{background:var(--band)}
+.favbtn[aria-pressed=true]{color:#e8456b}.favbtn[aria-pressed=true] svg{fill:currentColor}
+.favbtn.pop svg{animation:favpop .45s cubic-bezier(.3,1.6,.5,1)}
+.favbtn.unpop svg{animation:favunpop .3s ease-out}
+@keyframes favpop{0%{transform:scale(.6)}55%{transform:scale(1.35)}100%{transform:scale(1)}}
+@keyframes favunpop{0%{transform:scale(1.15)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.favbtn.pop svg,.favbtn.unpop svg{animation:none}}
+.favmark{display:inline-block;width:13px;height:13px;vertical-align:-1px;margin-right:5px;fill:#e8456b}
 .rs-headm .rs-name{display:block;font-size:22px;line-height:1.15}
 .rs-leg{display:flex;flex-direction:column;gap:3px;margin:8px 0 0;padding:11px 12px;border-radius:14px;font-size:13px;line-height:1.4;border:1px solid transparent}
 .rs-leg.proibido{background:var(--bad-bg);color:var(--bad)}.rs-leg.invasora{background:var(--warn-bg);color:var(--warn)}.rs-leg b{font-size:13.5px}
@@ -749,7 +762,7 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.124";
+const APP_VERSION="v1.125";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1144,6 +1157,7 @@ function applyF(items,F){
   const fk=F.cat?catByKey(F.cat):null;
   const gs=fa(F,"group").filter(g=>!fk||GROUP_CAT[g]===fk);
   let out=items.filter(it=>(!fk||catOf(it.c)===fk)&&(!gs.length||gs.includes(it.c.group))&&(!q||String(it.c.name).toLowerCase().includes(q)));
+  if(fa(F,"fav").length) out=out.filter(it=>it.c.fav);
   const ov=fixOrigF(F); if(ov.length) out=out.filter(it=>matchOrig(it.c,ov));
   const pr=fa(F,"prio"); if(pr.length) out=out.filter(it=>pr.includes(it.c.priority||"media"));
   const cm=fa(F,"comp"); if(cm.length) out=out.filter(it=>cm.includes(farolKey(it.c)));
@@ -1169,6 +1183,7 @@ const COMP_L={ok:"Compatível",warn:"Atenção",bad:"Não compatível",none:"Sem
 /* textos do que está filtrado, por filtro (vazio = sem filtro) */
 function fLab(view){ const {F,WV,grp}=fCtx(view); const L={};
   if(grp.length) L.group=grp.map(g=>GROUP_SHORT[g]||g).join(", ");
+  if(!WV&&fa(F,"fav").length) L.fav="Só favoritos";
   const pf=fa(F,"photo").map(v=>(PHOTO_F.find(x=>x[0]===v)||[0,v])[1]); if(pf.length) L.photo=pf.join(", ");
   const vs=fixOrigF(F); if(vs.length){ const opts=originOpts(habSrc());
     L.store=vs.map(v=>{ if(v==="__noorig") return "Sem origem"; const t=v[0], r=v.slice(2); const og=k=>opts.find(x=>x.k===k);
@@ -1178,7 +1193,7 @@ function fLab(view){ const {F,WV,grp}=fCtx(view); const L={};
   { const r=priceRng(F); if(r.a!=null||r.b!=null) L.price=r.a!=null&&r.b!=null?brl(r.a)+" a "+brl(r.b):r.a!=null?"a partir de "+brl(r.a):"até "+brl(r.b); }
   spActive(F).forEach(a=>{ L["sp:"+a.k]=F.sp[a.k].slice().sort().map(i=>a.o[i]).join(" ou "); });
   return L; }
-const F_NAMES={price:"Preço",group:"Grupo",photo:"Foto",store:"Origem",prio:"Prioridade",comp:"Compatibilidade"};
+const F_NAMES={fav:"Favoritos",price:"Preço",group:"Grupo",photo:"Foto",store:"Origem",prio:"Prioridade",comp:"Compatibilidade"};
 function filterBar(view,count,total){
   const {F,SO}=fCtx(view); const L=fLab(view); const ks=Object.keys(L); const n=(F.sort!=="name"?1:0)+ks.length;
   S.fCnt={view,count,total};
@@ -1208,6 +1223,7 @@ function drawFS(){ const h=$("#fshost"); if(!h||!S.fsOpen) return; const view=S.
   if(used.length>1) secs.push({id:"group",l:"Grupo",v:L.group,b:`<div class="filters">${chip("group","","Todos")}${used.map(g=>chip("group",g,GROUP_SHORT[g])).join("")}</div>`});
   if(WV) secs.push({id:"prio",l:"Prioridade",v:L.prio,b:`<div class="filters">${chip("prio","","Todas")}${["alta","media","baixa"].map(k=>chip("prio",k,PRIO[k])).join("")}</div>`});
   if(WV) secs.push({id:"comp",l:"Compatibilidade",v:L.comp,b:`<div class="filters">${chip("comp","","Todas")}${["ok","warn","bad","none"].map(k=>chip("comp",k,COMP_L[k])).join("")}</div>`});
+  if(!WV) secs.push({id:"fav",l:"Favoritos",v:L.fav,b:`<div class="filters">${chip("fav","","Todos")}${chip("fav","1","Só favoritos")}</div>`});
   if(!WV){ const o=origSelect(F,habSrc(),chip); if(o) secs.push({id:"store",l:"Origem",v:L.store,b:o.replace('<span class="flabel">Origem</span>',"")}); }
   secs.push({id:"price",l:"Preço",v:L.price,b:`<div class="fs-price"><label>Mínimo (R$)<input id="pmin" inputmode="decimal" placeholder="0" value="${esc(F.pmin||"")}"></label><label>Máximo (R$)<input id="pmax" inputmode="decimal" placeholder="sem limite" value="${esc(F.pmax||"")}"></label></div>`});
   secs.push({id:"photo",l:"Foto",v:L.photo,b:`<div class="filters">${PHOTO_F.map(([k,l])=>chip("photo",k,l)).join("")}</div>`});
@@ -1306,7 +1322,7 @@ function vHabitantes(){
   const list=applyF(all,F); const inCat=fk?all.filter(it=>catOf(it.c)===fk).length:all.length;
   const cards=W?list.map(({c})=>wishCard(c)).join(""):list.map(({c})=>{const t=totals(c);
     return `<a class="ccard" href="#h/${esc(c.id)}" data-act="open" data-id="${esc(c.id)}">${photoBox(c,S.light,"",null,true)}
-      <div class="info"><span class="name">${esc(c.name)}</span><span class="stats num">${statsLine(c,t)}</span>
+      <div class="info"><span class="name">${c.fav?`<svg class="favmark" viewBox="0 0 24 24" role="img" aria-label="Favorito"><path d="${FAV_P}"/></svg>`:""}${esc(c.name)}</span><span class="stats num">${statsLine(c,t)}</span>
       <span><span class="chip neutral">${esc(c.species?c.species.replace(/ \(.*\)$/,""):(GROUP_SHORT[c.group]||"—"))}</span>${legChip(legOf(c))}</span></div></a>`;}).join("");
   return `<section class="sec">
     <div class="sechead"><h2>${W?"Wishlist":"Habitantes"}</h2><div class="toolbar">${W?"":lightSeg()+laySeg("habitantes")}<button class="btn primary edit" data-act="${W?"newwish":"newcoral"}">${W?"Adicionar à Wishlist":"Adicionar"}</button></div></div>
@@ -1710,11 +1726,14 @@ function rsBg(c,K){ const pk=coverFor(c,S.light); if(!pk) return `<div class="rs
     im.onload=()=>{ try{ const cv=document.createElement("canvas"); cv.width=cv.height=16; const g=cv.getContext("2d"); g.drawImage(im,0,0,16,16); const d=g.getImageData(0,0,16,16).data; let t=0; for(let j=0;j<d.length;j+=4) t+=(.2126*d[j]+.7152*d[j+1]+.0722*d[j+2])/255;
       RS_LUM[url]=+(t/256).toFixed(2); const bg=document.querySelector("#modal .rs-bg"); if(bg&&bg.dataset.u===url) bg.style.setProperty("--rs-l",RS_LUM[url]); }catch(e){} }; im.src=url; }
   return `<div class="rs-bg" aria-hidden="true" data-u="${esc(url)}" style="--rs-l:${RS_LUM[url]}"><i style="background-image:url('${esc(url)}')"></i><b></b></div>`; }
+const FAV_P="M12 20.5s-7.5-4.6-9.2-9.5C1.6 7.6 3.7 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.3 0 5.4 3.1 4.2 6.5-1.7 4.9-9.2 9.5-9.2 9.5z";
+const IC_HEART=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${FAV_P}"/></svg>`;
+function favBtn(c){ const on=!!c.fav; return `<button type="button" class="favbtn" data-act="fav" data-id="${esc(c.id)}" aria-pressed="${on}" aria-label="${on?"Remover dos favoritos":"Favoritar"}" title="${on?"Remover dos favoritos":"Favoritar"}">${IC_HEART}</button>`; }
 function modalResumo(){ const c=S.allCorals.find(x=>x.id===S.rsId); if(!c) return ""; const info=spInfo(c); const K=catOf(c); const tk=S.tanks.find(t=>t.id===tankOf("corals",c.id))||curTank(); const G=c.gone;
   const slides=photosFor(c,S.light); const main=slides.length?`<div class="carwrap"><div class="car" id="car">${slides.map((id,i)=>`<div class="slide"><div class="ph"><img data-pid="${esc(id)}" src="${esc(imgURL(id))}" alt="Foto ${i+1} de ${slides.length}" ${i>1?'loading="lazy"':""}>${(c.gallery||[]).some(g=>g.id===id&&g.ref)?`<span class="tag tagref">referência</span>`:""}</div></div>`).join("")}</div>${slides.length>1?`<button class="carnav prev" type="button" data-act="carprev" aria-label="Foto anterior">‹</button><button class="carnav next" type="button" data-act="carnext" aria-label="Próxima foto">›</button>`:""}</div>${slides.length>1?`<div class="dots" id="cardots">${slides.map((_,i)=>`<span class="${i===0?"on":""}"></span>`).join("")}</div>`:""}`:tapPh(photoBox(c,S.light),`data-act="rsphadd" aria-label="Enviar foto"`);
   const lvl=info?(info.lvl!=="sp"?`<span class="small muted">${info.lvl==="gen"?"Dados do gênero (estimado)":info.lvl==="grupo"?"Dados gerais do grupo (estimado)":"Estimado pelo nome"} · confira a espécie no lápis</span>`:info.d.ver===2?`<span class="small muted">Consenso da comunidade · fontes: ${esc((info.d.src||[]).join(", "))}</span>`:info.d.ver?`<span class="small muted">Verificado · fontes: ${esc((info.d.src||[]).join(", "))}</span>`:`<span class="small muted">Consenso do hobby · a revisar</span>`):"";
   const cp=info?rsCompat(c,info):{near:[],far:[]}; S.rsCp=cp;
-  const head=`<h2 class="rs-name">${esc(c.name||"Sem nome")}</h2><div class="small muted">${c.species?`<i>${esc(c.species.replace(/ \(.*\)$/,""))}</i>${/\(/.test(c.species)?" ("+esc(c.species.replace(/^.*\(|\)$/g,""))+")":""} · `:""}${esc(GROUP_SHORT[c.group]||K.l)}</div>
+  const head=`<div class="rs-nrow"><h2 class="rs-name">${esc(c.name||"Sem nome")}</h2>${G||c.wish?"":favBtn(c)}</div><div class="small muted">${c.species?`<i>${esc(c.species.replace(/ \(.*\)$/,""))}</i>${/\(/.test(c.species)?" ("+esc(c.species.replace(/^.*\(|\)$/g,""))+")":""} · `:""}${esc(GROUP_SHORT[c.group]||K.l)}</div>
     <div class="rs-chips" style="margin-top:8px">${G?`<span class="chip ${GONE_CLS[G.reason]||"neutral"}">${esc(GONE[G.reason]||"Removido")}${G.at?" em "+fmtDate(G.at):""}</span>`:""}${c.wish?`<span class="chip acc">Wishlist</span>`:""}${tk?`<span class="chip neutral">${esc(tk.name)}</span>`:""}${c.addedAt&&!c.wish?`<span class="chip neutral">Entrada ${fmtDate(c.addedAt)}</span>`:""}${originChip(c)}${K.qty&&qtyOf(c)>1?`<span class="chip neutral">${qtyOf(c)} un.</span>`:""}</div>`;
   return `<div class="overlay rs-glass" data-act="bgclose">${rsBg(c,K)}<div class="modal rs" role="dialog" aria-modal="true" aria-label="Resumo de ${esc(c.name)}">
     <div class="mhead"><div style="min-width:0"><h2>${esc(c.name||"Sem nome")}</h2><span class="small muted">Resumo</span></div>
@@ -2529,7 +2548,7 @@ const A = {
     const l=spLabel(sp); S.draft.name=l.pop?l.pop.charAt(0).toUpperCase()+l.pop.slice(1):l.sci;
     renderModal(); saveCoral(); setTimeout(()=>{ const n=$("#cf-name"); if(n){ n.focus(); n.setSelectionRange(n.value.length,n.value.length); } },60); },
   fcat(el){ const F=S.F[S.view==="wishlist"?"wishlist":"habitantes"]; F.cat=el.dataset.v; if(F.cat){ const fk=catByKey(F.cat); F.group=fa(F,"group").filter(g=>GROUP_CAT[g]===fk); } saveF(); render(); },
-  fclear(){ const F=S.F[S.view]; if(!F) return; Object.assign(F,{sort:"name",group:[],photo:[],store:[],prio:[],comp:[],sp:{},pmin:"",pmax:""}); saveF(); render(); },
+  fclear(){ const F=S.F[S.view]; if(!F) return; Object.assign(F,{sort:"name",group:[],photo:[],fav:[],store:[],prio:[],comp:[],sp:{},pmin:"",pmax:""}); saveF(); render(); },
   open(el){ if(S.swSup&&Date.now()-S.swSup<350) return; if(el.closest&&el.closest(".wsw.open")){ swClose(); return; } openResumo(el.dataset.id); },
   wedit(el){ wmenuClose(); swClose(); openCoral(el.dataset.id); },
   wmenu(el){ wmenuOpen(el); },
@@ -2609,6 +2628,12 @@ const A = {
     f.photos=Object.assign({},f.photos,{[l]:id}); f.photoDate=today(); const c=S.draft; c.gallery=c.gallery||[]; c.gallery.push({id,light:l,d:today(),frag:fid}); S.light=l; renderModal(); saveCoral(0); toast("Foto adicionada. Toque em Salvar alterações."); },
   removecoral(){ goneSheet(); },
   exf(el){ S.exF=el.dataset.f||""; render(); },
+  async fav(el){ const id=el.dataset.id; const c0=S.allCorals.find(x=>x.id===id); if(!c0||c0.gone||c0.wish||el._busy) return; el._busy=true;
+    const on=!c0.fav; el.setAttribute("aria-pressed",on); el.setAttribute("aria-label",on?"Remover dos favoritos":"Favoritar"); el.title=on?"Remover dos favoritos":"Favoritar"; el.classList.remove("pop","unpop"); void el.offsetWidth; el.classList.add(on?"pop":"unpop"); if(navigator.vibrate){ try{ navigator.vibrate(on?18:8); }catch(e){} }
+    toast(on?`${c0.name||"Habitante"} favoritado`:`${c0.name||"Habitante"} saiu dos favoritos`);
+    const c=clone(c0); delete c.id; if(on) c.fav=true; else delete c.fav; c.updatedAt=new Date().toISOString();
+    try{ await S.db.doc("corals/"+id).set(c,tankOf("corals",id)||undefined); }catch(e){ toast(errMsg(e),true); if(el.isConnected){ el.setAttribute("aria-pressed",!on); el.classList.remove("pop","unpop"); } }
+    el._busy=false; },
   async exback(){ const c0=S.allCorals.find(x=>x.id===S.rsId); if(!c0||!c0.gone||S.saving) return;
     let to=tankOf("corals",c0.id); if(S.tanks.length>1){ to=await pickBackTank(c0,to); if(!to) return; }
     const c=clone(c0); delete c.id; delete c.gone; c.updatedAt=new Date().toISOString(); const tk=S.tanks.find(t=>t.id===to);
