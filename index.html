@@ -177,6 +177,7 @@ a.ccard{color:inherit;text-decoration:none}
 .wcard .chip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .movebox{padding:12px;display:grid;gap:10px}
 .movebox .chk{display:flex;gap:8px;align-items:center}
+.mglist{display:flex;flex-direction:column;gap:6px;max-height:52vh;overflow:auto}.mgrow{display:flex;gap:10px;align-items:center;padding:8px;border:1px solid var(--line,rgba(127,127,127,.25));border-radius:12px;min-height:56px}label.mgrow{cursor:pointer}.mgrow input{width:22px;height:22px;flex:none}.mgth{width:48px;height:48px;flex:none;border-radius:10px;overflow:hidden;display:grid;place-items:center;background:rgba(127,127,127,.15)}.mgth img{width:100%;height:100%;object-fit:cover}.mgini{font-weight:700;font-size:.85rem}.mgtx{display:flex;flex-direction:column;min-width:0}.mgtx b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mgsum{display:flex;flex-direction:column;gap:6px}.mgwarn{color:var(--sec)}
 .hvseg .n{margin-left:6px;opacity:.7;font-size:12px}
 .wcard{grid-template-columns:1fr !important}
 .wcard .info{padding:12px 14px}
@@ -426,7 +427,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.51";
+const APP_VERSION="v1.52";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1045,6 +1046,7 @@ function modalCoral(){
           </div>`:""}
           ${K.polyps?`<div class="sec"><h3>Crescimento (pólipos nas mudas ativas)</h3><div class="card" style="padding:10px 12px">${growthSVG(c.history)}</div></div>`:""}
           ${!S.isNew&&S.tanks.length>1?moveBox(c):""}
+          ${S.isNew?"":mergeBox(c)}
           ${S.isNew?"":`<div class="toolbar edit"><button class="btn sm ghost danger" data-act="delcoral">${S.confirm.coral?`Toque de novo para apagar ${K.fem?"esta":"este"} ${esc(K.one)}`:`Apagar ${esc(K.one)}`}</button></div>`}
         </div>
       </div>
@@ -1055,6 +1057,64 @@ function moveBox(c){ const others=S.tanks.filter(t=>t.id!==S.tank); const to=oth
     ${to?`<span class="small">${esc(c.name||"Este habitante")} vai para <b>${esc(to.name)}</b>${W?" (na Wishlist de lá)":`, com ${catOf(c).frags?"mudas, ":""}fotos e histórico`}.</span>
     ${W?"":`<label class="small chk"><input type="checkbox" id="cf-movetoday" ${S.moveToday?"checked":""}> Atualizar a entrada no aquário para hoje</label>`}
     <div class="toolbar"><button class="btn primary sm" data-act="domove">Mover para ${esc(to.name)}</button><button class="btn ghost sm" data-act="cancelmove">Cancelar</button></div>`:""}</div>`; }
+/* ---------- aglutinar duplicados (v1.52) ---------- */
+function genusOf(c){ const s=normTxt(String(c.species||"").replace(/\(.*$/,"")).trim(); if(s&&!/^outr/.test(s)) return s.split(/\s+/)[0]; return normTxt(String(c.name||"")).trim().split(/\s+/)[0]||""; }
+function spKey(c){ return normTxt(String(c.species||"").replace(/\(.*$/,"")).trim(); }
+function mergeCands(c){ const g=genusOf(c), k=catOf(c).k; if(!g||c.wish) return [];
+  const sp=spKey(c);
+  return S.corals.filter(x=>x.id!==c.id&&!x.wish&&catOf(x).k===k&&genusOf(x)===g)
+    .sort((a,b)=>((spKey(b)===sp)-(spKey(a)===sp))||abc(a.name||"",b.name||"")); }
+function ridTime(id){ const n=parseInt(String(id||"").slice(1,-4),36); return isFinite(n)?n:Infinity; }
+function olderFirst(a,b){ const x=a.addedAt||"9999", y=b.addedAt||"9999"; return x<y?-1:x>y?1:ridTime(a.id)-ridTime(b.id); }
+function mergeBox(c){ const n=mergeCands(c).length; if(!n) return "";
+  return `<div class="card movebox edit"><div class="field"><label>Aglutinar duplicados</label><span class="small muted">${n} ${n===1?"outro":"outros"} do mesmo gênero neste aquário. Junte os repetidos num só: fotos e ${U(catOf(c),2)} vêm junto.</span></div>
+    <div class="toolbar"><button class="btn sm" type="button" data-act="mergeopen">Aglutinar…</button></div></div>`; }
+function buildMerge(list){ // list: corais completos, o 1º é o mais antigo
+  const K=catOf(list[0]); const base=clone(list[0]); delete base.id; const today_=today();
+  base.gallery=(base.gallery||[]).slice(); base.frags=(base.frags||[]).slice(); base.cover=Object.assign({},base.cover);
+  const gids=new Set(base.gallery.map(g=>g.id)), labels=new Set(base.frags.map(f=>normTxt(f.label||"")));
+  const notes=[String(base.notes||"").trim()].filter(Boolean); let qty=qtyOf(list[0]);
+  base.merged=(base.merged||[]).slice();
+  for(const o of list.slice(1)){
+    for(const g of (o.gallery||[])) if(!gids.has(g.id)){ gids.add(g.id); base.gallery.push(clone(g)); }
+    for(const l of ["blue","white"]) if(!base.cover[l]&&o.cover&&o.cover[l]) base.cover[l]=o.cover[l];
+    for(const f0 of (o.frags||[])){ const f=clone(f0); let lb=f.label||""; if(!lb||labels.has(normTxt(lb))){ let i=base.frags.length+1; do{ lb=Ucap(K,1)+" "+i++; }while(labels.has(normTxt(lb))); f.label=lb; } labels.add(normTxt(lb)); base.frags.push(f); }
+    for(const k of ["species","origin","source","zone","quarantine","dippedAt"]) if(!base[k]&&o[k]) base[k]=o[k];
+    const nt=String(o.notes||"").trim(); if(nt&&!notes.includes(nt)) notes.push(nt);
+    qty+=qtyOf(o);
+    base.merged.push({id:o.id,name:o.name||"",addedAt:o.addedAt||"",at:today_});
+  }
+  base.notes=notes.join("\n\n"); if(K.qty) base.qty=qty;
+  if(K.frags) snapHistory(base); base.updatedAt=new Date().toISOString(); return base; }
+function mergeSheet(){ const c0=S.draft; if(!c0) return; if(S.dirty){ toast("Salve ou descarte as alterações antes de aglutinar.",true); return; }
+  const me=S.allCorals.find(x=>x.id===c0.id); if(!me) return; const cands=mergeCands(me); if(!cands.length){ toast("Nenhum outro do mesmo gênero neste aquário."); return; }
+  const host=$("#cropper"); const K=catOf(me); const sp=spKey(me); const sel=new Set(cands.filter(x=>spKey(x)===sp&&normTxt(x.name||"")===normTxt(me.name||"")).map(x=>x.id)); let step=1, busy=false;
+  const close=()=>{ host.innerHTML=""; };
+  const thumb=x=>{ const cv=coverFor(x,"blue")||coverFor(x,"white"); return cv?`<img src="${esc(imgURL(cv.id))}" alt="" loading="lazy">`:`<span class="mgini">${esc(initials(x.name))}</span>`; };
+  const info=x=>{ const g=(x.gallery||[]).length, f=(x.frags||[]).length; return `Entrada ${fmtDate(x.addedAt)} · ${g} foto${g===1?"":"s"}${K.frags?` · ${f} ${U(K,f)}`:""}${K.qty?` · ${qtyOf(x)} un.`:""}`; };
+  const draw=()=>{ const picked=[me,...cands.filter(x=>sel.has(x.id))].sort(olderFirst);
+    let body;
+    if(step===1){ body=`<span class="small muted">Marque os que são o mesmo ${esc(K.one)} cadastrado mais de uma vez. Aparecem os do mesmo gênero (${esc(genusOf(me).charAt(0).toUpperCase()+genusOf(me).slice(1))}) neste aquário.</span>
+      <div class="mglist">${cands.map(x=>`<label class="mgrow"><input type="checkbox" data-mg="${esc(x.id)}" ${sel.has(x.id)?"checked":""}><span class="mgth">${thumb(x)}</span><span class="mgtx"><b>${esc(x.name||"Sem nome")}</b><span class="small muted">${spKey(x)===sp?"":esc(x.species||"")+" · "}${info(x)}</span></span></label>`).join("")}</div>
+      <div class="toolbar"><button class="btn primary sm" type="button" data-mgo="next" ${sel.size?"":"disabled"}>Continuar${sel.size?` (${sel.size+1} em 1)`:""}</button><button class="btn ghost sm" type="button" data-mgo="no">Cancelar</button></div>`; }
+    else { const keep=picked[0], gone=picked.slice(1), r=buildMerge(picked); const g=(r.gallery||[]).length, f=(r.frags||[]).length;
+      body=`<div class="mgsum"><span class="small muted">Fica (o mais antigo, com os dados dele)</span><div class="mgrow"><span class="mgth">${thumb(keep)}</span><span class="mgtx"><b>${esc(keep.name||"Sem nome")}</b><span class="small muted">${info(keep)}</span></span></div></div>
+        <div class="mgsum"><span class="small muted">Saem e entram nele (${gone.length})</span>${gone.map(x=>`<div class="mgrow"><span class="mgth">${thumb(x)}</span><span class="mgtx"><b>${esc(x.name||"Sem nome")}</b><span class="small muted">${info(x)}</span></span></div>`).join("")}</div>
+        <p class="small">Resultado: <b>${g} foto${g===1?"":"s"}</b>${K.frags?` e <b>${f} ${U(K,f)}</b>`:""}${K.qty?`, <b>${r.qty} unidades</b>`:""}. Campos vazios do mais antigo são completados pelos outros; as notas são juntadas.</p>
+        <p class="small mgwarn">${gone.length===1?"O outro cadastro é apagado":`Os outros ${gone.length} cadastros são apagados`} depois que tudo for gravado no que fica. As fotos não se perdem e o histórico de alterações guarda uma cópia.</p>
+        <div class="toolbar"><button class="btn primary sm danger-bg" type="button" data-mgo="go" ${busy?"disabled":""}>${busy?"Aglutinando…":`Aglutinar ${picked.length} em 1`}</button><button class="btn ghost sm" type="button" data-mgo="back" ${busy?"disabled":""}>Voltar</button></div>`; }
+    host.innerHTML=`<div class="overlay crop-ov sheet-ov"><div class="modal narrow sheet" role="dialog" aria-modal="true" aria-label="Aglutinar duplicados">
+      <div class="mhead"><h2>${step===1?"Aglutinar duplicados":"Confirmar aglutinação"}</h2></div><div class="mbody">${body}</div></div></div>`;
+    host.querySelectorAll("input[data-mg]").forEach(i=>i.addEventListener("change",e=>{ e.stopPropagation(); if(i.checked) sel.add(i.dataset.mg); else sel.delete(i.dataset.mg); draw(); }));
+    host.querySelectorAll("button[data-mgo]").forEach(b=>b.addEventListener("click",async e=>{ e.stopPropagation(); const a=b.dataset.mgo;
+      if(a==="no"){ close(); return; } if(a==="next"){ if(sel.size){ step=2; draw(); } return; } if(a==="back"){ step=1; draw(); return; }
+      if(a==="go"&&!busy){ busy=true; draw(); const keep=picked[0], gone=picked.slice(1); const data=buildMerge(picked);
+        try{ await S.db.doc("corals/"+keep.id).set(data); }
+        catch(err){ busy=false; draw(); toast(errMsg(err)+" Nada foi apagado.",true); return; }
+        let fail=0; for(const x of gone){ try{ await S.db.doc("corals/"+x.id).delete(); }catch(_){ fail++; } }
+        close(); S.dirty=false; S.confirmClose=false; openCoral(keep.id); if(!S.draft||S.draft.id!==keep.id){ S.draft=Object.assign({id:keep.id},clone(data)); S.modalKind="coral"; renderModal(); }
+        render(); toast(fail?`Fotos e ${U(K,2)} juntadas, mas ${fail} cadastro${fail===1?"":"s"} não ${fail===1?"foi apagado":"foram apagados"}. Tente de novo.`:`${picked.length} cadastros aglutinados em ${keep.name||"um só"}`,!!fail); } })); };
+  draw(); }
 function modalWish(){
   const c=S.draft; const K=catOf(c);
   return `<div class="overlay" data-act="bgclose"><div class="modal narrow" role="dialog" aria-modal="true" aria-label="${esc(c.name||"Wishlist")}">
@@ -1404,6 +1464,7 @@ const A = {
   newtest(){ S.editTest=null; S.modalKind="test"; renderModal(); },
   edittest(el){ const t=S.tests.find(x=>x.id===el.dataset.id); if(!t) return; S.editTest=clone(t); S.modalKind="test"; renderModal(); },
   async deltest(){ if(!armConfirm("test")){ renderModal(); return; } const id=S.editTest.id; try{ await S.db.doc("tests/"+id).delete(); toast("Teste apagado"); closeModal(); }catch(e){ toast(errMsg(e),true); } },
+  mergeopen(){ mergeSheet(); },
   cancelmove(){ S.moveTo=null; S.moveToday=false; renderModal(); },
   async domove(){ const to=S.tanks.find(t=>t.id===S.moveTo); if(!to||!S.draft||S.saving) return;
     if(!String(S.draft.name||"").trim()){ toast("Informe o nome.",true); return; }
