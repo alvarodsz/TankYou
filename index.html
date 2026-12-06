@@ -237,11 +237,7 @@ button.farol{cursor:pointer}
 .wsw .wacts button{width:64px;border:0;display:grid;align-content:center;justify-items:center;gap:3px;color:#fff;font-size:11px;font-weight:700;font-family:inherit;line-height:1.1;cursor:pointer;padding:0}
 .wsw .wacts{transition:visibility 0s linear .2s}.wsw:not(.open):not(.drag) .wacts{visibility:hidden}.wsw.open .wacts,.wsw.drag .wacts{visibility:visible;transition:none}
 .wsw .wacts .a-ed{background:#0e7490}.wsw .wacts .a-buy{background:#16a34a}.wsw .wacts .a-del{background:#dc2626}
-.wbtns{display:none;gap:8px;margin-top:6px}
-.wbtns .mb{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:inline-grid;place-items:center;padding:0;cursor:pointer}
-.wbtns .mb:hover{border-color:var(--accent)}
-.wbtns .mb.buy{color:#16a34a;border-color:#16a34a66}.wbtns .mb.del{color:#dc2626;border-color:#dc262666}
-@media (hover:hover) and (pointer:fine){.wsw .wacts{display:none}.wsw>.wcard{transform:none !important}.wbtns{display:flex}.wdots{display:none !important}}
+@media (hover:hover) and (pointer:fine){.wsw .wacts{display:none}.wsw>.wcard{transform:none !important}}
 /* ações da Wishlist no celular (v1.93): botão ⋮ fixo + espiadinha na 1ª abertura */
 .wdots{position:absolute;top:4px;right:4px;width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:var(--muted);display:grid;place-items:center;padding:0;z-index:2;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .wdots.on{background:rgba(127,127,127,.16);color:var(--ink)}
@@ -611,7 +607,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.93";
+const APP_VERSION="v1.94";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1085,7 +1081,7 @@ function wishCard0(c){ const K=catOf(c), pr=c.priority||"media", mx=wishMax(c);
   const bits=[esc(K.l)+(K.groups.length>1&&GROUP_SHORT[c.group]?" · "+esc(GROUP_SHORT[c.group]):""), mx?`até R$ ${esc(fmt(mx,0))}`:""].filter(Boolean).join(" · ");
   return `<a class="ccard wcard" href="#h/${esc(c.id)}" data-act="open" data-id="${esc(c.id)}">${wthumb(c)}<div class="info"><span class="name">${esc(c.name)}</span>
     <span class="stats">${bits}</span>
-    <span class="wtags"><span class="chip prio-${pr}">Prioridade ${esc(PRIO[pr]||"Média").toLowerCase()}</span>${c.species&&c.species.replace(/ \(.*\)$/,"")!==c.name?` <span class="chip neutral">${esc(c.species.replace(/ \(.*\)$/,""))}</span>`:""}${legChip(legOf(c))}</span><span class="wbtns"><button type="button" class="mb" data-act="wedit" data-id="${esc(c.id)}" aria-label="Editar ${esc(c.name)}" title="Editar">${IC_PEN}</button><button type="button" class="mb buy" data-act="wbuy" data-id="${esc(c.id)}" aria-label="Comprei ${esc(c.name)}" title="Comprei">${IC_CART}</button><button type="button" class="mb del" data-act="wdel" data-id="${esc(c.id)}" aria-label="Remover ${esc(c.name)} da Wishlist" title="Remover da Wishlist">${IC_X}</button></span></div>${farolHTML(c)}</a>`; }
+    <span class="wtags"><span class="chip prio-${pr}">Prioridade ${esc(PRIO[pr]||"Média").toLowerCase()}</span>${c.species&&c.species.replace(/ \(.*\)$/,"")!==c.name?` <span class="chip neutral">${esc(c.species.replace(/ \(.*\)$/,""))}</span>`:""}${legChip(legOf(c))}</span></div>${farolHTML(c)}</a>`; }
 function vHabitantes(){
   const W=S.view==="wishlist"; const F=S.F[W?"wishlist":"habitantes"]; const fk=F.cat?catByKey(F.cat):null;
   const all=habSrc().map(c=>{ const t=totals(c); return {c,polyps:hasPolyps(c)?t.polyps:-1,added:c.addedAt||"",price:W?wishMax(c):coralPrice(c)}; });
