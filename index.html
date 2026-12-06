@@ -430,19 +430,33 @@ html,body{overscroll-behavior-y:contain;overscroll-behavior-x:none}
 .rs-mapov{position:fixed;inset:0;z-index:70;background:rgba(3,8,16,.35)}
 .rs-mapm{position:fixed;z-index:71;display:flex;flex-direction:column;max-width:none;border-radius:16px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .rs-mapm .mhead{position:static;flex:none}
-.rs-mapm .mbody{flex:1;min-height:0;overflow:auto;justify-items:center;align-content:start;grid-auto-rows:max-content;gap:12px}
+.rs-mapm .mbody{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:8px}
 @media (max-width:760px){.rs-mapm{border-radius:0}.rs-mapm .mhead{padding-top:calc(14px + env(safe-area-inset-top))}}
-.rs-map{position:relative;margin:18px auto 10px}
-.rs-mav .rs-mnm{position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%);white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis;font:600 12px var(--body);color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:2px 8px;pointer-events:none;opacity:0;transition:opacity .12s;z-index:3}
-@media (hover:hover){.rs-mav:hover .rs-mnm,.rs-mav:focus-visible .rs-mnm{opacity:1}.rs-mav:hover{z-index:4;transform:scale(1.08)}}
+.rs-vp{position:relative;flex:1;min-height:200px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.rs-vp:active{cursor:grabbing}
+.rs-mav .rs-av{width:100%;height:100%}
+.rs-mav .rs-mnm{position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);white-space:nowrap;max-width:var(--mw,84px);overflow:hidden;text-overflow:ellipsis;font:700 13px var(--body);color:var(--text);background:var(--bg);border:1px solid var(--accent);border-radius:999px;padding:3px 10px;box-shadow:0 2px 8px rgba(0,0,0,.35);pointer-events:none;opacity:0;transition:opacity .12s;z-index:3}
+.rs-mav.nm .rs-mnm{opacity:1}
+@media (hover:hover){.rs-mav:hover .rs-mnm,.rs-mav:focus-visible .rs-mnm{opacity:1;max-width:220px}.rs-mav:hover{z-index:4}}
 .rs-mav.sel{box-shadow:0 0 0 3px var(--accent);z-index:4}
-.rs-r2{position:absolute;inset:0;border-radius:50%;border:1.5px dashed color-mix(in srgb,var(--bad) 50%,transparent);background:radial-gradient(circle,transparent 55%,var(--bad-bg))}
-.rs-r1{position:absolute;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--ok) 45%,transparent);background:var(--ok-bg)}
-.rs-mc{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;border:3px solid var(--accent);box-shadow:0 0 22px rgba(34,211,238,.45);display:grid}
-.rs-mc .rs-av{font-size:18px}
+.rs-mav.ctr{border:3px solid var(--accent);box-shadow:0 0 22px rgba(34,211,238,.45);cursor:default;z-index:2}
+.rs-r2{position:absolute;border-radius:50%;border:1.5px dashed color-mix(in srgb,var(--bad) 50%,transparent);background:radial-gradient(circle,transparent 55%,var(--bad-bg));pointer-events:none}
+.rs-r1{position:absolute;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--ok) 45%,transparent);background:var(--ok-bg);pointer-events:none}
 .rs-mav{position:absolute;border-radius:50%;padding:0;border:2px solid var(--ok);background:var(--surface);display:grid;place-items:center;cursor:pointer}
 .rs-mav.bad{border-color:var(--bad)}.rs-mav.dash{border-style:dashed}
-.rs-rl{position:absolute;left:50%;transform:translateX(-50%);font:10.5px var(--mono);background:var(--bg);padding:0 4px}
+.rs-rl{position:absolute;transform:translateX(-50%);font:10.5px var(--mono);background:var(--bg);padding:0 4px;pointer-events:none}
+.rs-seg{display:flex;background:color-mix(in srgb,var(--surface) 55%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid color-mix(in srgb,var(--text) 22%,transparent);border-radius:12px;padding:3px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.rs-seg b{padding:9px 14px;border-radius:9px;font:700 14px var(--body);color:var(--text);cursor:pointer;min-width:44px;text-align:center}
+.rs-seg b.on{background:color-mix(in srgb,var(--accent) 85%,transparent);color:var(--accent-ink)}
+.rs-segtop{position:absolute;left:50%;transform:translateX(-50%);top:10px}
+.rs-seg.v{flex-direction:column}.rs-seg.v b{padding:10px 0;min-width:44px}
+.rs-zc{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.rs-zb{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font:500 24px/1 var(--body);color:var(--text);cursor:pointer;background:color-mix(in srgb,var(--surface) 55%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid color-mix(in srgb,var(--text) 22%,transparent);box-shadow:0 4px 14px rgba(0,0,0,.35);padding:0}
+.rs-zb .rs-ic{width:20px;height:20px}
+[data-zc].off{opacity:.4;cursor:default}
+.rs-mini{position:absolute;left:10px;bottom:10px;width:76px;height:76px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 70%,transparent);display:none;pointer-events:none}
+.rs-mini-c{position:absolute;left:12px;top:12px;width:52px;height:52px;border-radius:50%;border:1.5px dashed var(--bad);opacity:.7}
+.rs-mini-v{position:absolute;border:2px solid var(--accent);border-radius:4px;background:color-mix(in srgb,var(--accent) 18%,transparent)}
 .rs-rl.ok{color:var(--ok)}.rs-rl.bad{color:var(--bad)}
 .rs-mtip{min-height:44px;width:100%;padding:8px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line);display:grid;font-size:13px;text-align:center}
 .rs-mtip span{color:var(--muted);font-size:12.5px}
@@ -607,7 +621,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.95";
+const APP_VERSION="v1.96";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1436,6 +1450,7 @@ function rsCompat(c,ci){ const near=[],far=[]; const pool=(S.corals||[]).concat(
   return {near,far}; }
 function rsAv(c,sz){ const p=coverFor(c,S.light); return `<span class="rs-av" style="${sz?`width:${sz}px;height:${sz}px`:""}">${p?`<img src="${esc(imgURL(p.id))}" alt="" loading="lazy">`:`<i class="k-${catOf(c).k}">${catIcon(catOf(c).k)}</i>`}</span>`; }
 const RS_IC={
+  fit:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   care:'<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   flow:'<path d="M3 8c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0"/>', grow:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
@@ -1536,26 +1551,85 @@ function openResumo(id){ const c=S.allCorals.find(x=>x.id===id); if(!c) return; 
 function rsMapBox(){ const m=$("#modal .modal.rs"); const vw=window.innerWidth, vh=window.innerHeight;
   if(!m||vw<=760) return {l:0,t:0,w:vw,h:vh}; const r=m.getBoundingClientRect(); const t=Math.max(r.top,8), bt=Math.min(r.bottom,vh-8);
   return {l:r.left,t,w:r.width,h:Math.max(360,bt-t)}; }
-function rsMapHTML(){ const c=S.allCorals.find(x=>x.id===S.rsId), cp=S.rsCp; if(!c||!cp) return ""; const k=rsKind(c,(spInfo(c)||{}).d);
-  const B=rsMapBox(); const sz=Math.max(260,Math.min(B.w-48,B.h-250,720)), m=sz/2, near=cp.near.slice(0,12), far=cp.far.slice(0,20);
-  const big=Math.round(Math.min(84,Math.max(36,sz*.12))), cen=Math.round(Math.min(150,Math.max(84,sz*.24)));
-  const ring=(arr,rad,st,bad,off)=>arr.map((x,i)=>{ const a=st+i*(2*Math.PI/Math.max(arr.length,1)); const s=bad?big-4:big;
-    return `<button class="rs-mav ${bad?"bad":"ok"} ${x.k==="q"?"dash":""} ${S.rsSel===off+i?"sel":""}" data-act="rsmapsel" data-i="${off+i}" style="left:${m+Math.cos(a)*rad-s/2}px;top:${m+Math.sin(a)*rad-s/2}px;width:${s}px;height:${s}px" aria-label="${esc(x.o.name)}">${rsAv(x.o,s-4)}<span class="rs-mnm">${esc(x.o.name)}</span></button>`; }).join("");
-  const sel=S.rsSel!=null?(S.rsSel<near.length?near[S.rsSel]:far[S.rsSel-near.length]):null;
-  const kinds=[...new Set(far.map(x=>x.k))]; const r1=sz*.19;
+/* mapa de vizinhança com zoom (v1.96): pinça no celular, + − e níveis no desktop, arrastar com zoom; o nome fica em 13 px sobre a foto */
+const RS_ZMAX=4, RS_GMIN=10, RS_NAME_MIN=64;
+function rsMapData(){ const c=S.allCorals.find(x=>x.id===S.rsId), cp=S.rsCp; if(!c||!cp) return null;
+  return {c,cp,k:rsKind(c,(spInfo(c)||{}).d),near:cp.near.slice(0,12),far:cp.far.slice(0,20)}; }
+const rsDesk=()=>matchMedia("(pointer:fine)").matches;
+/* posições no zoom z: fotos crescem com z, o espaço entre elas encolhe até RS_GMIN e nunca encostam; os círculos abraçam as fotos */
+function rsMapLayout(D,z,vw,vh){
+  const sz=Math.max(260,Math.min(vw-24,vh-16,720)), big=Math.round(Math.min(84,Math.max(36,sz*.12)));
+  const dN=big*z, dF=(big-4)*z, nN=D.near.length, nF=D.far.length;
+  const G=Math.max(RS_GMIN,Math.min(24,Math.max(16,sz*.28-big))/z);
+  let RN=Math.max(sz*.28,dN+G); if(nN>1) RN=Math.max(RN,(dN+G)/(2*Math.sin(Math.PI/nN)));
+  const aN=i=>-1.2+i*2*Math.PI/Math.max(nN,1), aF=i=>-1.45+i*2*Math.PI/Math.max(nF,1);
+  let RF=Math.max(sz/2-big/2-4,RN+(dN+dF)/2+G); if(nF>1) RF=Math.max(RF,(dF+G)/(2*Math.sin(Math.PI/nF)));
+  const ok=R=>{ for(let i=0;i<nF;i++){ const fx=Math.cos(aF(i))*R, fy=Math.sin(aF(i))*R;
+    for(let j=0;j<nN;j++) if(Math.hypot(fx-Math.cos(aN(j))*RN,fy-Math.sin(aN(j))*RN)<(dF+dN)/2+G) return false; } return true; };
+  let n=0; while(!ok(RF)&&n++<2000) RF+=1;
+  return {dN,dF,RN,RF,aN,aF,rN:RN+dN/2+8,rF:RF+dF/2+8,E:RF+dF/2+8};
+}
+function rsMapHTML(){ const D=rsMapData(); if(!D) return ""; const {c,cp,k,near,far}=D; const B=rsMapBox(); const desk=rsDesk();
+  const kinds=[...new Set(far.map(x=>x.k))];
+  const node=(x,cls,i)=>`<button type="button" class="rs-mav ${cls} ${x.k==="q"?"dash":""}" data-act="rsmapsel" data-i="${i}" aria-label="${esc(x.o.name)}">${rsAv(x.o)}<span class="rs-mnm">${esc(x.o.name)}</span></button>`;
+  const lv=[1,2,4].map(n=>`<b data-zc="${n}" role="button">${n}×</b>`).join("");
+  const ctl=desk?`<div class="rs-zc" data-zc-box><button type="button" class="rs-zb" data-zc="fit" aria-label="Ajustar à tela" title="Ajustar à tela">${rsI("fit")}</button><button type="button" class="rs-zb" data-zc="in" aria-label="Ampliar">+</button><button type="button" class="rs-zb" data-zc="out" aria-label="Reduzir">−</button><div class="rs-seg v">${lv}</div></div>`
+    :`<div class="rs-seg rs-segtop">${lv}</div>`;
   return `<div class="rs-mapov" data-mp="bg"></div><div class="modal rs-mapm" role="dialog" aria-modal="true" aria-label="Mapa de vizinhança" style="left:${B.l}px;top:${B.t}px;width:${B.w}px;height:${B.h}px">
     <div class="mhead"><div><h2>Mapa de vizinhança</h2><span class="small muted">${esc(c.name)} · ${esc((curTank()||{}).name||"")}</span></div><button class="btn" data-mp="x" aria-label="Fechar mapa">✕</button></div>
-    <div class="mbody"><div class="rs-mtip">${sel?`<b>${esc(sel.o.name)}</b><span>${sel.near?(k==="coral"?"Pode ficar perto":"Convive bem"):RS_K[sel.k]}${sel.cm?` · ≥ ${sel.cm} cm`:""} · ${esc(sel.why)}</span>`:`<span class="muted">${matchMedia("(hover:hover)").matches?"Passe o mouse para ver o nome; clique para ver o motivo":"Toque num animal para ver o nome e o motivo"}</span>`}</div>
-      <div class="rs-map" style="width:${sz}px;height:${sz}px"><div class="rs-r2"></div><div class="rs-r1" style="inset:${r1}px"></div>
-      <span class="rs-mc">${rsAv(c,cen)}</span>${ring(near,sz*.28,-1.2,false,0)}${ring(far,m-big/2-4,-1.45,true,near.length)}
-      <span class="rs-rl ok" style="top:${r1-9}px">perto</span><span class="rs-rl bad" style="bottom:-8px">${k==="coral"?"longe":"atenção"}</span></div>
+    <div class="mbody"><div class="rs-mtip" id="rsMtip"></div>
+      <div class="rs-vp" id="rsVp"><div class="rs-r2"></div><div class="rs-r1"></div><span class="rs-rl ok">perto</span><span class="rs-rl bad">${k==="coral"?"longe":"atenção"}</span>
+        <span class="rs-mav ctr" aria-label="${esc(c.name)}">${rsAv(c)}<span class="rs-mnm">${esc(c.name)}</span></span>
+        ${near.map((x,i)=>node(x,"ok",i)).join("")}${far.map((x,i)=>node(x,"bad",near.length+i)).join("")}
+        ${ctl}<div class="rs-mini" id="rsMini"><i class="rs-mini-c"></i><i class="rs-mini-v"></i></div></div>
       <div class="rs-leg"><span class="ok">● ${k==="coral"?"Pode ficar perto":"Convive bem"} (${cp.near.length})</span>${kinds.map(x=>`<span class="bad">${x==="q"?"◌":"●"} ${RS_K[x]}</span>`).join("")}</div>
       ${cp.near.length>near.length||cp.far.length>far.length?`<p class="small muted" style="text-align:center">Mostrando ${near.length+far.length} de ${cp.near.length+cp.far.length}. A lista completa está no resumo.</p>`:""}</div></div>`; }
-function openRsMap(){ S.rsMap=true; S.rsSel=null; renderRsMap(); }
+function openRsMap(){ S.rsMap=true; S.rsSel=null; S.rsZ=1; S.rsPan={x:0,y:0}; renderRsMap(); }
+function rsMapMetrics(){ const vp=$("#rsVp"); const D=rsMapData(); if(!vp||!D) return null; const vw=vp.clientWidth, vh=vp.clientHeight;
+  const L1=rsMapLayout(D,1,vw,vh); const k=Math.min(1.5,(Math.min(vw,vh)/2-8)/L1.E); return {vp,D,vw,vh,k}; }
+function rsMapClamp(M,z){ const L=rsMapLayout(M.D,z,M.vw,M.vh), h=L.E*M.k, lx=Math.max(0,h-M.vw/2+40), ly=Math.max(0,h-M.vh/2+40), p=S.rsPan;
+  p.x=Math.max(-lx,Math.min(lx,p.x)); p.y=Math.max(-ly,Math.min(ly,p.y)); }
+function rsMapPaint(){ const M=rsMapMetrics(); if(!M) return; const {vp,D,vw,vh,k}=M, z=S.rsZ, L=rsMapLayout(D,z,vw,vh); rsMapClamp(M,z);
+  const cx=vw/2+S.rsPan.x, cy=vh/2+S.rsPan.y, near=D.near, far=D.far;
+  const put=(el,x,y,d)=>{ const s=d*k; el.style.cssText=`left:${x-s/2}px;top:${y-s/2}px;width:${s}px;height:${s}px;--mw:${Math.max(s,84)}px`; el.classList.toggle("nm",s>=RS_NAME_MIN); };
+  const r2=vp.querySelector(".rs-r2"), r1=vp.querySelector(".rs-r1");
+  r2.style.cssText=`left:${cx-L.rF*k}px;top:${cy-L.rF*k}px;width:${2*L.rF*k}px;height:${2*L.rF*k}px`;
+  r1.style.cssText=`left:${cx-L.rN*k}px;top:${cy-L.rN*k}px;width:${2*L.rN*k}px;height:${2*L.rN*k}px`;
+  vp.querySelector(".rs-rl.ok").style.cssText=`left:${cx}px;top:${cy-L.rN*k-9}px`; vp.querySelector(".rs-rl.bad").style.cssText=`left:${cx}px;top:${cy+L.rF*k-9}px`;
+  put(vp.querySelector(".rs-mav.ctr"),cx,cy,L.dN);
+  vp.querySelectorAll(".rs-mav[data-i]").forEach(b=>{ const i=+b.dataset.i, bad=i>=near.length, j=bad?i-near.length:i, R=bad?L.RF:L.RN, a=bad?L.aF(j):L.aN(j);
+    put(b,cx+Math.cos(a)*R*k,cy+Math.sin(a)*R*k,bad?L.dF:L.dN); b.classList.toggle("sel",S.rsSel===i); });
+  const sel=S.rsSel!=null?(S.rsSel<near.length?near[S.rsSel]:far[S.rsSel-near.length]):null, tip=$("#rsMtip");
+  tip.innerHTML=sel?`<b>${esc(sel.o.name)}</b><span>${sel.near?(D.k==="coral"?"Pode ficar perto":"Convive bem"):RS_K[sel.k]}${sel.cm?` · ≥ ${sel.cm} cm`:""} · ${esc(sel.why)}</span>`
+    :`<span class="muted">${z>1?"Arraste para mover o mapa":(rsDesk()?"Use + e − ou a roda do mouse para ampliar":"Pinça com dois dedos para ampliar")}</span>`;
+  const lv=z<1.5?"1":z<3?"2":"4"; vp.querySelectorAll(".rs-seg b").forEach(b=>b.classList.toggle("on",b.dataset.zc===lv));
+  const dis=(s,v)=>{ const b=vp.querySelector(`[data-zc="${s}"]`); if(b) b.classList.toggle("off",v); }; dis("in",z>=RS_ZMAX-.01); dis("out",z<=1.01); dis("fit",z<=1.01&&!S.rsPan.x&&!S.rsPan.y);
+  const mini=$("#rsMini"); mini.style.display=z>1.01?"block":"none"; if(z>1.01){ const f=26/(L.E*k), v=mini.querySelector(".rs-mini-v");
+    v.style.cssText=`width:${vw*f}px;height:${vh*f}px;left:${38-vw*f/2-S.rsPan.x*f}px;top:${38-vh*f/2-S.rsPan.y*f}px`; } }
+function rsMapZoomTo(z2,fx,fy){ const M=rsMapMetrics(); if(!M) return; z2=Math.max(1,Math.min(RS_ZMAX,z2)); const E1=rsMapLayout(M.D,S.rsZ,M.vw,M.vh).E, E2=rsMapLayout(M.D,z2,M.vw,M.vh).E, r=E2/E1;
+  S.rsPan.x=fx-(fx-S.rsPan.x)*r; S.rsPan.y=fy-(fy-S.rsPan.y)*r; S.rsZ=z2; rsMapPaint(); }
+function rsMapTween(z2){ const z0=S.rsZ, t0=performance.now(); const step=t=>{ if(!S.rsMap) return; const p=Math.min(1,(t-t0)/160), e=1-Math.pow(1-p,3); rsMapZoomTo(z0+(z2-z0)*e,0,0); if(p<1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
+function rsMapFit(){ const z0=S.rsZ, p0={...S.rsPan}, t0=performance.now(); const step=t=>{ if(!S.rsMap) return; const p=Math.min(1,(t-t0)/180), e=1-Math.pow(1-p,3); S.rsZ=z0+(1-z0)*e; S.rsPan={x:p0.x*(1-e),y:p0.y*(1-e)}; rsMapPaint(); if(p<1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
+function rsMapWire(host){ const vp=$("#rsVp"), P=new Map(); let g=null, noClick=false;
+  const rel=e=>{ const r=vp.getBoundingClientRect(); return {x:e.clientX-r.left-r.width/2,y:e.clientY-r.top-r.height/2}; };
+  const begin=()=>{ const ps=[...P.values()]; if(ps.length===1) g={t:"d",x:ps[0].x,y:ps[0].y,p:{...S.rsPan},moved:false};
+    else if(ps.length>=2){ const a=ps[0],b=ps[1]; g={t:"p",d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:S.rsZ,mx:(a.x+b.x)/2,my:(a.y+b.y)/2,p:{...S.rsPan},E:rsMapLayout(rsMapData(),S.rsZ,vp.clientWidth,vp.clientHeight).E,moved:true}; } else g=null; };
+  vp.addEventListener("pointerdown",e=>{ if(e.target.closest("[data-zc]")||e.target.closest("[data-zc-box]")) return; P.set(e.pointerId,{...rel(e)}); begin(); });
+  vp.addEventListener("pointermove",e=>{ if(!P.has(e.pointerId)||!g) return; P.set(e.pointerId,rel(e)); const ps=[...P.values()];
+    if(g.t==="d"){ const dx=ps[0].x-g.x, dy=ps[0].y-g.y; if(!g.moved&&Math.hypot(dx,dy)>6){ g.moved=true; try{ vp.setPointerCapture(e.pointerId); }catch(_){} }
+      if(g.moved&&S.rsZ>1.01){ S.rsPan={x:g.p.x+dx,y:g.p.y+dy}; rsMapPaint(); } }
+    else if(g.t==="p"&&ps.length>=2){ const a=ps[0],b=ps[1], d=Math.hypot(a.x-b.x,a.y-b.y), mx=(a.x+b.x)/2, my=(a.y+b.y)/2, z2=Math.max(1,Math.min(RS_ZMAX,g.z*d/g.d));
+      const M=rsMapMetrics(); const r=rsMapLayout(M.D,z2,M.vw,M.vh).E/g.E; S.rsPan={x:mx-(g.mx-g.p.x)*r,y:my-(g.my-g.p.y)*r}; S.rsZ=z2; rsMapPaint(); } });
+  const up=e=>{ if(!P.has(e.pointerId)) return; if(g&&g.moved){ noClick=true; setTimeout(()=>{ noClick=false; },60); } P.delete(e.pointerId); begin(); };
+  vp.addEventListener("pointerup",up); vp.addEventListener("pointercancel",up);
+  vp.addEventListener("wheel",e=>{ e.preventDefault(); const f=rel(e); rsMapZoomTo(S.rsZ*Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)),f.x,f.y); },{passive:false});
+  vp.addEventListener("click",e=>{ const z=e.target.closest("[data-zc]"); if(z){ e.stopPropagation(); const a=z.dataset.zc; if(z.classList.contains("off")) return;
+      if(a==="fit") rsMapFit(); else if(a==="in") rsMapTween(Math.min(RS_ZMAX,S.rsZ*1.5)); else if(a==="out") rsMapTween(Math.max(1,S.rsZ/1.5)); else if(a==="1") rsMapFit(); else rsMapTween(+a); return; }
+    const b=e.target.closest('[data-act="rsmapsel"]'); if(b){ e.stopPropagation(); if(noClick) return; S.rsSel=+b.dataset.i; rsMapPaint(); } }); }
 function renderRsMap(){ const host=$("#cropper"); if(!S.rsMap){ return; } host.innerHTML=rsMapHTML();
   host.querySelector('[data-mp="x"]').addEventListener("click",e=>{ e.stopPropagation(); closeRsMap(); });
   host.querySelector('[data-mp="bg"]').addEventListener("click",e=>{ if(e.target===e.currentTarget) closeRsMap(); });
-  host.querySelectorAll('[data-act="rsmapsel"]').forEach(b=>b.addEventListener("click",e=>{ e.stopPropagation(); S.rsSel=+b.dataset.i; renderRsMap(); })); }
+  rsMapWire(host); rsMapPaint(); }
 window.addEventListener("resize",()=>{ if(S.rsMap) renderRsMap(); });
 function closeRsMap(){ if(!S.rsMap) return; S.rsMap=false; S.rsSel=null; $("#cropper").innerHTML=""; }
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&S.rsMap){ e.stopImmediatePropagation(); closeRsMap(); } },true);
