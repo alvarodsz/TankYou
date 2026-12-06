@@ -5,7 +5,7 @@ self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Pr
 self.addEventListener("fetch", e => {
   const req = e.request; const url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== location.origin) return; // Supabase e fontes vão direto à rede
-  const isManifest = url.pathname.endsWith("manifest.webmanifest", "visual-foco.css");
+  const isManifest = url.pathname.endsWith("manifest.webmanifest");
   const isPage = req.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith("index.html");
   if (isManifest) {
     e.respondWith(fetch(req, { cache: "no-cache" }).catch(() => caches.match(req)));
