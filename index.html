@@ -228,6 +228,18 @@ button.farol{cursor:pointer}
 #fpop ul{margin:0;padding:0;list-style:none;display:grid;gap:7px}
 #fpop li b{display:block}
 #fpop li span{color:var(--muted)}
+.wsw{position:relative;overflow:hidden;overflow:clip;border-radius:14px}
+.wsw>.wcard{position:relative;z-index:1;touch-action:pan-y;transform:translateX(var(--sx,0px));transition:transform .2s ease;user-select:none;-webkit-user-select:none}
+.wsw.drag>.wcard{transition:none}
+.wsw .wacts{position:absolute;right:0;top:0;bottom:0;display:flex;z-index:0}
+.wsw .wacts button{width:64px;border:0;display:grid;align-content:center;justify-items:center;gap:3px;color:#fff;font-size:11px;font-weight:700;font-family:inherit;line-height:1.1;cursor:pointer;padding:0}
+.wsw .wacts{transition:visibility 0s linear .2s}.wsw:not(.open):not(.drag) .wacts{visibility:hidden}.wsw.open .wacts,.wsw.drag .wacts{visibility:visible;transition:none}
+.wsw .wacts .a-ed{background:#0e7490}.wsw .wacts .a-buy{background:#16a34a}.wsw .wacts .a-del{background:#dc2626}
+.wbtns{display:none;gap:8px;margin-top:6px}
+.wbtns .mb{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:inline-grid;place-items:center;padding:0;cursor:pointer}
+.wbtns .mb:hover{border-color:var(--accent)}
+.wbtns .mb.buy{color:#16a34a;border-color:#16a34a66}.wbtns .mb.del{color:#dc2626;border-color:#dc262666}
+@media (hover:hover) and (pointer:fine){.wsw .wacts{display:none}.wsw>.wcard{transform:none !important}.wbtns{display:flex}}
 .farol-leg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:2px 0 10px}
 .farol-leg .farol{display:inline-grid;grid-template-rows:none;width:auto;margin:0 0 0 4px}.farol-leg .farol i{width:10px;height:10px}
 .chip.prio-alta{background:var(--bad-bg,#fde2e2);color:var(--bad,#a12a2a)}
@@ -965,6 +977,29 @@ const FAROL_K=["ok","warn","bad"];
 function farolKey(c){ const f=farolOf(c); return f.s<0?"none":FAROL_K[f.s]; }
 function farolHTML(c){ const f=farolOf(c); const [k,l]=f.s<0?["none","Sem dados"]:FAROL[f.s]; const tap=f.s>=1;
   return `<${tap?"button type=\"button\" data-act=\"farol\" data-id=\""+esc(c.id)+"\"":"span"} class="farol f-${k}" aria-label="Compatibilidade: ${esc(l)}${tap?". Toque para ver o motivo":""}"><i></i><b>${esc(l)}</b></${tap?"button":"span"}>`; }
+/* ações rápidas da Wishlist (v1.81): deslizar no celular, ícones no computador */
+function askSheet(title,body,btns,onPick){ const host=$("#askhost"); if(!host||host.innerHTML) return;
+  host.innerHTML=`<div class="overlay ask-ov sheet-ov" data-ask="bg"><div class="modal narrow sheet" role="alertdialog" aria-modal="true" aria-label="${esc(title)}"><div class="mhead"><h2>${esc(title)}</h2></div><div class="mbody">${body}<div class="toolbar" style="flex-wrap:wrap">${btns}</div></div></div></div>`;
+  S.askOpen=true; host.querySelector('[data-ask="bg"]').addEventListener("click",e=>{ e.stopPropagation(); const a=e.target.closest("[data-ask]"); if(!a) return; if(a.dataset.ask==="bg"&&e.target!==a) return; const k=a.dataset.ask; askClose(); if(k!=="bg"&&k!=="no") onPick(k); }); }
+function swClose(except){ document.querySelectorAll(".wsw.open").forEach(w=>{ if(w!==except){ w.classList.remove("open"); w.style.removeProperty("--sx"); } }); }
+(function(){ let st=null; const W=192;
+  document.addEventListener("pointerdown",e=>{ const w=e.target.closest&&e.target.closest(".wsw"); if(!w||e.pointerType==="mouse"||e.target.closest(".wacts")){ if(!(e.target.closest&&e.target.closest(".wsw"))) swClose(); return; } swClose(w); st={w,x:e.clientX,y:e.clientY,base:w.classList.contains("open")?-W:0,on:false,id:e.pointerId}; },true);
+  document.addEventListener("pointermove",e=>{ if(!st||e.pointerId!==st.id) return; const dx=e.clientX-st.x, dy=e.clientY-st.y;
+    if(!st.on){ if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy)*1.2){ if(Math.abs(dy)>12) st=null; return; } st.on=true; st.w.classList.add("drag"); }
+    st.w.style.setProperty("--sx",Math.max(-W,Math.min(0,st.base+dx))+"px"); },true);
+  const end=e=>{ if(!st||e.pointerId!==st.id) return; const w=st.w, on=st.on; st=null; if(!on) return; w.classList.remove("drag"); const cur=parseFloat(getComputedStyle(w.firstElementChild.nextElementSibling).transform.split(",")[4])||0;
+    S.swSup=Date.now(); if(cur<-W/2){ w.classList.add("open"); w.style.setProperty("--sx",-W+"px"); } else { w.classList.remove("open"); w.style.removeProperty("--sx"); } };
+  document.addEventListener("pointerup",end,true); document.addEventListener("pointercancel",end,true);
+})();
+function wishBuy(id){ const c=(S.wish||[]).find(x=>x.id===id); if(!c) return; const ts=S.tanks.slice(); if(!ts.length) return; const cur=ts.find(t=>t.id===S.tank);
+  const order=(cur?[cur]:[]).concat(ts.filter(t=>!cur||t.id!==cur.id).sort((a,b)=>abc(a.name,b.name)));
+  askSheet("Comprei! Em qual aquário?",`<p class="small muted">${esc(c.name)} sai da Wishlist e entra como habitante, com entrada hoje.</p>`,
+    order.map((t,i)=>`<button class="btn ${i===0?"primary":""}" type="button" data-ask="${esc(t.id)}">${esc(t.name)}</button>`).join("")+`<button class="btn ghost" type="button" data-ask="no">Cancelar</button>`,
+    async tid=>{ const x=clone(c); delete x.id; wishToHab(x); x.updatedAt=new Date().toISOString();
+      try{ await S.db.doc("corals/"+id).set(x,tid); const t=S.tanks.find(t=>t.id===tid); toast(`${c.name} agora está em ${t?t.name:"seu aquário"}`); }catch(e){ toast(errMsg(e),true); } }); }
+function wishDel(id){ const c=(S.wish||[]).find(x=>x.id===id); if(!c) return;
+  askSheet("Remover da Wishlist?",`<p class="small muted">${esc(c.name)} será removido da Wishlist.</p>`,`<button class="btn primary danger-bg" type="button" data-ask="go">Remover</button><button class="btn ghost" type="button" data-ask="no">Cancelar</button>`,
+    async()=>{ try{ await S.db.doc("corals/"+id).delete(); toast("Removido da Wishlist"); }catch(e){ toast(errMsg(e),true); } }); }
 function farolClose(){ const e=document.getElementById("fpop"); if(e) e.remove(); S.fpopId=null; }
 function farolOpen(el){ const id=el.dataset.id; if(S.fpopId===id){ farolClose(); return; } farolClose(); const c=(S.wish||[]).find(x=>x.id===id); if(!c) return;
   const f=farolOf(c); const k=FAROL_K[f.s]; const lv=FAROL[f.s]; const rows=f.why.filter(w=>!/^Compatível/.test(w)).map(w=>{ const m=w.match(/^(Não compatível|Atenção): (.*?)(?: · (.*))?$/); return m?`<li><b>${esc(m[2])}</b><span>${esc(m[3]||m[1])}</span></li>`:`<li><span>${esc(w)}</span></li>`; });
@@ -975,11 +1010,15 @@ document.addEventListener("click",e=>{ if(S.fpopId&&!e.target.closest("#fpop,.fa
 window.addEventListener("scroll",()=>{ if(S.fpopId) farolClose(); },true);
 function wthumb(c){ const p=coverFor(c,S.light)||coverFor(c,S.light==="blue"?"white":"blue"); const k=catOf(c).k;
   return `<span class="wthumb ${p?"":"k-"+k}">${p?`<img src="${esc(imgURL(p.id))}" alt="" loading="lazy">`:catIcon(k)}</span>`; }
-function wishCard(c){ const K=catOf(c), pr=c.priority||"media", mx=wishMax(c);
+const IC_PEN='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
+const IC_CART='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.4 12h11l2-8H6"/></svg>';
+const IC_X='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+function wishCard(c){ const id=esc(c.id); return `<div class="wsw" data-id="${id}"><div class="wacts"><button type="button" class="a-ed" data-act="wedit" data-id="${id}" aria-label="Editar ${esc(c.name)}">${IC_PEN}Editar</button><button type="button" class="a-buy" data-act="wbuy" data-id="${id}" aria-label="Comprei ${esc(c.name)}">${IC_CART}Comprei</button><button type="button" class="a-del" data-act="wdel" data-id="${id}" aria-label="Remover ${esc(c.name)} da Wishlist">${IC_X}Remover</button></div>${wishCard0(c)}</div>`; }
+function wishCard0(c){ const K=catOf(c), pr=c.priority||"media", mx=wishMax(c);
   const bits=[esc(K.l)+(K.groups.length>1&&GROUP_SHORT[c.group]?" · "+esc(GROUP_SHORT[c.group]):""), mx?`até R$ ${esc(fmt(mx,0))}`:""].filter(Boolean).join(" · ");
   return `<a class="ccard wcard" href="#h/${esc(c.id)}" data-act="open" data-id="${esc(c.id)}">${wthumb(c)}<div class="info"><span class="name">${esc(c.name)}</span>
     <span class="stats">${bits}</span>
-    <span class="wtags"><span class="chip prio-${pr}">Prioridade ${esc(PRIO[pr]||"Média").toLowerCase()}</span>${c.species&&c.species.replace(/ \(.*\)$/,"")!==c.name?` <span class="chip neutral">${esc(c.species.replace(/ \(.*\)$/,""))}</span>`:""}</span></div>${farolHTML(c)}</a>`; }
+    <span class="wtags"><span class="chip prio-${pr}">Prioridade ${esc(PRIO[pr]||"Média").toLowerCase()}</span>${c.species&&c.species.replace(/ \(.*\)$/,"")!==c.name?` <span class="chip neutral">${esc(c.species.replace(/ \(.*\)$/,""))}</span>`:""}</span><span class="wbtns"><button type="button" class="mb" data-act="wedit" data-id="${esc(c.id)}" aria-label="Editar ${esc(c.name)}" title="Editar">${IC_PEN}</button><button type="button" class="mb buy" data-act="wbuy" data-id="${esc(c.id)}" aria-label="Comprei ${esc(c.name)}" title="Comprei">${IC_CART}</button><button type="button" class="mb del" data-act="wdel" data-id="${esc(c.id)}" aria-label="Remover ${esc(c.name)} da Wishlist" title="Remover da Wishlist">${IC_X}</button></span></div>${farolHTML(c)}</a>`; }
 function vHabitantes(){
   const W=S.view==="wishlist"; const F=S.F[W?"wishlist":"habitantes"]; const fk=F.cat?catByKey(F.cat):null;
   const all=habSrc().map(c=>{ const t=totals(c); return {c,polyps:hasPolyps(c)?t.polyps:-1,added:c.addedAt||"",price:W?wishMax(c):coralPrice(c)}; });
@@ -2063,7 +2102,10 @@ const A = {
     renderModal(); saveCoral(); setTimeout(()=>{ const n=$("#cf-name"); if(n){ n.focus(); n.setSelectionRange(n.value.length,n.value.length); } },60); },
   fcat(el){ const F=S.F[S.view==="wishlist"?"wishlist":"habitantes"]; F.cat=el.dataset.v; if(F.group&&F.cat&&GROUP_CAT[F.group]!==catByKey(F.cat)) F.group=""; saveF(); render(); },
   fclear(){ const F=S.F[S.view]; if(!F) return; Object.assign(F,{sort:"name",group:"",photo:"",store:"",prio:"",comp:""}); saveF(); render(); },
-  open(el){ openResumo(el.dataset.id); },
+  open(el){ if(S.swSup&&Date.now()-S.swSup<350) return; if(el.closest&&el.closest(".wsw.open")){ swClose(); return; } openResumo(el.dataset.id); },
+  wedit(el){ swClose(); openCoral(el.dataset.id); },
+  wbuy(el){ swClose(); wishBuy(el.dataset.id); },
+  wdel(el){ swClose(); wishDel(el.dataset.id); },
   rsedit(){ const id=S.rsId; closeRsMap(); openCoral(id); },
   rsphadd(){ const id=S.rsId; closeRsMap(); openCoral(id); photoAskFlow(); },
   phadd(){ photoAskFlow(); },
