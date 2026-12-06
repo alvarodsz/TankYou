@@ -151,6 +151,16 @@ tr:last-child td{border-bottom:0}
 
 /* corals */
 .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lg{display:grid;gap:8px}
+.lg-day{margin:6px 0 0;font-size:13px;font-weight:600;color:var(--muted);text-transform:capitalize}
+.lg-e{padding:10px 12px;display:grid;gap:4px;min-width:0}
+.lg-h{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;min-width:0}
+.lg-h .t{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.lg-h .nm{font-weight:600;overflow-wrap:anywhere;min-width:0;color:inherit}
+.lg-e ul{margin:0;padding-left:18px;font-size:13px;display:grid;gap:3px;overflow-wrap:anywhere}
+.lg-th{width:30px;height:30px;border-radius:6px;object-fit:cover;vertical-align:middle;margin-left:2px}
+.lg-top{display:flex;align-items:center;gap:10px}
+.lg-top h2{margin:0}
 .search{padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);min-width:0;flex:1 1 180px;max-width:280px}
 .filters{display:flex;gap:6px;flex-wrap:wrap}
 .filters button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer;color:var(--muted)}
@@ -427,7 +437,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.52";
+const APP_VERSION="v1.53";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -831,6 +841,9 @@ function vConta(){
   return `<section class="sec acct">
     <h2>Minha conta</h2>
     <div class="card"><h3>Conectado como</h3><span class="num small">${esc(email)}</span></div>
+    <div class="card"><h3>Log de alterações</h3>
+      <div class="row"><a class="btn" href="#log">Ver log</a></div>
+      <span class="small muted">Tudo o que foi criado, editado ou apagado nos aquários, habitantes e testes, com data e hora.</span></div>
     <div class="card"><h3>Aparência</h3>
       <div class="seg" role="group" aria-label="Modo de exibição">${opt("system","Sistema")}${opt("light","Claro")}${opt("dark","Escuro")}</div>
       <span class="small muted">"Sistema" segue o modo claro ou escuro do celular.</span></div>
@@ -842,6 +855,70 @@ function vConta(){
     <div class="card"><div class="row"><button class="btn danger" data-act="signout">Sair do aplicativo</button><span class="small muted" style="margin-left:auto">Tank You ${APP_VERSION}</span></div></div>
   </section>`;
 }
+/* ---------- log de alterações (tabela audit_log, gravada por triggers no banco) ---------- */
+const LOG_PAGE=60;
+const LOG_F={name:"Nome",group:"Grupo",species:"Espécie",origin:"Origem",source:"Nome da origem",addedAt:"Entrada no aquário",dippedAt:"Último dip",zone:"Zona de iluminação",notes:"Observações",quarantine:"Quarentena",qty:"Quantidade",wish:"Wishlist",priority:"Prioridade",maxPrice:"Preço máximo",check:"Conferido","cover.blue":"Capa (luz azul)","cover.white":"Capa (luz branca)",date:"Data",time:"Hora",obs:"Observações",liters:"Litros",startedAt:"Início",photo:"Foto",emoji:"Emoji","dims.l":"Comprimento (cm)","dims.w":"Largura (cm)","dims.h":"Altura (cm)",tank:"Aquário"};
+const LOG_FRAG={label:"Nome",polyps:"Pólipos",status:"Status",price:"Preço","photos.blue":"Foto luz azul","photos.white":"Foto luz branca",photoDate:"Data da foto"};
+const LOG_ACT={create:["Novo","ok"],update:["Edição","acc"],move:["Mudou de aquário","neutral"],delete:["Apagado","bad"]};
+function logLabel(k){ if(LOG_F[k]) return LOG_F[k]; const p=PARAMS.find(x=>x.k===k); if(p) return p.l; if(k.startsWith("qual.")){ const q=PARAMS.find(x=>x.k===k.slice(5)); return (q?q.l:k.slice(5))+" (sinal)"; } return k; }
+function logPhoto(id){ return id?`<img class="lg-th" src="${esc(imgURL(String(id)))}" alt="" loading="lazy" onerror="this.outerHTML='(foto apagada)'">`:"—"; }
+function logVal(k,v){
+  if(v==null||v===""||v===false&&k!=="wish") return "—";
+  if(/^(cover\.|photo$|photos\.)/.test(k)) return logPhoto(v);
+  if(typeof v==="boolean") return v?"Sim":"Não";
+  const M={group:GROUP_LABEL,zone:ZONES,quarantine:QUAR,status:STATUS,priority:PRIO}[k]; if(M&&M[v]) return esc(M[v]);
+  if(typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)) return fmtDate(v);
+  if(typeof v==="number") return `<span class="num">${String(v).replace(".",",")}</span>`;
+  if(typeof v==="object") return esc(JSON.stringify(v));
+  const s=String(v); return esc(s.length>80?s.slice(0,79)+"…":s);
+}
+const LIGHT={blue:"luz azul",white:"luz branca"};
+function logLine(c){
+  if(c.k==="gallery"){ const v=c.v||c.n||{}; const t=c.op==="add"?(v.ref?"Foto de referência adicionada":"Foto adicionada"):c.op==="del"?"Foto removida":"Foto alterada";
+    const lt=c.op==="edit"&&c.o&&c.o.light!==v.light?`${LIGHT[c.o.light]||"—"} → ${LIGHT[v.light]||"—"}`:(LIGHT[v.light]||""); return `<li>${t}${lt?" · "+lt:""} ${logPhoto(v.id)}</li>`; }
+  if(c.k==="frags"){ const v=c.v||{}; return `<li>${c.op==="add"?"Muda adicionada":"Muda removida"}: <b>${esc(v.label||"")}</b>${v.polyps!=null?` · <span class="num">${esc(v.polyps)}</span> pólipos`:""}${v.status?" · "+esc(STATUS[v.status]||v.status):""}</li>`; }
+  if(c.k==="frag") return `<li><b>${esc(c.label||"Muda")}</b> · ${esc(LOG_FRAG[c.f]||c.f)}: ${logVal(c.f,c.o)} → ${logVal(c.f,c.n)}</li>`;
+  if(c.k==="merged"){ const had=new Set((c.o||[]).map(x=>x&&x.id)); const nw=(c.n||[]).filter(x=>x&&!had.has(x.id)); return nw.length?`<li>Aglutinou: ${nw.map(x=>`<b>${esc(x.name||"(sem nome)")}</b>`).join(", ")}</li>`:""; }
+  return `<li>${esc(logLabel(c.k))}: ${logVal(c.k,c.o)} → ${logVal(c.k,c.n)}</li>`;
+}
+function logCreate(e){ const d=(e.changes||[])[0]||{};
+  if(e.entity==="test"){ const p=PARAMS.filter(x=>d[x.k]!=null&&d[x.k]!=="").map(x=>`${esc(x.l)} <span class="num">${String(d[x.k]).replace(".",",")}</span>`).join(" · "); return (p?`<li>${p}</li>`:"")+(d.obs?`<li>${logVal("obs",d.obs)}</li>`:""); }
+  if(e.entity==="coral"){ const b=[d.group&&esc(GROUP_LABEL[d.group]||d.group),d.species&&esc(d.species),d.origin&&esc(d.origin)].filter(Boolean).join(" · "); return (d.wish?"<li>Na Wishlist</li>":"")+(b?`<li>${b}</li>`:""); }
+  return ""; }
+function logName(e){ if(e.entity==="test"){ const [d,t]=String(e.name||"").split(" "); return "Teste de "+fmtDate(d)+(t?" "+esc(t):""); } return esc(e.name||"(sem nome)")+(e.entity==="tank"?" (aquário)":""); }
+function logEntry(e,showName){ const dt=new Date(e.at); const hh=dt.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}); const [al,ac]=LOG_ACT[e.action]||[e.action,"neutral"];
+  const live=e.entity==="coral"&&e.action!=="delete"&&(S.allCorals||[]).some(c=>c.id===e.entity_id);
+  const tk=e.entity!=="tank"&&S.tanks.length>1?(S.tanks.find(t=>t.id===e.tank_id)||{}).name:"";
+  const lines=e.action==="create"?logCreate(e):e.action==="delete"?"":(e.changes||[]).map(logLine).join("");
+  return `<div class="card lg-e"><div class="lg-h"><span class="t">${hh}</span><span class="chip ${ac}">${al}</span>${showName?(live?`<a class="nm" href="#h/${encodeURIComponent(e.entity_id)}">${logName(e)}</a>`:`<span class="nm">${logName(e)}</span>`):""}${tk?`<span class="chip neutral">${esc(tk)}</span>`:""}</div>${lines?`<ul>${lines}</ul>`:""}</div>`; }
+function logList(rows,showName){ let out="",day=""; const td=new Date().toDateString(), yd=new Date(Date.now()-864e5).toDateString();
+  for(const e of rows){ const d=new Date(e.at), ds=d.toDateString(); if(ds!==day){ day=ds; out+=`<h3 class="lg-day">${ds===td?"Hoje":ds===yd?"Ontem":esc(d.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit",year:"2-digit"}))}</h3>`; } out+=logEntry(e,showName); }
+  return out; }
+function logBody(L){ const main=L===S.log; if(L.err) return `<div class="card empty-state small">${esc(L.err)}</div>`; if(!L.loaded) return `<div class="small muted">Carregando…</div>`;
+  if(!L.rows.length) return `<div class="card empty-state small">${main&&(L.ent||L.q)?"Nenhum registro com esse filtro.":"Nenhuma alteração registrada ainda. O log começou a valer na versão v1.53."}</div>`;
+  return logList(L.rows,main)+(L.done?"":`<button class="btn sm" data-act="logmore" data-w="${main?"":"c"}">${L.busy?"Carregando…":"Carregar mais"}</button>`); }
+function logPaint(L){ const el=L===S.log?$("#log-list"):$("#lg-sheet"); if(el) el.innerHTML=logBody(L); }
+async function logLoad(L,more){ if(!L||L.busy||!S.sb) return; L.busy=true; if(!more){ L.rows=[]; L.done=false; } else logPaint(L);
+  try{ let q=S.sb.from("audit_log").select("id,at,tank_id,entity,entity_id,name,action,changes").order("at",{ascending:false}).order("id",{ascending:false}).range(L.rows.length,L.rows.length+LOG_PAGE-1);
+    if(L.id) q=q.eq("entity","coral").eq("entity_id",L.id); else { if(L.ent) q=q.eq("entity",L.ent); if(L.q) q=q.ilike("name","%"+L.q.replace(/[\\%_]/g,"\\$&")+"%"); }
+    const {data,error}=await q; if(error) throw error; L.rows=L.rows.concat(data||[]); L.done=(data||[]).length<LOG_PAGE; L.err=""; }
+  catch(e){ L.err=errMsg(e); }
+  L.busy=false; L.loaded=true; logPaint(L); }
+function vLog(){ const L=S.log||(S.log={rows:[],ent:"",q:""}); if(!L.loaded&&!L.busy) setTimeout(()=>logLoad(L),0);
+  const f=(k,l)=>`<button data-act="logent" data-e="${k}" aria-pressed="${(L.ent||"")===k}">${l}</button>`;
+  return `<section class="sec">
+    <div class="lg-top"><a class="btn sm ghost" href="#conta" aria-label="Voltar para Conta">←</a><h2>Log de alterações</h2></div>
+    <div class="filters" role="group" aria-label="Tipo">${f("","Tudo")}${f("coral","Habitantes")}${f("test","Testes")}${f("tank","Aquários")}</div>
+    <input class="search" id="log-q" type="search" placeholder="Buscar pelo nome" value="${esc(L.q||"")}" aria-label="Buscar pelo nome" autocomplete="off">
+    <div id="log-list" class="lg">${logBody(L)}</div>
+  </section>`; }
+function openCoralLog(){ const c=S.draft; if(!c||!c.id) return; const L=S.logC={rows:[],id:c.id}; const host=$("#cropper");
+  host.innerHTML=`<div class="overlay crop-ov sheet-ov"><div class="modal narrow sheet" role="dialog" aria-modal="true" aria-label="Histórico de alterações">
+    <div class="mhead"><h2>Histórico · ${esc(c.name||"")}</h2><button class="btn sm ghost" type="button" data-act="lgclose">Fechar</button></div>
+    <div class="mbody"><div id="lg-sheet" class="lg">${logBody(L)}</div></div></div></div>`;
+  logLoad(L); }
+let logT=null;
+document.addEventListener("input",e=>{ if(e.target.id!=="log-q"||!S.log) return; clearTimeout(logT); const v=e.target.value.trim(); logT=setTimeout(()=>{ if(v===S.log.q) return; S.log.q=v; logLoad(S.log); },350); });
 function vLogin(){
   const m=S.authMode||"login";
   if(m==="forgot") return `<form class="card login" id="forgotform">
@@ -877,8 +954,8 @@ function render(){
   if(S.authReady && S.session && S.recovery){ $("#view").innerHTML=vNewPass(); $("#nav").hidden=true; $("#tankpick").hidden=true; return; }
   if(S.authReady && !S.session){ $("#view").innerHTML=vLogin(); $("#nav").hidden=true; $("#tankpick").hidden=true; return; }
   $("#nav").hidden=false; renderTankPick();
-  const v=S.view; document.querySelectorAll("nav a").forEach(a=>a.toggleAttribute("aria-current",false)||a.setAttribute("aria-current",a.dataset.v===v?"page":"false"));
-  const html = (S.tanksLoaded&&!S.tanks.length&&v!=="conta")?vNoTank(): v==="parametros"?vParametros(): v==="habitantes"?vHabitantes(): v==="vitrine"?vVitrine(): v==="conta"?vConta(): vPainel();
+  const v=S.view; document.querySelectorAll("nav a").forEach(a=>a.toggleAttribute("aria-current",false)||a.setAttribute("aria-current",a.dataset.v===(v==="log"?"conta":v)?"page":"false"));
+  const html = (S.tanksLoaded&&!S.tanks.length&&v!=="conta"&&v!=="log")?vNoTank(): v==="parametros"?vParametros(): v==="habitantes"?vHabitantes(): v==="vitrine"?vVitrine(): v==="conta"?vConta(): v==="log"?vLog(): vPainel();
   const view=$("#view"); const hadQ=document.activeElement&&document.activeElement.id==="q"; const pos=hadQ?document.activeElement.selectionStart:0;
   view.innerHTML=html;
   if(hadQ){ const q=$("#q"); if(q){ q.focus(); try{q.setSelectionRange(pos,pos);}catch(e){} } }
@@ -1047,7 +1124,7 @@ function modalCoral(){
           ${K.polyps?`<div class="sec"><h3>Crescimento (pólipos nas mudas ativas)</h3><div class="card" style="padding:10px 12px">${growthSVG(c.history)}</div></div>`:""}
           ${!S.isNew&&S.tanks.length>1?moveBox(c):""}
           ${S.isNew?"":mergeBox(c)}
-          ${S.isNew?"":`<div class="toolbar edit"><button class="btn sm ghost danger" data-act="delcoral">${S.confirm.coral?`Toque de novo para apagar ${K.fem?"esta":"este"} ${esc(K.one)}`:`Apagar ${esc(K.one)}`}</button></div>`}
+          ${S.isNew?"":`<div class="toolbar edit" style="justify-content:space-between"><button class="btn sm ghost" data-act="coralLog">Histórico de alterações</button><button class="btn sm ghost danger" data-act="delcoral">${S.confirm.coral?`Toque de novo para apagar ${K.fem?"esta":"este"} ${esc(K.one)}`:`Apagar ${esc(K.one)}`}</button></div>`}
         </div>
       </div>
     </div>${saveBar()}</div></div>`;
@@ -1199,7 +1276,7 @@ function closeModal(){
   if(S.modalKind==="tanks"){ if(orderDirty()&&!armConfirm("tkorder")){ renderModal(); return; } S.tkOrder=null; closeModalNow(); return; }
   if(S.modalKind==="coral" && S.isNew && !String(S.draft.name||"").trim() && !(S.newUploads||[]).length){ S.dirty=false; closeModalNow(); return; }
   if(S.modalKind==="coral" && S.dirty){ S.confirmClose=true; renderModal(); return; } closeModalNow(); }
-function closeModalNow(){ S.pendingDeletes=[]; if(S.isNew&&S.newUploads&&S.newUploads.length&&S.sb){ S.sb.storage.from("photos").remove(S.newUploads).catch(()=>{}); } S.isNew=false; if(S.modalKind==="newcoral"&&S.nc&&S.nc.uploads.length&&S.sb){ S.sb.storage.from("photos").remove(S.nc.uploads).catch(()=>{}); S.nc.uploads=[]; } S.modalKind=null; S.draft=null; S.editTest=null; S.confirm={}; S.dirty=false; S.confirmClose=false; S.newUploads=[]; renderModal(); }
+function closeModalNow(){ if(S.logC){ $("#cropper").innerHTML=""; S.logC=null; } S.pendingDeletes=[]; if(S.isNew&&S.newUploads&&S.newUploads.length&&S.sb){ S.sb.storage.from("photos").remove(S.newUploads).catch(()=>{}); } S.isNew=false; if(S.modalKind==="newcoral"&&S.nc&&S.nc.uploads.length&&S.sb){ S.sb.storage.from("photos").remove(S.nc.uploads).catch(()=>{}); S.nc.uploads=[]; } S.modalKind=null; S.draft=null; S.editTest=null; S.confirm={}; S.dirty=false; S.confirmClose=false; S.newUploads=[]; renderModal(); }
 
 /* ---------- saving ---------- */
 const saveT={}, pending={}, chains={};
@@ -1777,13 +1854,19 @@ Object.assign(A,{
   tkdelgo(){ deleteTank(); },
 });
 
+Object.assign(A,{
+  logent(el){ const L=S.log; if(!L) return; L.ent=el.dataset.e||""; document.querySelectorAll('[data-act="logent"]').forEach(b=>b.setAttribute("aria-pressed",b===el)); logLoad(L); },
+  logmore(el){ logLoad(el.dataset.w==="c"?S.logC:S.log,true); },
+  coralLog(){ openCoralLog(); },
+  lgclose(){ $("#cropper").innerHTML=""; S.logC=null; },
+});
 /* ---------- routing ---------- */
 function safeRender(){ try{ render(); }catch(e){ fail("Erro ao desenhar a tela: "+(e&&e.message||e)); } }
 function tryPendingOpen(){ const id=S.pendingOpen; if(!id||!S.allCorals||!S.allCorals.length) return; const c=S.allCorals.find(x=>x.id===id); if(!c) return; S.pendingOpen=null;
   const t=tankOf("corals",id); if(t&&t!==S.tank) setTank(t,true); applyTank(); S.hv=c.wish?"wish":""; render(); openCoral(id); }
 function route(){ let h=location.hash.replace("#",""); if(h.startsWith("h/")){ S.pendingOpen=decodeURIComponent(h.slice(2)); history.replaceState(null,"","#habitantes"); h="habitantes"; setTimeout(tryPendingOpen,0); }
   if(h==="wishlist"){ S.hv="wish"; history.replaceState(null,"","#habitantes"); h="habitantes"; }
-  if(h==="corais"||h==="animais"){ history.replaceState(null,"","#habitantes"); h="habitantes"; } S.view=["painel","parametros","habitantes","vitrine","conta"].includes(h)?h:"painel"; safeRender(); }
+  if(h==="corais"||h==="animais"){ history.replaceState(null,"","#habitantes"); h="habitantes"; } const nv=["painel","parametros","habitantes","vitrine","conta","log"].includes(h)?h:"painel"; if(nv==="log"&&S.view!=="log"&&S.log) S.log.loaded=false; S.view=nv; safeRender(); }
 window.addEventListener("hashchange", route);
 route();
 
