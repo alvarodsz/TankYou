@@ -438,7 +438,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.57";
+const APP_VERSION="v1.58";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1084,7 +1084,7 @@ function modalCoral(){
           <button class="btn sm ghost edit" data-act="fragphoto" data-frag="${esc(f.id)}" data-l="white"><span class="dot white"></span>Foto</button>
           <button class="btn sm ghost danger edit" data-act="delfrag" data-frag="${esc(f.id)}">${S.confirm["f"+f.id]?"Confirmar":"Remover"}</button>
         </div>
-        <span class="small muted">${(f.history&&f.history.length)?`${f.history.length} contage${f.history.length===1?"m":"ns"} · desde ${fmtDate(f.history[0].d)}`:""}${f.photoDate?` · foto de ${fmtDate(f.photoDate)}`:""}</span>
+        <span class="small muted">${(f.history&&f.history.length)?`${f.history.length} contage${f.history.length===1?"m":"ns"} · desde ${fmtDate(f.history[0].d)}`:""}${f.photoDate?` · foto de ${fmtDate(f.photoDate)}`:""}</span>${fragTrace(c,f)}
       </div>
     </div>`).join("");
   return `<div class="overlay" data-act="bgclose"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(c.name)}">
@@ -1144,6 +1144,13 @@ function mergeCands(c){ const g=genusOf(c), k=catOf(c).k; if(!g||c.wish) return 
     .sort((a,b)=>((spKey(b)===sp)-(spKey(a)===sp))||abc(a.name||"",b.name||"")); }
 function ridTime(id){ const n=parseInt(String(id||"").slice(1,-4),36); return isFinite(n)?n:Infinity; }
 function olderFirst(a,b){ const x=a.addedAt||"9999", y=b.addedAt||"9999"; return x<y?-1:x>y?1:ridTime(a.id)-ridTime(b.id); }
+const TRACE=["addedAt","origin","source","dippedAt"];
+function stampTrace(f,o){ for(const k of TRACE) if(f[k]==null&&o[k]) f[k]=o[k]; }
+function fragTrace(c,f){ const df=k=>f[k]&&String(f[k]).trim().toLowerCase()!==String(c[k]||"").trim().toLowerCase(); const p=[];
+  if(df("addedAt")) p.push("Entrada "+fmtDate(f.addedAt));
+  if(df("origin")||df("source")) p.push([f.origin||c.origin,f.source].filter(Boolean).join(" "));
+  if(df("dippedAt")) p.push("Dip "+fmtDate(f.dippedAt));
+  return p.length?`<span class="small muted">Veio de: ${esc(p.join(" · "))}</span>`:""; }
 function mergeBox(c){ if(S.merge) return ""; const n=mergeCands(c).length; if(!n) return "";
   return `<div class="card movebox edit"><div class="field"><label>Aglutinar duplicados</label><span class="small muted">${n} ${n===1?"outro":"outros"} do mesmo gênero neste aquário. Você vê uma prévia antes de confirmar.</span></div>
     <div class="toolbar"><button class="btn sm" type="button" data-act="mergeopen">Aglutinar…</button></div></div>`; }
@@ -1151,7 +1158,7 @@ function buildMerge(list){ // list[0] = coral de origem (onde a ação foi abert
   const K=catOf(list[0]); const base=clone(list[0]); delete base.id; const today_=today();
   base.gallery=(base.gallery||[]).slice(); base.cover=Object.assign({},base.cover);
   const coverOf=o=>{ const cv=o.cover||{}; const ph={}; for(const l of ["blue","white"]) if(cv[l]&&(o.gallery||[]).some(g=>g.id===cv[l])) ph[l]=cv[l]; return ph; };
-  base.frags=(base.frags||[]).map(f=>clone(f));
+  base.frags=(base.frags||[]).map(f=>{ const x=clone(f); stampTrace(x,list[0]); return x; });
   if(base.frags.length===1&&!Object.keys(base.frags[0].photos||{}).length){ const ph=coverOf(list[0]); if(Object.keys(ph).length){ base.frags[0].photos=ph; base.frags[0].photoDate=base.frags[0].photoDate||((base.gallery.find(g=>g.id===Object.values(ph)[0])||{}).d||""); } }
   const gids=new Set(base.gallery.map(g=>g.id));
   const notes=[String(base.notes||"").trim()].filter(Boolean); let qty=qtyOf(list[0]);
@@ -1161,8 +1168,8 @@ function buildMerge(list){ // list[0] = coral de origem (onde a ação foi abert
     for(const l of ["blue","white"]) if(!base.cover[l]&&o.cover&&o.cover[l]) base.cover[l]=o.cover[l];
     const fr=(o.frags||[]).map(f=>clone(f)); const ph=coverOf(o);
     if(fr.length===1&&!Object.keys(fr[0].photos||{}).length&&Object.keys(ph).length){ fr[0].photos=ph; fr[0].photoDate=fr[0].photoDate||(((o.gallery||[]).find(g=>g.id===Object.values(ph)[0])||{}).d||""); }
-    for(const f of fr){ f.label=Ucap(K,1)+" "+(base.frags.length+1); base.frags.push(f); }
-    for(const k of ["species","origin","source","zone","quarantine","dippedAt"]) if(!base[k]&&o[k]) base[k]=o[k];
+    for(const f of fr){ stampTrace(f,o); f.label=Ucap(K,1)+" "+(base.frags.length+1); base.frags.push(f); }
+    for(const k of ["species","zone","quarantine"]) if(!base[k]&&o[k]) base[k]=o[k];
     const nt=String(o.notes||"").trim(); if(nt&&!notes.includes(nt)) notes.push(nt);
     qty+=qtyOf(o);
     base.merged.push({id:o.id,name:o.name||"",addedAt:o.addedAt||"",at:today_});
