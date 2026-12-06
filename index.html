@@ -213,15 +213,23 @@ a.ccard{color:inherit;text-decoration:none}
 .wthumb{width:44px;height:44px;border-radius:10px;overflow:hidden;display:grid;place-items:center;color:#fff;flex:none}
 .wthumb img{width:100%;height:100%;object-fit:cover;display:block}
 .wthumb svg.cico{width:66%;height:66%;filter:drop-shadow(0 1px 3px rgba(0,0,0,.3))}
-.farol{display:grid;justify-items:center;gap:4px;padding:0 12px 0 2px;min-width:58px;max-width:72px;text-align:center}
-.farol i{width:16px;height:16px;border-radius:50%;background:var(--muted);box-shadow:0 0 0 3px color-mix(in srgb,currentColor 18%,transparent),0 0 10px currentColor}
-.farol b{font-size:10.5px;font-weight:600;line-height:1.15;color:var(--muted)}
-.farol.f-ok{color:#22c55e}.farol.f-ok i{background:#22c55e}
-.farol.f-warn{color:#facc15}.farol.f-warn i{background:#facc15}
-.farol.f-bad{color:#ef4444}.farol.f-bad i{background:#ef4444}
-.farol.f-none{color:transparent}.farol.f-none i{background:transparent;border:2px dashed var(--muted);box-shadow:none}
+.farol{display:grid;grid-template-rows:16px auto;justify-items:center;align-content:center;gap:5px;width:78px;margin:0 6px 0 0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:center;cursor:default;-webkit-tap-highlight-color:transparent}
+button.farol{cursor:pointer}
+.farol i{width:16px;height:16px;border-radius:50%;background:var(--muted);display:block}
+.farol b{font-size:10.5px;font-weight:600;line-height:1.15;color:var(--muted);white-space:nowrap}
+.farol.f-ok i{background:#22c55e}
+.farol.f-warn i{background:#facc15}
+.farol.f-bad i{background:#ef4444}
+.farol.f-none i{background:transparent;border:2px dashed var(--muted)}
+.farol.f-warn b,.farol.f-bad b{text-decoration:underline dotted;text-underline-offset:2px}
+#fpop{position:fixed;z-index:80;width:min(300px,calc(100vw - 24px));background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35);padding:12px 14px;font-size:13px;line-height:1.35}
+#fpop h4{margin:0 0 6px;font-size:13px;display:flex;align-items:center;gap:7px}
+#fpop h4 i{width:12px;height:12px;border-radius:50%;display:inline-block}
+#fpop ul{margin:0;padding:0;list-style:none;display:grid;gap:7px}
+#fpop li b{display:block}
+#fpop li span{color:var(--muted)}
 .farol-leg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:2px 0 10px}
-.farol-leg .farol{display:inline-grid;padding:0;min-width:0;margin-left:4px}.farol-leg .farol i{width:10px;height:10px;box-shadow:0 0 6px currentColor}
+.farol-leg .farol{display:inline-grid;grid-template-rows:none;width:auto;margin:0 0 0 4px}.farol-leg .farol i{width:10px;height:10px}
 .chip.prio-alta{background:var(--bad-bg,#fde2e2);color:var(--bad,#a12a2a)}
 .chip.prio-media{background:var(--warn-bg,#fff1d6);color:var(--warn,#8a5a00)}
 .chip.prio-baixa{background:var(--band);color:var(--muted)}
@@ -566,7 +574,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.79";
+const APP_VERSION="v1.80";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -895,6 +903,7 @@ function applyF(items,F){
   let out=items.filter(it=>(!fk||catOf(it.c)===fk)&&(!F.group||it.c.group===F.group||(fk&&GROUP_CAT[F.group]!==fk))&&(!q||String(it.c.name).toLowerCase().includes(q)));
   const ov=fixOrigF(F); if(ov) out=out.filter(it=>matchOrig(it.c,ov));
   if(F.prio) out=out.filter(it=>(it.c.priority||"media")===F.prio);
+  if(F.comp) out=out.filter(it=>farolKey(it.c)===F.comp);
   if(F.photo==="blue") out=out.filter(it=>hasPhoto(it.c,it.f,"blue"));
   else if(F.photo==="white") out=out.filter(it=>hasPhoto(it.c,it.f,"white"));
   else if(F.photo==="none") out=out.filter(it=>!hasPhoto(it.c,it.f,"blue")&&!hasPhoto(it.c,it.f,"white"));
@@ -915,7 +924,7 @@ function applyF(items,F){
 function filterBar(view,count,total){
   const F=S.F[view]; const fk=F.cat?catByKey(F.cat):null; const grp=(F.group&&(!fk||GROUP_CAT[F.group]===fk))?F.group:"";
   const WV=view==="wishlist", SO=WV?SORTS_W:SORTS;
-  const n=(F.sort!=="name")+(grp?1:0)+(F.photo?1:0)+(F.store?1:0)+(WV&&F.prio?1:0);
+  const n=(F.sort!=="name")+(grp?1:0)+(F.photo?1:0)+(F.store?1:0)+(WV&&F.prio?1:0)+(WV&&F.comp?1:0);
   const used=GROUPS.filter(g=>(!fk||GROUP_CAT[g]===fk)&&(WV?(S.wish||[]):S.corals).some(c=>c.group===g));
   const chip=(k,v,l)=>`<button data-act="fset" data-k="${k}" data-v="${v}" aria-pressed="${F[k]===v}">${l}</button>`;
   const sortLabel=(SO.find(x=>x[0]===F.sort)||SO[0])[1];
@@ -926,6 +935,7 @@ function filterBar(view,count,total){
       <div class="field"><label for="f-sort">Ordenar por</label><select id="f-sort" data-fk="sort">${SO.map(([k,l])=>`<option value="${k}" ${F.sort===k?"selected":""}>${l}</option>`).join("")}</select></div>
       ${used.length>1?`<div class="field"><span class="flabel">Grupo</span><div class="filters"><button data-act="fset" data-k="group" data-v="" aria-pressed="${!grp}">Todos</button>${used.map(g=>chip("group",g,GROUP_SHORT[g])).join("")}</div></div>`:""}
       ${WV?`<div class="field"><span class="flabel">Prioridade</span><div class="filters">${chip("prio","","Todas")}${["alta","media","baixa"].map(k=>chip("prio",k,PRIO[k])).join("")}</div></div>`:""}
+      ${WV?`<div class="field"><span class="flabel">Compatibilidade</span><div class="filters">${chip("comp","","Todas")}${chip("comp","ok","Compatível")}${chip("comp","warn","Atenção")}${chip("comp","bad","Não compatível")}${chip("comp","none","Sem dados")}</div></div>`:""}
       ${view==="habitantes"?origSelect(F,habSrc()):""}
       <div class="field"><span class="flabel">Foto</span><div class="filters">${PHOTO_F.map(([k,l])=>chip("photo",k,l)).join("")}</div></div>
       <div class="frow"><span class="small muted">Mostrando ${count} de ${total}</span><span style="margin-left:auto;display:flex;gap:6px"><button class="btn ghost sm" data-act="fclear" ${n?"":"disabled"}>Limpar</button><button class="btn sm" data-act="ftoggle">Fechar</button></span></div>
@@ -948,8 +958,18 @@ function farolOf(c){ const info=spInfo(c); if(!info) return {s:-1,why:["Espécie
   cp.far.forEach(r=>{ const x=farolSev(c,info.d,r); sv=Math.max(sv,x); why.push((x===2?"Não compatível":"Atenção")+": "+(r.o.name||"?")+(r.o.wish?" (Wishlist)":"")+" · "+r.why); });
   const tk=curTank(), L=tk&&+tk.liters>0?+tk.liters:0; if(L&&info.d.minL&&L<info.d.minL){ sv=Math.max(sv,1); why.push(`Atenção: pede pelo menos ${info.d.minL} L (seu: ${L} L)`); }
   return {s:sv,why}; }
-function farolHTML(c){ const f=farolOf(c); const [k,l]=f.s<0?["none","Sem dados"]:FAROL[f.s]; const t=f.why.length?f.why.join("\n"):"Compatível com os habitantes e com a Wishlist";
-  return `<span class="farol f-${k}" title="${esc(t)}" aria-label="Compatibilidade: ${esc(l)}"><i></i><b>${esc(l)}</b></span>`; }
+const FAROL_K=["ok","warn","bad"];
+function farolKey(c){ const f=farolOf(c); return f.s<0?"none":FAROL_K[f.s]; }
+function farolHTML(c){ const f=farolOf(c); const [k,l]=f.s<0?["none","Sem dados"]:FAROL[f.s]; const tap=f.s>=1;
+  return `<${tap?"button type=\"button\" data-act=\"farol\" data-id=\""+esc(c.id)+"\"":"span"} class="farol f-${k}" aria-label="Compatibilidade: ${esc(l)}${tap?". Toque para ver o motivo":""}"><i></i><b>${esc(l)}</b></${tap?"button":"span"}>`; }
+function farolClose(){ const e=document.getElementById("fpop"); if(e) e.remove(); S.fpopId=null; }
+function farolOpen(el){ const id=el.dataset.id; if(S.fpopId===id){ farolClose(); return; } farolClose(); const c=(S.wish||[]).find(x=>x.id===id); if(!c) return;
+  const f=farolOf(c); const k=FAROL_K[f.s]; const lv=FAROL[f.s]; const rows=f.why.filter(w=>!/^Compatível/.test(w)).map(w=>{ const m=w.match(/^(Não compatível|Atenção): (.*?)(?: · (.*))?$/); return m?`<li><b>${esc(m[2])}</b><span>${esc(m[3]||m[1])}</span></li>`:`<li><span>${esc(w)}</span></li>`; });
+  const box=document.createElement("div"); box.id="fpop"; box.setAttribute("role","dialog"); box.innerHTML=`<h4><i style="background:${k==="warn"?"#facc15":"#ef4444"}"></i>${esc(lv[1])} · ${esc(c.name)}</h4><ul>${rows.join("")}</ul>`;
+  document.body.appendChild(box); S.fpopId=id; const r=el.getBoundingClientRect(), w=box.offsetWidth, h=box.offsetHeight, vw=window.innerWidth, vh=window.innerHeight;
+  let left=Math.min(Math.max(8,r.right-w),vw-w-8); let top=r.bottom+6; if(top+h>vh-8) top=Math.max(8,r.top-h-6); box.style.left=left+"px"; box.style.top=top+"px"; }
+document.addEventListener("click",e=>{ if(S.fpopId&&!e.target.closest("#fpop,.farol")) farolClose(); },true);
+window.addEventListener("scroll",()=>{ if(S.fpopId) farolClose(); },true);
 function wthumb(c){ const p=coverFor(c,S.light)||coverFor(c,S.light==="blue"?"white":"blue"); const k=catOf(c).k;
   return `<span class="wthumb ${p?"":"k-"+k}">${p?`<img src="${esc(imgURL(p.id))}" alt="" loading="lazy">`:catIcon(k)}</span>`; }
 function wishCard(c){ const K=catOf(c), pr=c.priority||"media", mx=wishMax(c);
@@ -1124,7 +1144,7 @@ function vNewPass(){
     ${S.recoveryForced?"":`<button class="btn ghost sm" type="button" data-act="cancelpass">Cancelar</button>`}
   </form>`;
 }
-function render(){
+function render(){ if(window.farolClose&&S.fpopId) farolClose();
   if(S.authReady && S.session && S.recovery){ $("#view").innerHTML=vNewPass(); $("#nav").hidden=true; $("#tankpick").hidden=true; return; }
   if(S.authReady && !S.session){ $("#view").innerHTML=vLogin(); $("#nav").hidden=true; $("#tankpick").hidden=true; return; }
   $("#nav").hidden=false; renderTankPick();
@@ -2032,13 +2052,14 @@ const A = {
   light(el){ S.light=el.dataset.l; S.galleryPick=null; if(S.modalKind==="coral"||S.modalKind==="resumo") renderModal(); render(); },
   ftoggle(){ S.fOpen=!S.fOpen; render(); },
   layout(el){ S.layout[S.view]=el.dataset.m; try{ localStorage.setItem("ty-layout",JSON.stringify(S.layout)); }catch(e){} render(); },
+  farol(el){ farolOpen(el); },
   fset(el){ const F=S.F[S.view]; if(!F) return; F[el.dataset.k]=el.dataset.v; saveF(); render(); },
   sugpick(el){ const g=el.dataset.g, sp=el.dataset.sp, K=GROUP_CAT[g]; if(!K||!S.draft) return;
     if(catOf(S.draft)!==K) setCat(K); S.draft.group=g; S.draft.species=sp; S.spOther=false;
     const l=spLabel(sp); S.draft.name=l.pop?l.pop.charAt(0).toUpperCase()+l.pop.slice(1):l.sci;
     renderModal(); saveCoral(); setTimeout(()=>{ const n=$("#cf-name"); if(n){ n.focus(); n.setSelectionRange(n.value.length,n.value.length); } },60); },
   fcat(el){ const F=S.F[S.view==="wishlist"?"wishlist":"habitantes"]; F.cat=el.dataset.v; if(F.group&&F.cat&&GROUP_CAT[F.group]!==catByKey(F.cat)) F.group=""; saveF(); render(); },
-  fclear(){ const F=S.F[S.view]; if(!F) return; Object.assign(F,{sort:"name",group:"",photo:"",store:"",prio:""}); saveF(); render(); },
+  fclear(){ const F=S.F[S.view]; if(!F) return; Object.assign(F,{sort:"name",group:"",photo:"",store:"",prio:"",comp:""}); saveF(); render(); },
   open(el){ openResumo(el.dataset.id); },
   rsedit(){ const id=S.rsId; closeRsMap(); openCoral(id); },
   rsphadd(){ const id=S.rsId; closeRsMap(); openCoral(id); photoAskFlow(); },
