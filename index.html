@@ -523,7 +523,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.70";
+const APP_VERSION="v1.71";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -625,8 +625,11 @@ function originField(c,otherOpen){ const o=String(c.origin||"").trim(); const hi
   return `<div class="field"><label for="cf-origin">Origem</label><select id="cf-origin" data-cf="originSel"><option value="" ${!o&&!other?"selected":""}>—</option>${ORIGINS.slice().sort(abc).map(x=>`<option ${x===hit&&!other?"selected":""}>${x}</option>`).join("")}<option value="__other" ${other?"selected":""}>Outros</option></select>
     ${other?`<input id="cf-origin-other" data-cf="origin" value="${esc(hit?"":o)}" placeholder="Digite a origem" style="margin-top:6px">`:""}</div>
     ${!other&&SRC_ORIG[hit]?`<div class="field"><label for="cf-src">${SRC_ORIG[hit]} (opcional)</label><input id="cf-src" data-cf="source" value="${esc(c.source||"")}" autocomplete="off" placeholder="Escolha ou digite"><div class="suggs" id="cf-srcsugg" hidden></div></div>`:""}`; }
-const SRC_ORIG={Loja:"Nome da loja",Hobbista:"Nome do hobbista","Leilão":"Nome do leilão",Troca:"Troca com"};
-function srcNames(orig){ const m=new Map(); S.allCorals.forEach(c=>{ const v=String(c.source||"").trim(); if(v&&String(c.origin||"").trim().toLowerCase()===String(orig).trim().toLowerCase()){ const k=normTxt(v); if(!m.has(k)) m.set(k,v); } }); return [...m.values()].sort(abc); }
+const SRC_ORIG={Loja:"Nome da loja",Hobbista:"Nome do hobbista","Leilão":"Nome do leilão",Troca:"Troca com",Display:"Aquário de origem"};
+const SRC_CHIP={loja:"Loja",hobbista:"Hobbista","leilão":"Leilão",troca:"Troca com",display:"Aquário"};
+function originChip(c){ const o=String(c.origin||"").trim(); if(!o) return ""; const src=String(c.source||"").trim(); const l=SRC_CHIP[o.toLowerCase()]||o;
+  return `<span class="chip neutral" title="Origem">${esc(src?`${l}: ${src}`:l)}</span>`; }
+function srcNames(orig){ const m=new Map(); if(String(orig).trim().toLowerCase()==="display") (S.tanks||[]).forEach(t=>{ const v=String(t.name||"").trim(); if(v&&t.id!==S.tank) m.set(normTxt(v),v); }); S.allCorals.forEach(c=>{ const v=String(c.source||"").trim(); if(v&&String(c.origin||"").trim().toLowerCase()===String(orig).trim().toLowerCase()){ const k=normTxt(v); if(!m.has(k)) m.set(k,v); } }); return [...m.values()].sort(abc); }
 function updateSrcSugg(){ const b=$("#cf-srcsugg"), i=$("#cf-src"); if(!b||!i||!S.draft) return; const q=normTxt(i.value).trim();
   const all=srcNames(S.draft.origin||""); const exact=q&&all.some(v=>normTxt(v)===q); const list=!q||exact?all:all.filter(v=>normTxt(v).includes(q));
   b.innerHTML=list.slice(0,q?8:30).map(v=>`<div class="srow"><button type="button" class="sugg" data-act="srcpick" data-v="${esc(v)}"><span>${esc(v)}</span></button><button type="button" class="sx" data-act="srcdel" data-v="${esc(v)}" aria-label="Remover ${esc(v)} das sugestões">×</button></div>`).join(""); b.hidden=!list.length; }
@@ -1308,7 +1311,7 @@ function modalResumo(){ const c=S.allCorals.find(x=>x.id===S.rsId); if(!c) retur
   const lvl=info&&info.lvl!=="sp"?`<span class="small muted">${info.lvl==="gen"?"Dados do gênero":info.lvl==="grupo"?"Dados gerais do grupo":"Pelo nome"} · confira a espécie no lápis</span>`:"";
   const cp=info?rsCompat(c,info):{near:[],far:[]}; S.rsCp=cp;
   const head=`<h2 class="rs-name">${esc(c.name||"Sem nome")}</h2><div class="small muted">${c.species?`<i>${esc(c.species.replace(/ \(.*\)$/,""))}</i>${/\(/.test(c.species)?" ("+esc(c.species.replace(/^.*\(|\)$/g,""))+")":""} · `:""}${esc(GROUP_SHORT[c.group]||K.l)}</div>
-    <div class="rs-chips" style="margin-top:8px">${c.wish?`<span class="chip acc">Wishlist</span>`:""}${tk?`<span class="chip neutral">${esc(tk.name)}</span>`:""}${c.addedAt&&!c.wish?`<span class="chip neutral">Entrada ${fmtDate(c.addedAt)}</span>`:""}${K.qty&&qtyOf(c)>1?`<span class="chip neutral">${qtyOf(c)} un.</span>`:""}</div>`;
+    <div class="rs-chips" style="margin-top:8px">${c.wish?`<span class="chip acc">Wishlist</span>`:""}${tk?`<span class="chip neutral">${esc(tk.name)}</span>`:""}${c.addedAt&&!c.wish?`<span class="chip neutral">Entrada ${fmtDate(c.addedAt)}</span>`:""}${originChip(c)}${K.qty&&qtyOf(c)>1?`<span class="chip neutral">${qtyOf(c)} un.</span>`:""}</div>`;
   return `<div class="overlay" data-act="bgclose"><div class="modal rs" role="dialog" aria-modal="true" aria-label="Resumo de ${esc(c.name)}">
     <div class="mhead"><div style="min-width:0"><h2>${esc(c.name||"Sem nome")}</h2><span class="small muted">Resumo</span></div>
       <div class="toolbar"><button class="btn primary rs-pen" data-act="rsedit" aria-label="Editar ficha" title="Editar ficha">${rsI("pen")}<span>Editar</span></button><button class="btn" data-act="close">Fechar</button></div></div>
