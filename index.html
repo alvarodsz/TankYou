@@ -351,6 +351,7 @@ html,body{overscroll-behavior-y:contain;overscroll-behavior-x:none}
 .rs-allbtn{width:100%;margin-top:8px}
 .rs-empty{padding:14px}
 .rs-src{margin:0}
+.rs-fn{margin:8px 0 0;color:var(--text);line-height:1.35}
 .rs-mapov{position:fixed;inset:0;z-index:70;background:rgba(3,8,16,.35)}
 .rs-mapm{position:fixed;z-index:71;display:flex;flex-direction:column;max-width:none;border-radius:16px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .rs-mapm .mhead{position:static;flex:none}
@@ -515,12 +516,12 @@ span.price{color:var(--sec);font-weight:700}
 <div class="ptr" id="ptr" role="status" aria-live="polite" aria-label=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><g class="arc" style="transform-origin:12px 12px"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></g></svg></div>
 
 <script src="supabase.js"></script>
-<script src="especies.js?v=2"></script>
+<script src="especies.js?v=3"></script>
 <script>
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.67";
+const APP_VERSION="v1.68";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1255,8 +1256,8 @@ function rsPos(p){ if(!p) return ""; const W=300,H=118,sY=84,alt=p.alt||[];
   const ttl=p.sump?"Sump / refúgio":[alt.map(i=>["Topo","Meio","Fundo"][i]).join(" a ").toLowerCase().replace(/^./,x=>x.toUpperCase()), {rocha:"na rocha",areia:"na areia",coluna:"nadando livre"}[p.base]||""].filter(Boolean).join(", ");
   return `<div class="card rs-t span2 rs-pos"><div class="rs-lab">${rsI("pos")}Posição no aquário</div><div class="rs-val">${esc(ttl)}</div>${g}
     ${(p.needs||[]).length?`<div class="rs-chips">${p.needs.map(n=>`<span class="chip ${/espaço em volta|bombas|não colar|tampa/i.test(n)?"bad":/areia|toca/i.test(n)?"warn":"acc"}">${esc(n)}</span>`).join("")}</div>`:""}${p.note?`<div class="rs-note">${esc(p.note)}</div>`:""}</div>`; }
-const RS_FOOD=["Ração","Congelado","Vivo","Artêmia","Alga","Só microvida"];
-function rsFood(f){ if(!f) return ""; return `<div class="rs-sec"><h3 class="rs-h">O que come</h3><div class="rs-chips">${f.map((y,i)=>`<span class="chip ${y?"ok":"neutral off"}">${y?"✓ ":""}${RS_FOOD[i]}</span>`).join("")}</div></div>`; }
+const RS_FOOD=["Ração","Congelado","Vivo","Artêmia","Alga","Microvida","Detritos","Plâncton","Outros"];
+function rsFood(f,fn){ if(!f) return ""; return `<div class="rs-sec"><h3 class="rs-h">O que come</h3><div class="rs-chips">${RS_FOOD.map((l,i)=>f[i]?`<span class="chip ok">✓ ${l}</span>`:i<5?`<span class="chip neutral off">${l}</span>`:"").join("")}</div>${fn?`<p class="small rs-fn">${esc(fn)}</p>`:""}</div>`; }
 function rsBody(c,info){ const d=info.d, k=d.t, tk=curTank(), L=tk&&+tk.liters>0?+tk.liters:0;
   const lit={i:"tank",l:"Litragem mín.",v:d.minL,u:"L",ok:L?L>=d.minL:undefined,s:L?`seu: ${L} L`:""};
   const adult={i:"size",l:"Adulto",v:d.adult?d.adult:"espalha",u:d.adult?"cm":""};
@@ -1282,7 +1283,7 @@ function rsBody(c,info){ const d=info.d, k=d.t, tk=curTank(), L=tk&&+tk.liters>0
   else { t=[rsScale("care","Cuidado",["Iniciante","Moderado","Avançado"],d.care,d.care,C3[d.care]),rsScale("ok","Com corais",["Reef safe","Cautela","Não"],d.reef,d.reef,C3[d.reef])].join("")+
       `<div class="card rs-t span2 wide"><div class="rs-lab">${rsI("role")}Função</div><div class="rs-val">${esc(d.role||"—")}</div>${(d.risks||[]).length?`<div class="rs-chips">${d.risks.map(r=>`<span class="chip warn">${esc(r)}</span>`).join("")}</div>`:""}</div>`+
       (d.minL?`<div class="span2">${rsNums([lit,adult])}</div>`:"")+rsPos(d.pos); }
-  return `<div class="rs-tiles">${t}</div>${(k==="fish"||k==="inv")?rsFood(d.food):""}${d.host&&d.host.length&&k==="anem"?`<div class="rs-sec"><h3 class="rs-h">Hospeda</h3><div class="rs-chips"><span class="chip acc">Palhaços (Amphiprion, Premnas)</span></div></div>`:""}`; }
+  return `<div class="rs-tiles">${t}</div>${(k==="fish"||k==="inv")?rsFood(d.food,d.fn):""}${d.host&&d.host.length&&k==="anem"?`<div class="rs-sec"><h3 class="rs-h">Hospeda</h3><div class="rs-chips"><span class="chip acc">Palhaços (Amphiprion, Premnas)</span></div></div>`:""}`; }
 function rsList(arr,near,lim){ const rows=(lim?arr.slice(0,lim):arr);
   if(near) return `<div class="rs-chips">${rows.map(x=>`<span class="rs-pchip">${rsAv(x.o)}${esc(x.o.name)}</span>`).join("")}${lim&&arr.length>lim?`<button class="rs-pchip more" data-act="rsall">+${arr.length-lim}</button>`:""}</div>`;
   const by={}; rows.forEach(x=>(by[x.k]=by[x.k]||[]).push(x));
