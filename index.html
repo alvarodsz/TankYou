@@ -452,6 +452,7 @@ span.price{color:var(--sec);font-weight:700}
 .ph:has(img.broken){display:grid;place-items:center}
 .ph:has(img.broken)::after{content:"Foto indisponível · envie de novo";font-size:12px;color:var(--muted);padding:8px;text-align:center}
 .crop-ov{z-index:70}
+.ask-ov{z-index:80}
 .cropbox{width:100%;max-width:520px;margin:0 auto;aspect-ratio:1/1;border-radius:12px;overflow:hidden;background:#000}
 .cropbox canvas{display:block;touch-action:none;cursor:grab}
 @media (prefers-reduced-motion: reduce){*{transition:none !important}}
@@ -511,6 +512,7 @@ span.price{color:var(--sec);font-weight:700}
 </main>
 <div id="modal"></div>
 <div id="cropper"></div>
+<div id="askhost"></div>
 <div id="viewer"></div>
 <div class="toast" id="toast"></div>
 <div class="ptr" id="ptr" role="status" aria-live="polite" aria-label=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><g class="arc" style="transform-origin:12px 12px"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></g></svg></div>
@@ -521,7 +523,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.68";
+const APP_VERSION="v1.69";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1137,10 +1139,17 @@ document.addEventListener("click",e=>{ const im=e.target.closest&&e.target.close
   const ids=[...document.querySelectorAll("#car .slide:not(.clone) img")].map(x=>x.dataset.pid); openViewer(ids,ids.indexOf(im.dataset.pid)); },true);
 document.addEventListener("keydown",e=>{ if(!S.vw) return; if(e.key==="Escape"){ e.stopImmediatePropagation(); closeViewer(); } else if(e.key==="ArrowRight"||e.key==="ArrowLeft"){ e.preventDefault(); vwGo(e.key==="ArrowRight"?1:-1); } },true);
 /* ficha aberta ocupa uma entrada no histórico: o gesto/botão voltar fecha a ficha em vez de trocar de aba */
-function modalHistSync(){ const want=S.modalKind==="coral"||S.modalKind==="resumo"; if(want&&!S.histModal){ try{ history.pushState({ty:"ficha"},"",location.href); S.histModal=true; }catch(e){} } else if(!want&&S.histModal){ S.histModal=false; S.ignorePop=true; history.back(); } }
+function modalHistSync(){ const want=!!S.modalKind; if(want&&!S.histModal){ try{ history.pushState({ty:"ficha"},"",location.href); S.histModal=true; }catch(e){} } else if(!want&&S.histModal){ S.histModal=false; S.ignorePop=true; history.back(); } }
 window.addEventListener("popstate",()=>{ if(S.ignorePop){ S.ignorePop=false; return; } if(S.vw){ S.vw.hist=false; closeViewer(); return; } if(!S.histModal) return; S.histModal=false;
-  if(S.modalKind==="resumo"){ closeRsMap(); closeModalNow(); return; }
-  if(S.modalKind!=="coral") return; if(S.dirty&&!S.isNew&&!S.merge){ S.confirmClose=true; renderModal(); toast("Há alterações não salvas. Salve ou descarte antes de sair.",true); return; } closeModal(); if(S.modalKind==="coral") renderModal(); });
+  if(!S.modalKind) return;
+  if(S.askOpen){ askClose(); modalHistSync(); return; }
+  if(cropperBack()){ modalHistSync(); return; }
+  closeModal(); modalHistSync(); });
+/* voltar do celular com uma janela por cima da ficha (recorte, histórico, mapa, escolha de foto…): fecha só essa janela */
+function cropperBack(){ const h=$("#cropper"); if(!h||!h.innerHTML) return false;
+  if(S.rsMap){ closeRsMap(); return true; }
+  const b=h.querySelector('#cr-cancel,[data-sd="no"],[data-act="lgclose"],[data-pk=""],[data-l=""],[data-mgo="no"]');
+  if(b) b.click(); else h.innerHTML=""; if(S.logC&&!h.innerHTML) S.logC=null; return true; }
 function openCoral(id){ const c=S.allCorals.find(x=>x.id===id); if(!c) return; S.merge=null; S.moveTo=null; S.moveToday=false; S.draft=clone(c); S.isNew=false; S.pendingDeletes=[]; S.dirty=false; S.confirmClose=false; S.newUploads=[]; S.webOpen=false; S.webBlob=null; S.spOther=false; S.orOther=false; S.dipTouched=false; S.galleryPick=null; S.modalKind="coral"; renderModal(); }
 /* ---------- ficha-resumo (v1.62): abre ao tocar no habitante; o lápis leva à ficha de edição ---------- */
 let SPIDX=null;
@@ -1589,13 +1598,28 @@ function renderModal(){
   document.body.style.overflow="hidden"; const nov=m.querySelector(".overlay"); if(nov) nov.scrollTop=sc;
   setupCarousel(); modalHistSync();
 }
+/* fechar sempre responde: sem alterações fecha; com alterações pergunta uma vez (nunca salva sozinho) */
+function askDiscard(onDiscard){ const host=$("#askhost"); if(!host||host.innerHTML) return;
+  host.innerHTML=`<div class="overlay ask-ov sheet-ov" data-ask="bg"><div class="modal narrow sheet" role="alertdialog" aria-modal="true" aria-label="Descartar alterações?">
+    <div class="mhead"><h2>Descartar alterações?</h2></div>
+    <div class="mbody"><p class="small muted">O que você mudou ainda não foi salvo.</p>
+      <div class="toolbar"><button class="btn primary danger-bg" type="button" data-ask="go">Descartar</button><button class="btn ghost" type="button" data-ask="no">Continuar editando</button></div></div></div></div>`;
+  S.askOpen=true;
+  host.querySelector('[data-ask="bg"]').addEventListener("click",e=>{ e.stopPropagation(); const a=e.target.closest("[data-ask]"); if(!a) return; const k=a.dataset.ask;
+    if(k==="bg"&&e.target!==a) return; askClose(); if(k==="go") onDiscard(); }); }
+function askClose(){ const host=$("#askhost"); if(host) host.innerHTML=""; S.askOpen=false; }
+function coralChanged(){ if(S.modalKind!=="coral"||!S.draft) return false; if(!S.isNew) return !!S.dirty;
+  if((S.newUploads||[]).length) return true; return JSON.stringify(S.draft)!==S.draftOrig; }
 function closeModal(){
+  if(S.askOpen) return;
   if(S.merge&&S.modalKind==="coral"){ if(S.saving) return; S.merge=null; S.dirty=false; S.confirmClose=false; closeModalNow(); toast("Aglutinação desfeita. Nada foi alterado."); return; }
-  if(S.modalKind==="tank"){ if(tkDirty()&&!armConfirm("tkclose")){ renderModal(); return; } closeTankForm(); return; }
-  if(S.modalKind==="tanks"){ if(orderDirty()&&!armConfirm("tkorder")){ renderModal(); return; } S.tkOrder=null; closeModalNow(); return; }
-  if(S.modalKind==="coral" && S.isNew && !String(S.draft.name||"").trim() && !(S.newUploads||[]).length){ S.dirty=false; closeModalNow(); return; }
-  if(S.modalKind==="coral" && S.dirty){ S.confirmClose=true; renderModal(); return; } closeModalNow(); }
-function closeModalNow(){ closeRsMap(); S.merge=null; if(S.logC){ $("#cropper").innerHTML=""; S.logC=null; } S.pendingDeletes=[]; if(S.isNew&&S.newUploads&&S.newUploads.length&&S.sb){ S.sb.storage.from("photos").remove(S.newUploads).catch(()=>{}); } S.isNew=false; if(S.modalKind==="newcoral"&&S.nc&&S.nc.uploads.length&&S.sb){ S.sb.storage.from("photos").remove(S.nc.uploads).catch(()=>{}); S.nc.uploads=[]; } S.modalKind=null; S.draft=null; S.editTest=null; S.confirm={}; S.dirty=false; S.confirmClose=false; S.newUploads=[]; renderModal(); }
+  if(S.saving) return;
+  if(S.modalKind==="tank"){ if(tkDirty()) askDiscard(()=>closeTankForm()); else closeTankForm(); return; }
+  if(S.modalKind==="tanks"){ const go=()=>{ S.tkOrder=null; closeModalNow(); }; if(orderDirty()) askDiscard(go); else go(); return; }
+  if(S.modalKind==="test"){ if(S.testDirty) askDiscard(closeModalNow); else closeModalNow(); return; }
+  if(S.modalKind==="coral"&&coralChanged()){ askDiscard(async()=>{ if(!S.isNew) await discardCoral(); closeModalNow(); }); return; }
+  closeModalNow(); }
+function closeModalNow(){ closeRsMap(); S.merge=null; if(S.logC){ $("#cropper").innerHTML=""; S.logC=null; } S.pendingDeletes=[]; if(S.isNew&&S.newUploads&&S.newUploads.length&&S.sb){ S.sb.storage.from("photos").remove(S.newUploads).catch(()=>{}); } S.isNew=false; if(S.modalKind==="newcoral"&&S.nc&&S.nc.uploads.length&&S.sb){ S.sb.storage.from("photos").remove(S.nc.uploads).catch(()=>{}); S.nc.uploads=[]; } S.modalKind=null; S.draft=null; S.editTest=null; S.testDirty=false; S.confirm={}; S.dirty=false; S.confirmClose=false; S.newUploads=[]; renderModal(); }
 
 /* ---------- saving ---------- */
 const saveT={}, pending={}, chains={};
@@ -1634,13 +1658,9 @@ function updateSugg(q){ const b=$("#cf-sugg"); if(!b) return; const h=suggHTML(q
 function saveCoral(){ if(!S.draft) return; S.dirty=true; S.confirmClose=false; updateSaveBar(); }
 function saveBar(){
   if(S.merge) return mergeBar();
-  if(S.isNew&&!S.confirmClose){ const w=S.draft&&S.draft.wish; return `<div class="mfoot dirty edit" id="savebar"><span class="st">${S.saving?"Adicionando…":w?"Ainda não adicionado à Wishlist":"Novo habitante ainda não adicionado"}</span>
-    <button class="btn ghost" data-act="discard" data-close="1" ${S.saving?"disabled":""}>Cancelar</button>
+  if(S.isNew){ const w=S.draft&&S.draft.wish; return `<div class="mfoot dirty edit" id="savebar"><span class="st">${S.saving?"Adicionando…":w?"Ainda não adicionado à Wishlist":"Novo habitante ainda não adicionado"}</span>
+    <button class="btn ghost" data-act="close" ${S.saving?"disabled":""}>Cancelar</button>
     <button class="btn primary" data-act="savecoral" ${S.saving?"disabled":""}>${w?"Adicionar à Wishlist":"Adicionar habitante"}</button></div>`; }
-  if(S.confirmClose) return `<div class="mfoot ask" id="savebar"><span class="st">Você tem alterações não salvas.</span>
-    <button class="btn ghost" data-act="keepediting">Continuar editando</button>
-    <button class="btn ghost danger" data-act="discard" data-close="1">${S.isNew?"Descartar habitante":"Descartar e fechar"}</button>
-    <button class="btn primary" data-act="savecoral" data-close="1" ${S.saving?"disabled":""}>${S.isNew?"Adicionar e fechar":"Salvar e fechar"}</button></div>`;
   return `<div class="mfoot ${S.dirty?"dirty":""} edit" id="savebar"><span class="st">${S.saving?"Salvando…":S.dirty?"Alterações não salvas":"Tudo salvo"}</span>
     <button class="btn ghost" data-act="discard" ${S.dirty&&!S.saving?"":"disabled"}>Descartar</button>
     <button class="btn primary" data-act="savecoral" ${S.dirty&&!S.saving?"":"disabled"}>Salvar alterações</button></div>`;
@@ -1863,9 +1883,9 @@ const A = {
   rsall(){ S.rsAll=true; renderModal(); },
   close(){ closeModal(); },
   bgclose(el,e){ if(e.target===el) closeModal(); },
-  newtest(){ S.editTest=null; S.modalKind="test"; renderModal(); },
-  edittest(el){ const t=S.tests.find(x=>x.id===el.dataset.id); if(!t) return; S.editTest=clone(t); S.modalKind="test"; renderModal(); },
-  async deltest(){ if(!armConfirm("test")){ renderModal(); return; } const id=S.editTest.id; try{ await S.db.doc("tests/"+id).delete(); toast("Teste apagado"); closeModal(); }catch(e){ toast(errMsg(e),true); } },
+  newtest(){ S.editTest=null; S.testDirty=false; S.modalKind="test"; renderModal(); },
+  edittest(el){ const t=S.tests.find(x=>x.id===el.dataset.id); if(!t) return; S.editTest=clone(t); S.testDirty=false; S.modalKind="test"; renderModal(); },
+  async deltest(){ if(!armConfirm("test")){ renderModal(); return; } const id=S.editTest.id; try{ await S.db.doc("tests/"+id).delete(); toast("Teste apagado"); closeModalNow(); }catch(e){ toast(errMsg(e),true); } },
   mergeopen(){ mergeSheet(); },
   mergeundo(){ mergeUndo(); },
   cancelmove(){ S.moveTo=null; S.moveToday=false; renderModal(); },
@@ -1880,14 +1900,14 @@ const A = {
   gowish(){ S.hv="wish"; if(location.hash!=="#habitantes") location.hash="#habitantes"; else render(); },
   newwish(){ const K=catByKey(S.F.habitantes.cat||"corais");
     const c={id:rid("c"),wish:true,name:"",group:K.groups[0],species:"",zone:"",priority:"media",maxPrice:"",notes:"",cover:{},gallery:[],frags:[],history:[]};
-    S.draft=c; S.isNew=true; S.pendingDeletes=[]; S.dirty=true; S.confirmClose=false; S.newUploads=[]; S.webOpen=false; S.webBlob=null; S.spOther=false; S.orOther=false; S.dipTouched=false; S.galleryPick=null; S.modalKind="coral"; renderModal();
+    S.draft=c; S.isNew=true; S.pendingDeletes=[]; S.dirty=true; S.confirmClose=false; S.newUploads=[]; S.webOpen=false; S.webBlob=null; S.spOther=false; S.orOther=false; S.dipTouched=false; S.galleryPick=null; S.modalKind="coral"; S.draftOrig=JSON.stringify(c); renderModal();
     setTimeout(()=>{ const n=$("#cf-name"); if(n) n.focus(); },60); },
   comprei(){ const c=S.draft; if(!c||!c.wish) return; const K=catOf(c); delete c.wish; delete c.priority; delete c.maxPrice;
     c.addedAt=today(); c.dippedAt=K.dip?today():""; c.origin=c.origin||""; newFrags(c); snapHistory(c); S.dipTouched=false; S.dirty=true; S.confirmClose=false; renderModal();
     toast("Agora é um habitante. Confira os dados e toque em Salvar alterações."); },
   newcoral(){ const K=catByKey(S.F.habitantes.cat||"corais");
     const c={id:rid("c"),name:"",group:K.groups[0],species:"",origin:"",addedAt:today(),dippedAt:K.dip?today():"",zone:"",notes:"",cover:{},gallery:[],frags:[],history:[]}; newFrags(c); snapHistory(c);
-    S.draft=c; S.isNew=true; S.pendingDeletes=[]; S.dirty=true; S.confirmClose=false; S.newUploads=[]; S.webOpen=false; S.webBlob=null; S.spOther=false; S.orOther=false; S.dipTouched=false; S.galleryPick=null; S.modalKind="coral"; renderModal();
+    S.draft=c; S.isNew=true; S.pendingDeletes=[]; S.dirty=true; S.confirmClose=false; S.newUploads=[]; S.webOpen=false; S.webBlob=null; S.spOther=false; S.orOther=false; S.dipTouched=false; S.galleryPick=null; S.modalKind="coral"; S.draftOrig=JSON.stringify(c); renderModal();
     setTimeout(()=>{ const n=$("#cf-name"); if(n) n.focus(); },60); },
   gpick(el){ const g=(S.draft.gallery||[]).find(x=>x.id===el.dataset.id); if(!g) return; S.light=g.light; S.carTo=el.dataset.id; renderModal(); render(); },
   gdel(el){ const id=el.dataset.id, c=S.draft; c.gallery=(c.gallery||[]).filter(g=>g.id!==id);
@@ -1922,9 +1942,10 @@ const A = {
 };
 document.addEventListener("click", e=>{ if(S.tpOpen&&!(e.target.closest&&e.target.closest("#tankpick"))){ S.tpOpen=false; renderTankPick(); }
   const el=e.target.closest("[data-act]"); if(!el) return; const lk=e.target.closest("a.ccard[href]"); if(lk&&(e.ctrlKey||e.metaKey||e.shiftKey||e.button>0)) return; const f=A[el.dataset.act]; if(!f) return; if(el.dataset.act!=="bgclose") e.preventDefault(); f(el,e); });
-document.addEventListener("keydown", e=>{ if(e.key==="Escape" && S.tpOpen){ S.tpOpen=false; renderTankPick(); return; } if(e.key==="Escape" && S.modalKind && !$("#cropper").innerHTML) closeModal(); });
+document.addEventListener("keydown", e=>{ if(e.key==="Escape" && S.tpOpen){ S.tpOpen=false; renderTankPick(); return; } if(e.key==="Escape" && S.askOpen){ askClose(); return; } if(e.key==="Escape" && S.modalKind && !$("#cropper").innerHTML) closeModal(); });
 document.addEventListener("input", e=>{
   const t=e.target;
+  if(t.closest&&t.closest("#testform")){ S.testDirty=true; return; }
   if(t.id==="q"){ if(S.F[S.view]){ S.F[S.view].q=t.value; render(); } return; }
   if(t.dataset.nc && S.nc && t.tagName!=="SELECT"){ S.nc[t.dataset.nc]=t.value; return; }
   if(t.dataset.tk && S.tk){ S.tk[t.dataset.tk]=t.value; tkLiveUpdate(); return; }
@@ -1988,7 +2009,7 @@ document.addEventListener("submit", async e=>{
     for(const p of PARAMS){ const r=parseNum(fd.get(p.k)); if(r.bad){ toast(`Valor inválido em ${p.l}.`,true); return; } if(r.v!=null){ out[p.k]=r.v; if(r.q) out.qual[p.k]=r.q; } }
     if(!out.date){ toast("Informe a data.",true); return; }
     const id=(S.editTest&&S.editTest.id)||rid("t"); out.updatedAt=new Date().toISOString();
-    try{ await S.db.doc("tests/"+id).set(out); toast("Teste salvo"); closeModal(); }catch(err){ toast(errMsg(err),true); }
+    try{ await S.db.doc("tests/"+id).set(out); toast("Teste salvo"); closeModalNow(); }catch(err){ toast(errMsg(err),true); }
   }
   if(fm.id==="coralform"){
     if(!S.db){ toast("Banco indisponível nesta visualização.",true); return; }
@@ -2049,7 +2070,7 @@ function modalTanks(){
       <div class="mv"><button class="btn sm" data-act="tkup" data-i="${i}" ${i===0?"disabled":""} aria-label="Subir ${esc(t.name)}">↑</button><button class="btn sm" data-act="tkdown" data-i="${i}" ${i===ids.length-1?"disabled":""} aria-label="Descer ${esc(t.name)}">↓</button>
       <button class="btn sm" data-act="tkopen" data-id="${esc(id)}" aria-label="Detalhes de ${esc(t.name)}">✎</button></div></div>`; }).join("");
   return `<div class="overlay" data-act="bgclose"><div class="modal narrow" role="dialog" aria-modal="true" aria-label="Editar aquários">
-    <div class="mhead"><h2>Editar aquários</h2><button class="btn" data-act="close">${orderDirty()&&S.confirm.tkorder?"Descartar ordem?":"Fechar"}</button></div>
+    <div class="mhead"><h2>Editar aquários</h2><button class="btn" data-act="close">Fechar</button></div>
     <div class="mbody">
       <span class="small muted">Toque no aquário para selecionar. Use ↑ ↓ para mudar a ordem no menu e ✎ para ver os detalhes.</span>
       <div class="tklist">${rows}</div>
@@ -2100,7 +2121,7 @@ function modalTank(){
         <button type="button" class="btn danger" id="tk-delgo" data-act="tkdelgo" disabled>Excluir definitivamente</button></div>`}
     </div>`; })():"";
   return `<div class="overlay" data-act="bgclose"><div class="modal narrow" role="dialog" aria-modal="true" aria-label="${isNew?"Novo aquário":"Detalhes do aquário"}">
-    <div class="mhead"><h2>${isNew?"Novo aquário":esc(k.origName)}</h2><button class="btn" data-act="close">${S.confirm.tkclose?"Descartar alterações?":k.from?"Voltar":"Fechar"}</button></div>
+    <div class="mhead"><h2>${isNew?"Novo aquário":esc(k.origName)}</h2><button class="btn" data-act="close">${k.from?"Voltar":"Fechar"}</button></div>
     <form class="mbody" id="tankform">
       <div class="tkphoto"><div class="ph">${k.photo?`<img data-pid="${esc(k.photo)}" src="${esc(imgURL(k.photo))}" alt="">`:`<span class="small">sem foto</span>`}</div>
         <div style="display:grid;gap:6px;justify-items:start"><button type="button" class="btn sm" data-act="tkphoto">${k.photo?"Trocar foto":"Enviar foto"}</button>
