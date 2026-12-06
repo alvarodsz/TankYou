@@ -365,7 +365,7 @@ html,body{overscroll-behavior-y:contain;overscroll-behavior-x:none}
 .rs-headm{display:grid;gap:2px}
 .rs-headm .rs-name{display:block;font-size:22px;line-height:1.15}
 .rs-leg{display:flex;flex-direction:column;gap:3px;margin:8px 0 0;padding:11px 12px;border-radius:14px;font-size:13px;line-height:1.4;border:1px solid transparent}
-.rs-leg.proibido{background:var(--bad-bg);color:var(--bad)}.rs-leg.licenca{background:var(--warn-bg);color:var(--warn)}.rs-leg b{font-size:13.5px}
+.rs-leg.proibido{background:var(--bad-bg);color:var(--bad)}.rs-leg.invasora{background:var(--warn-bg);color:var(--warn)}.rs-leg b{font-size:13.5px}
 .sugg .chip{margin-left:6px;flex:none}
 .rs-tip{display:flex;gap:10px;padding:12px;border-radius:14px;background:var(--band);font-size:13.5px;line-height:1.45}
 .rs-tip .rs-ic{color:var(--accent);margin-top:2px}
@@ -598,12 +598,12 @@ span.price{color:var(--sec);font-weight:700}
 <div class="ptr" id="ptr" role="status" aria-live="polite" aria-label=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><g class="arc" style="transform-origin:12px 12px"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></g></svg></div>
 
 <script src="supabase.js"></script>
-<script src="especies.js?v=12"></script>
+<script src="especies.js?v=13"></script>
 <script>
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.91";
+const APP_VERSION="v1.92";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1346,10 +1346,10 @@ function spInfo(c){ const I=window.SPINFO; if(!I||!c) return null; const idx=spI
   if(ws[0]&&idx[ws[0]]) return {d:idx[ws[0]],lvl:"gen",g:ws[0]};
   const byG=I.byGroup[c.group]; if(byG&&idx[spKeyNorm(byG)]) return {d:idx[spKeyNorm(byG)],lvl:"grupo"};
   return null; }
-/* alerta legal (v1.91): d.leg={k:"proibido"|"licenca",t:texto}; vale para a espécie ou o gênero, nunca por nome ou grupo */
+/* alerta legal (v1.92): d.leg={k:"proibido"|"invasora",t:texto,s:fonte}; vale para a espécie ou o gênero, nunca por nome ou grupo */
 function legOf(c){ const i=spInfo(c); return i&&i.d&&i.d.leg&&(i.lvl==="sp"||i.lvl==="gen")?i.d.leg:null; }
-function legChip(l){ return l?`<span class="chip ${l.k==="proibido"?"bad":"warn"}" title="${esc(l.t)}">${l.k==="proibido"?"Proibido no BR":"Exige licença"}</span>`:""; }
-function legBox(l){ return l?`<div class="rs-leg ${l.k}"><b>${l.k==="proibido"?"Proibido no Brasil":"Só com licença"}</b><span>${esc(l.t)}</span></div>`:""; }
+function legChip(l){ return l?`<span class="chip ${l.k==="proibido"?"bad":"warn"}" title="${esc(l.t)}">${l.k==="proibido"?"Proibido no BR":"Invasora no BR"}</span>`:""; }
+function legBox(l){ return l?`<div class="rs-leg ${l.k}"><b>${l.k==="proibido"?"Proibido no Brasil":"Espécie invasora no Brasil"}</b><span>${esc(l.t)}</span>${l.s?`<span class="small">Fonte: ${esc(l.s)}</span>`:""}</div>`:""; }
 function rsKind(c,d){ if(d) return d.t; const k=catOf(c).k; return k==="peixes"?"fish":k==="anem"?"anem":k==="corais"?"coral":k==="alga"?"alga":"inv"; }
 const HARD=new Set(["lps","sps","nps"]);
 function rsPair(a,ad,b,bd){
