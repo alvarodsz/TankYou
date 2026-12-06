@@ -439,7 +439,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.60";
+const APP_VERSION="v1.61";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1285,6 +1285,9 @@ function setupCarousel(){
   if(S.carTo){ const ids=photosFor(S.draft,S.light); const i=ids.indexOf(S.carTo); S.carTo=null; if(i>0) requestAnimationFrame(()=>{ car.scrollLeft=i*car.clientWidth; }); }
   if(dots){ let t; car.addEventListener("scroll",()=>{ clearTimeout(t); t=setTimeout(()=>{ const i=Math.round(car.scrollLeft/Math.max(1,car.clientWidth)); [...dots.children].forEach((d,k)=>d.classList.toggle("on",k===i)); },60); },{passive:true}); }
 }
+/* setas do carrossel em loop: depois da última volta à primeira, e vice-versa */
+function carGo(d){ const c=$("#car"); if(!c) return; const n=c.children.length, w=Math.max(1,c.clientWidth); if(n<2) return;
+  const i=Math.round(c.scrollLeft/w); c.scrollTo({left:(((i+d)%n)+n)%n*w,behavior:"smooth"}); }
 function renderModal(){
   const m=$("#modal"); if(!S.modalKind){ m.innerHTML=""; document.body.style.overflow=""; modalHistSync(); return; }
   const ov=m.querySelector(".overlay"); const sc=ov?ov.scrollTop:0;
@@ -1596,8 +1599,8 @@ const A = {
     (c.frags||[]).forEach(f=>{ if(f.photos){ for(const l of ["blue","white"]) if(f.photos[l]===id) delete f.photos[l]; } });
     (S.pendingDeletes=S.pendingDeletes||[]).push(id); renderModal(); saveCoral(); toast("Foto removida. Toque em Salvar alterações."); },
   vitlight(el){ S.vitLight=el.dataset.l; try{ localStorage.setItem("ty-vitlight",S.vitLight); }catch(e){} render(); },
-  carprev(){ const c=$("#car"); if(c) c.scrollBy({left:-c.clientWidth,behavior:"smooth"}); },
-  carnext(){ const c=$("#car"); if(c) c.scrollBy({left:c.clientWidth,behavior:"smooth"}); },
+  carprev(){ carGo(-1); },
+  carnext(){ carGo(1); },
   srcdel(el){ srcDelSheet(el.dataset.v); },
   srcpick(el){ if(!S.draft) return; S.draft.source=el.dataset.v; const i=$("#cf-src"); if(i) i.value=el.dataset.v; const b=$("#cf-srcsugg"); if(b){ b.hidden=true; b.innerHTML=""; } saveCoral(200); },
   qty(el){ if(S.polHeld){ S.polHeld=false; return; } if(!S.draft) return; S.draft.qty=Math.max(1,qtyOf(S.draft)+(+el.dataset.d)); renderModal(); saveCoral(900); },
