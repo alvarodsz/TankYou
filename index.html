@@ -437,7 +437,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.55";
+const APP_VERSION="v1.56";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1044,7 +1044,7 @@ document.addEventListener("keydown",e=>{ if(!S.vw) return; if(e.key==="Escape"){
 function modalHistSync(){ const want=S.modalKind==="coral"; if(want&&!S.histModal){ try{ history.pushState({ty:"ficha"},"",location.href); S.histModal=true; }catch(e){} } else if(!want&&S.histModal){ S.histModal=false; S.ignorePop=true; history.back(); } }
 window.addEventListener("popstate",()=>{ if(S.ignorePop){ S.ignorePop=false; return; } if(S.vw){ S.vw.hist=false; closeViewer(); return; } if(!S.histModal) return; S.histModal=false;
   if(S.modalKind!=="coral") return; if(S.dirty&&!S.isNew){ S.confirmClose=true; renderModal(); toast("Há alterações não salvas. Salve ou descarte antes de sair.",true); return; } closeModal(); if(S.modalKind==="coral") renderModal(); });
-function openCoral(id){ const c=S.allCorals.find(x=>x.id===id); if(!c) return; S.moveTo=null; S.moveToday=false; S.draft=clone(c); S.isNew=false; S.pendingDeletes=[]; S.dirty=false; S.confirmClose=false; S.newUploads=[]; S.webOpen=false; S.webBlob=null; S.spOther=false; S.orOther=false; S.dipTouched=false; S.galleryPick=null; S.modalKind="coral"; renderModal(); }
+function openCoral(id){ const c=S.allCorals.find(x=>x.id===id); if(!c) return; S.merge=null; S.moveTo=null; S.moveToday=false; S.draft=clone(c); S.isNew=false; S.pendingDeletes=[]; S.dirty=false; S.confirmClose=false; S.newUploads=[]; S.webOpen=false; S.webBlob=null; S.spOther=false; S.orOther=false; S.dipTouched=false; S.galleryPick=null; S.modalKind="coral"; renderModal(); }
 function gallerySorted(c){ return (c.gallery||[]).slice().sort((a,b)=>a.d<b.d?1:-1); }
 function growthSVG(h){
   if(!h||h.length<2) return `<div class="nodata">O gráfico de crescimento aparece a partir da segunda contagem de pólipos.</div>`;
@@ -1143,55 +1143,62 @@ function mergeCands(c){ const g=genusOf(c), k=catOf(c).k; if(!g||c.wish) return 
     .sort((a,b)=>((spKey(b)===sp)-(spKey(a)===sp))||abc(a.name||"",b.name||"")); }
 function ridTime(id){ const n=parseInt(String(id||"").slice(1,-4),36); return isFinite(n)?n:Infinity; }
 function olderFirst(a,b){ const x=a.addedAt||"9999", y=b.addedAt||"9999"; return x<y?-1:x>y?1:ridTime(a.id)-ridTime(b.id); }
-function mergeBox(c){ const n=mergeCands(c).length; if(!n) return "";
-  return `<div class="card movebox edit"><div class="field"><label>Aglutinar duplicados</label><span class="small muted">${n} ${n===1?"outro":"outros"} do mesmo gênero neste aquário. Junte os repetidos num só: fotos e ${U(catOf(c),2)} vêm junto.</span></div>
+function mergeBox(c){ if(S.merge) return ""; const n=mergeCands(c).length; if(!n) return "";
+  return `<div class="card movebox edit"><div class="field"><label>Aglutinar duplicados</label><span class="small muted">${n} ${n===1?"outro":"outros"} do mesmo gênero neste aquário. Você vê uma prévia antes de confirmar.</span></div>
     <div class="toolbar"><button class="btn sm" type="button" data-act="mergeopen">Aglutinar…</button></div></div>`; }
-function buildMerge(list){ // list: corais completos, o 1º é o mais antigo
+function buildMerge(list){ // list[0] = coral de origem (onde a ação foi aberta); os outros entram como mudas novas
   const K=catOf(list[0]); const base=clone(list[0]); delete base.id; const today_=today();
-  base.gallery=(base.gallery||[]).slice(); base.frags=(base.frags||[]).slice(); base.cover=Object.assign({},base.cover);
-  const gids=new Set(base.gallery.map(g=>g.id)), labels=new Set(base.frags.map(f=>normTxt(f.label||"")));
+  base.gallery=(base.gallery||[]).slice(); base.cover=Object.assign({},base.cover);
+  const coverOf=o=>{ const cv=o.cover||{}; const ph={}; for(const l of ["blue","white"]) if(cv[l]&&(o.gallery||[]).some(g=>g.id===cv[l])) ph[l]=cv[l]; return ph; };
+  base.frags=(base.frags||[]).map(f=>clone(f));
+  if(base.frags.length===1&&!Object.keys(base.frags[0].photos||{}).length){ const ph=coverOf(list[0]); if(Object.keys(ph).length){ base.frags[0].photos=ph; base.frags[0].photoDate=base.frags[0].photoDate||((base.gallery.find(g=>g.id===Object.values(ph)[0])||{}).d||""); } }
+  const gids=new Set(base.gallery.map(g=>g.id));
   const notes=[String(base.notes||"").trim()].filter(Boolean); let qty=qtyOf(list[0]);
   base.merged=(base.merged||[]).slice();
   for(const o of list.slice(1)){
     for(const g of (o.gallery||[])) if(!gids.has(g.id)){ gids.add(g.id); base.gallery.push(clone(g)); }
     for(const l of ["blue","white"]) if(!base.cover[l]&&o.cover&&o.cover[l]) base.cover[l]=o.cover[l];
-    for(const f0 of (o.frags||[])){ const f=clone(f0); let lb=f.label||""; if(!lb||labels.has(normTxt(lb))){ let i=base.frags.length+1; do{ lb=Ucap(K,1)+" "+i++; }while(labels.has(normTxt(lb))); f.label=lb; } labels.add(normTxt(lb)); base.frags.push(f); }
+    const fr=(o.frags||[]).map(f=>clone(f)); const ph=coverOf(o);
+    if(fr.length===1&&!Object.keys(fr[0].photos||{}).length&&Object.keys(ph).length){ fr[0].photos=ph; fr[0].photoDate=fr[0].photoDate||(((o.gallery||[]).find(g=>g.id===Object.values(ph)[0])||{}).d||""); }
+    for(const f of fr){ f.label=Ucap(K,1)+" "+(base.frags.length+1); base.frags.push(f); }
     for(const k of ["species","origin","source","zone","quarantine","dippedAt"]) if(!base[k]&&o[k]) base[k]=o[k];
     const nt=String(o.notes||"").trim(); if(nt&&!notes.includes(nt)) notes.push(nt);
     qty+=qtyOf(o);
     base.merged.push({id:o.id,name:o.name||"",addedAt:o.addedAt||"",at:today_});
   }
   base.notes=notes.join("\n\n"); if(K.qty) base.qty=qty;
-  if(K.frags) snapHistory(base); base.updatedAt=new Date().toISOString(); return base; }
+  if(K.frags) snapHistory(base); return base; }
 function mergeSheet(){ const c0=S.draft; if(!c0) return; if(S.dirty){ toast("Salve ou descarte as alterações antes de aglutinar.",true); return; }
   const me=S.allCorals.find(x=>x.id===c0.id); if(!me) return; const cands=mergeCands(me); if(!cands.length){ toast("Nenhum outro do mesmo gênero neste aquário."); return; }
-  const host=$("#cropper"); const K=catOf(me); const sp=spKey(me); const sel=new Set(cands.filter(x=>spKey(x)===sp&&normTxt(x.name||"")===normTxt(me.name||"")).map(x=>x.id)); let step=1, busy=false;
+  const host=$("#cropper"); const K=catOf(me); const sp=spKey(me); const sel=new Set();
   const close=()=>{ host.innerHTML=""; };
   const thumb=x=>{ const cv=coverFor(x,"blue")||coverFor(x,"white"); return cv?`<img src="${esc(imgURL(cv.id))}" alt="" loading="lazy">`:`<span class="mgini">${esc(initials(x.name))}</span>`; };
   const info=x=>{ const g=(x.gallery||[]).length, f=(x.frags||[]).length; return `Entrada ${fmtDate(x.addedAt)} · ${g} foto${g===1?"":"s"}${K.frags?` · ${f} ${U(K,f)}`:""}${K.qty?` · ${qtyOf(x)} un.`:""}`; };
-  const draw=()=>{ const picked=[me,...cands.filter(x=>sel.has(x.id))].sort(olderFirst);
-    let body;
-    if(step===1){ body=`<span class="small muted">Marque os que são o mesmo ${esc(K.one)} cadastrado mais de uma vez. Aparecem os do mesmo gênero (${esc(genusOf(me).charAt(0).toUpperCase()+genusOf(me).slice(1))}) neste aquário.</span>
+  const draw=()=>{ host.innerHTML=`<div class="overlay crop-ov sheet-ov"><div class="modal narrow sheet" role="dialog" aria-modal="true" aria-label="Aglutinar duplicados">
+      <div class="mhead"><h2>Aglutinar em ${esc(me.name||"este")}</h2></div><div class="mbody">
+      <span class="small muted">Marque os cadastros repetidos. Eles entram neste como ${K.frags?`${U(K,2)} novas, com as fotos deles`:"um só"}.</span>
       <div class="mglist">${cands.map(x=>`<label class="mgrow"><input type="checkbox" data-mg="${esc(x.id)}" ${sel.has(x.id)?"checked":""}><span class="mgth">${thumb(x)}</span><span class="mgtx"><b>${esc(x.name||"Sem nome")}</b><span class="small muted">${spKey(x)===sp?"":esc(x.species||"")+" · "}${info(x)}</span></span></label>`).join("")}</div>
-      <div class="toolbar"><button class="btn primary sm" type="button" data-mgo="next" ${sel.size?"":"disabled"}>Continuar${sel.size?` (${sel.size+1} em 1)`:""}</button><button class="btn ghost sm" type="button" data-mgo="no">Cancelar</button></div>`; }
-    else { const keep=picked[0], gone=picked.slice(1), r=buildMerge(picked); const g=(r.gallery||[]).length, f=(r.frags||[]).length;
-      body=`<div class="mgsum"><span class="small muted">Mantido (o mais antigo)</span><div class="mgrow"><span class="mgth">${thumb(keep)}</span><span class="mgtx"><b>${esc(keep.name||"Sem nome")}</b><span class="small muted">${info(keep)}</span></span></div></div>
-        <div class="mgsum"><span class="small muted">Serão unificados nele (${gone.length})</span>${gone.map(x=>`<div class="mgrow"><span class="mgth">${thumb(x)}</span><span class="mgtx"><b>${esc(x.name||"Sem nome")}</b><span class="small muted">${info(x)}</span></span></div>`).join("")}</div>
-        <p class="small">${gone.length===1?"O outro cadastro será unificado":`Os outros ${gone.length} cadastros serão unificados`} em um só após a confirmação, com ${g} foto${g===1?"":"s"}${K.frags?` e ${f} ${U(K,f)}`:""}${K.qty?` e ${r.qty} unidades`:""}.</p>
-        <p class="small mgwarn"><b>Ação irreversível.</b></p>
-        <div class="toolbar"><button class="btn primary sm danger-bg" type="button" data-mgo="go" ${busy?"disabled":""}>${busy?"Aglutinando…":`Aglutinar ${picked.length} em 1`}</button><button class="btn ghost sm" type="button" data-mgo="back" ${busy?"disabled":""}>Voltar</button></div>`; }
-    host.innerHTML=`<div class="overlay crop-ov sheet-ov"><div class="modal narrow sheet" role="dialog" aria-modal="true" aria-label="Aglutinar duplicados">
-      <div class="mhead"><h2>${step===1?"Aglutinar duplicados":"Confirmar aglutinação"}</h2></div><div class="mbody">${body}</div></div></div>`;
+      <div class="toolbar"><button class="btn primary sm" type="button" data-mgo="next" ${sel.size?"":"disabled"}>Ver prévia${sel.size?` (${sel.size+1} em 1)`:""}</button><button class="btn ghost sm" type="button" data-mgo="no">Cancelar</button></div></div></div></div>`;
     host.querySelectorAll("input[data-mg]").forEach(i=>i.addEventListener("change",e=>{ e.stopPropagation(); if(i.checked) sel.add(i.dataset.mg); else sel.delete(i.dataset.mg); draw(); }));
-    host.querySelectorAll("button[data-mgo]").forEach(b=>b.addEventListener("click",async e=>{ e.stopPropagation(); const a=b.dataset.mgo;
-      if(a==="no"){ close(); return; } if(a==="next"){ if(sel.size){ step=2; draw(); } return; } if(a==="back"){ step=1; draw(); return; }
-      if(a==="go"&&!busy){ busy=true; draw(); const keep=picked[0], gone=picked.slice(1); const data=buildMerge(picked);
-        try{ await S.db.doc("corals/"+keep.id).set(data); }
-        catch(err){ busy=false; draw(); toast(errMsg(err)+" Nada foi apagado.",true); return; }
-        let fail=0; for(const x of gone){ try{ await S.db.doc("corals/"+x.id).delete(); }catch(_){ fail++; } }
-        close(); S.dirty=false; S.confirmClose=false; openCoral(keep.id); if(!S.draft||S.draft.id!==keep.id){ S.draft=Object.assign({id:keep.id},clone(data)); S.modalKind="coral"; renderModal(); }
-        render(); toast(fail?`Fotos e ${U(K,2)} juntadas, mas ${fail} cadastro${fail===1?"":"s"} não ${fail===1?"foi apagado":"foram apagados"}. Tente de novo.`:`${picked.length} cadastros aglutinados em ${keep.name||"um só"}`,!!fail); } })); };
+    host.querySelectorAll("button[data-mgo]").forEach(b=>b.addEventListener("click",e=>{ e.stopPropagation(); const a=b.dataset.mgo;
+      if(a==="no"){ close(); return; }
+      if(a==="next"&&sel.size){ const others=cands.filter(x=>sel.has(x.id)).sort(olderFirst); close();
+        S.draft=Object.assign({id:me.id},buildMerge([me,...others])); S.merge={ids:others.map(x=>x.id),names:others.map(x=>x.name||"Sem nome")};
+        S.dirty=true; S.confirmClose=false; renderModal(); const ov=$(".overlay"); if(ov) ov.scrollTop=0;
+        toast("Prévia: confira e toque em Confirmar ou Desfazer."); } })); };
   draw(); }
+function mergeBar(){ const n=S.merge.ids.length;
+  return `<div class="mfoot dirty edit" id="savebar"><span class="st">${S.saving?"Aglutinando…":`Prévia: ${n+1} em 1. Ação irreversível.`}</span>
+    <button class="btn ghost" data-act="mergeundo" ${S.saving?"disabled":""}>Desfazer</button>
+    <button class="btn primary danger-bg" data-act="savecoral" ${S.saving?"disabled":""}>Confirmar</button></div>`; }
+function mergeUndo(){ S.merge=null; const fresh=S.draft&&S.allCorals.find(c=>c.id===S.draft.id); if(fresh) S.draft=clone(fresh); S.dirty=false; S.confirmClose=false; renderModal(); toast("Aglutinação desfeita. Nada foi alterado."); }
+async function mergeCommit(){ const m=S.merge; if(!m||!S.draft||S.saving) return; const id=S.draft.id; const c=clone(S.draft); delete c.id; c.updatedAt=new Date().toISOString();
+  S.saving=true; updateSaveBar();
+  try{ await S.db.doc("corals/"+id).set(c); }
+  catch(e){ S.saving=false; updateSaveBar(); toast(errMsg(e)+" Nada foi apagado.",true); return; }
+  let fail=0; for(const x of m.ids){ try{ await S.db.doc("corals/"+x).delete(); }catch(_){ fail++; } }
+  S.merge=null; S.saving=false; S.dirty=false; S.confirmClose=false; renderModal(); render();
+  toast(fail?`Aglutinado, mas ${fail} cadastro${fail===1?"":"s"} não ${fail===1?"foi apagado":"foram apagados"}. Apague manualmente.`:`${m.ids.length+1} cadastros aglutinados`,!!fail); }
 function modalWish(){
   const c=S.draft; const K=catOf(c);
   return `<div class="overlay" data-act="bgclose"><div class="modal narrow" role="dialog" aria-modal="true" aria-label="${esc(c.name||"Wishlist")}">
@@ -1276,7 +1283,7 @@ function closeModal(){
   if(S.modalKind==="tanks"){ if(orderDirty()&&!armConfirm("tkorder")){ renderModal(); return; } S.tkOrder=null; closeModalNow(); return; }
   if(S.modalKind==="coral" && S.isNew && !String(S.draft.name||"").trim() && !(S.newUploads||[]).length){ S.dirty=false; closeModalNow(); return; }
   if(S.modalKind==="coral" && S.dirty){ S.confirmClose=true; renderModal(); return; } closeModalNow(); }
-function closeModalNow(){ if(S.logC){ $("#cropper").innerHTML=""; S.logC=null; } S.pendingDeletes=[]; if(S.isNew&&S.newUploads&&S.newUploads.length&&S.sb){ S.sb.storage.from("photos").remove(S.newUploads).catch(()=>{}); } S.isNew=false; if(S.modalKind==="newcoral"&&S.nc&&S.nc.uploads.length&&S.sb){ S.sb.storage.from("photos").remove(S.nc.uploads).catch(()=>{}); S.nc.uploads=[]; } S.modalKind=null; S.draft=null; S.editTest=null; S.confirm={}; S.dirty=false; S.confirmClose=false; S.newUploads=[]; renderModal(); }
+function closeModalNow(){ S.merge=null; if(S.logC){ $("#cropper").innerHTML=""; S.logC=null; } S.pendingDeletes=[]; if(S.isNew&&S.newUploads&&S.newUploads.length&&S.sb){ S.sb.storage.from("photos").remove(S.newUploads).catch(()=>{}); } S.isNew=false; if(S.modalKind==="newcoral"&&S.nc&&S.nc.uploads.length&&S.sb){ S.sb.storage.from("photos").remove(S.nc.uploads).catch(()=>{}); S.nc.uploads=[]; } S.modalKind=null; S.draft=null; S.editTest=null; S.confirm={}; S.dirty=false; S.confirmClose=false; S.newUploads=[]; renderModal(); }
 
 /* ---------- saving ---------- */
 const saveT={}, pending={}, chains={};
@@ -1314,6 +1321,7 @@ function suggHTML(q){ const n=normTxt(q).trim(); if(n.length<3) return "";
 function updateSugg(q){ const b=$("#cf-sugg"); if(!b) return; const h=suggHTML(q); b.innerHTML=h; b.hidden=!h; if(h) requestAnimationFrame(()=>{ const ov=b.closest(".overlay"), bar=$("#savebar"); if(!ov) return; const r=b.getBoundingClientRect(), lim=(bar?bar.getBoundingClientRect().top:innerHeight)-8; if(r.bottom>lim) ov.scrollTop+=Math.min(r.bottom-lim, r.top-80); }); }
 function saveCoral(){ if(!S.draft) return; S.dirty=true; S.confirmClose=false; updateSaveBar(); }
 function saveBar(){
+  if(S.merge) return mergeBar();
   if(S.isNew&&!S.confirmClose){ const w=S.draft&&S.draft.wish; return `<div class="mfoot dirty edit" id="savebar"><span class="st">${S.saving?"Adicionando…":w?"Ainda não adicionado à Wishlist":"Novo habitante ainda não adicionado"}</span>
     <button class="btn ghost" data-act="discard" data-close="1" ${S.saving?"disabled":""}>Cancelar</button>
     <button class="btn primary" data-act="savecoral" ${S.saving?"disabled":""}>${w?"Adicionar à Wishlist":"Adicionar habitante"}</button></div>`; }
@@ -1327,6 +1335,7 @@ function saveBar(){
 }
 function updateSaveBar(){ const b=$("#savebar"); if(b) b.outerHTML=saveBar(); }
 async function saveCoralNow(){
+  if(S.merge){ await mergeCommit(); return; }
   if(!S.draft||!S.dirty||S.saving) return;
   if(!String(S.draft.name||"").trim()){ S.confirmClose=false; renderModal(); toast("Informe o nome.",true); setTimeout(()=>{ const n=$("#cf-name"); if(n) n.focus(); },60); return; }
   const id=S.draft.id; const c=clone(S.draft); delete c.id; c.updatedAt=new Date().toISOString();
@@ -1338,6 +1347,7 @@ async function saveCoralNow(){
   finally{ S.saving=false; if(S.modalKind==="coral") renderModal(); }
 }
 async function discardCoral(){
+  S.merge=null;
   const up=(S.newUploads||[]).slice(); S.newUploads=[];
   if(up.length&&S.sb){ try{ await S.sb.storage.from("photos").remove(up); }catch(_){} }
   if(S.isNew){ S.dirty=false; S.confirmClose=false; return; }
@@ -1542,6 +1552,7 @@ const A = {
   edittest(el){ const t=S.tests.find(x=>x.id===el.dataset.id); if(!t) return; S.editTest=clone(t); S.modalKind="test"; renderModal(); },
   async deltest(){ if(!armConfirm("test")){ renderModal(); return; } const id=S.editTest.id; try{ await S.db.doc("tests/"+id).delete(); toast("Teste apagado"); closeModal(); }catch(e){ toast(errMsg(e),true); } },
   mergeopen(){ mergeSheet(); },
+  mergeundo(){ mergeUndo(); },
   cancelmove(){ S.moveTo=null; S.moveToday=false; renderModal(); },
   async domove(){ const to=S.tanks.find(t=>t.id===S.moveTo); if(!to||!S.draft||S.saving) return;
     if(!String(S.draft.name||"").trim()){ toast("Informe o nome.",true); return; }
