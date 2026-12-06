@@ -73,38 +73,41 @@ begin
   return r;
 end $$;
 
+-- v1.74: lê old/new via to_jsonb, porque tanks não tem tank_id (referência direta quebrava todo insert/update/delete de aquário)
 create or replace function private.audit_row() returns trigger language plpgsql security definer set search_path='' as $$
 declare ent text := case tg_table_name when 'corals' then 'coral' when 'tests' then 'test' else 'tank' end;
-  d jsonb; nm text; ch jsonb; act text; tk text;
+  o jsonb := case when tg_op in ('UPDATE','DELETE') then to_jsonb(old) end;
+  n jsonb := case when tg_op in ('INSERT','UPDATE') then to_jsonb(new) end;
+  d jsonb; nm text; ch jsonb; act text; tk text; rid text;
 begin
-  d := case when tg_op='DELETE' then old.data else new.data end;
+  d := case when tg_op='DELETE' then o->'data' else n->'data' end;
+  rid := case when tg_op='DELETE' then o->>'id' else n->>'id' end;
   nm := case when ent='test' then concat_ws(' ', d->>'date', d->>'time') else d->>'name' end;
-  tk := case when ent='tank' then (case when tg_op='DELETE' then old.id else new.id end)
-             when tg_op='DELETE' then old.tank_id else new.tank_id end;
+  tk := case when ent='tank' then rid when tg_op='DELETE' then o->>'tank_id' else n->>'tank_id' end;
   if tg_op='INSERT' then
     act := 'create';
     ch := case when ent='coral' then jsonb_build_array(jsonb_strip_nulls(jsonb_build_object('group',d->'group','species',d->'species','origin',d->'origin','wish',d->'wish')))
-               when ent='test' then jsonb_build_array(d - 'updatedAt') else jsonb_build_array(d - 'updatedAt') end;
-    insert into public.audit_log(tank_id,entity,entity_id,name,action,changes) values (tk,ent,new.id,nm,act,ch);
+               else jsonb_build_array(d - 'updatedAt') end;
+    insert into public.audit_log(tank_id,entity,entity_id,name,action,changes) values (tk,ent,rid,nm,act,ch);
   elsif tg_op='UPDATE' then
-    ch := private.jdiff(old.data, new.data);
+    ch := private.jdiff(o->'data', n->'data');
     act := 'update';
-    if ent<>'tank' and old.tank_id is distinct from new.tank_id then
+    if ent<>'tank' and (o->>'tank_id') is distinct from (n->>'tank_id') then
       ch := jsonb_build_array(jsonb_build_object('k','tank',
-              'o',(select t.data->>'name' from public.tanks t where t.id=old.tank_id),
-              'n',(select t.data->>'name' from public.tanks t where t.id=new.tank_id))) || ch;
+              'o',(select t.data->>'name' from public.tanks t where t.id=o->>'tank_id'),
+              'n',(select t.data->>'name' from public.tanks t where t.id=n->>'tank_id'))) || ch;
       act := 'move';
     end if;
     -- v1.71: remover do aquário (data.gone = {reason, at}) e voltar ao aquário
     if ent='coral' then
-      if private.jnorm(old.data->'gone') is null and private.jnorm(new.data->'gone') is not null then act := 'remove';
-      elsif private.jnorm(old.data->'gone') is not null and private.jnorm(new.data->'gone') is null then act := 'restore';
+      if private.jnorm(o->'data'->'gone') is null and private.jnorm(n->'data'->'gone') is not null then act := 'remove';
+      elsif private.jnorm(o->'data'->'gone') is not null and private.jnorm(n->'data'->'gone') is null then act := 'restore';
       end if;
     end if;
     if jsonb_array_length(ch)=0 then return null; end if;
-    insert into public.audit_log(tank_id,entity,entity_id,name,action,changes) values (tk,ent,new.id,nm,act,ch);
+    insert into public.audit_log(tank_id,entity,entity_id,name,action,changes) values (tk,ent,rid,nm,act,ch);
   else
-    insert into public.audit_log(tank_id,entity,entity_id,name,action,snapshot) values (tk,ent,old.id,nm,'delete',old.data);
+    insert into public.audit_log(tank_id,entity,entity_id,name,action,snapshot) values (tk,ent,rid,nm,'delete',o->'data');
   end if;
   return null;
 end $$;

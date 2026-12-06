@@ -551,7 +551,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.77";
+const APP_VERSION="v1.78";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1366,7 +1366,7 @@ function rsCompatHTML(c,ci,cp){ const k=rsKind(c,ci&&ci.d); const tk=curTank(); 
     <div class="rs-cmp">${cp.near.length?`<div class="card rs-near"><div class="rs-ch ok">${rsI("ok")}${nearT}<span class="num">${cp.near.length}</span></div>${rsList(cp.near,true,all?0:8)}</div>`:""}
     ${cp.far.length?`<div class="card rs-far"><div class="rs-ch bad">${rsI("no")}${farT}<span class="num">${cp.far.length}</span></div>${rsList(cp.far,false,all?0:6)}${!all&&cp.far.length>6?`<button class="btn sm rs-allbtn" data-act="rsall">Ver todos (${cp.far.length})</button>`:""}</div>`:""}</div></div>`; }
 function modalResumo(){ const c=S.allCorals.find(x=>x.id===S.rsId); if(!c) return ""; const info=spInfo(c); const K=catOf(c); const tk=S.tanks.find(t=>t.id===tankOf("corals",c.id))||curTank(); const G=c.gone;
-  const slides=photosFor(c,S.light); const main=slides.length?`<div class="carwrap"><div class="car" id="car">${slides.map((id,i)=>`<div class="slide"><div class="ph"><img data-pid="${esc(id)}" src="${esc(imgURL(id))}" alt="Foto ${i+1} de ${slides.length}" ${i>1?'loading="lazy"':""}>${(c.gallery||[]).some(g=>g.id===id&&g.ref)?`<span class="tag tagref">referência</span>`:""}</div></div>`).join("")}</div>${slides.length>1?`<button class="carnav prev" type="button" data-act="carprev" aria-label="Foto anterior">‹</button><button class="carnav next" type="button" data-act="carnext" aria-label="Próxima foto">›</button>`:""}</div>${slides.length>1?`<div class="dots" id="cardots">${slides.map((_,i)=>`<span class="${i===0?"on":""}"></span>`).join("")}</div>`:""}`:photoBox(c,S.light);
+  const slides=photosFor(c,S.light); const main=slides.length?`<div class="carwrap"><div class="car" id="car">${slides.map((id,i)=>`<div class="slide"><div class="ph"><img data-pid="${esc(id)}" src="${esc(imgURL(id))}" alt="Foto ${i+1} de ${slides.length}" ${i>1?'loading="lazy"':""}>${(c.gallery||[]).some(g=>g.id===id&&g.ref)?`<span class="tag tagref">referência</span>`:""}</div></div>`).join("")}</div>${slides.length>1?`<button class="carnav prev" type="button" data-act="carprev" aria-label="Foto anterior">‹</button><button class="carnav next" type="button" data-act="carnext" aria-label="Próxima foto">›</button>`:""}</div>${slides.length>1?`<div class="dots" id="cardots">${slides.map((_,i)=>`<span class="${i===0?"on":""}"></span>`).join("")}</div>`:""}`:tapPh(photoBox(c,S.light),`data-act="rsphadd" aria-label="Enviar foto"`);
   const lvl=info&&info.lvl!=="sp"?`<span class="small muted">${info.lvl==="gen"?"Dados do gênero":info.lvl==="grupo"?"Dados gerais do grupo":"Pelo nome"} · confira a espécie no lápis</span>`:"";
   const cp=info?rsCompat(c,info):{near:[],far:[]}; S.rsCp=cp;
   const head=`<h2 class="rs-name">${esc(c.name||"Sem nome")}</h2><div class="small muted">${c.species?`<i>${esc(c.species.replace(/ \(.*\)$/,""))}</i>${/\(/.test(c.species)?" ("+esc(c.species.replace(/^.*\(|\)$/g,""))+")":""} · `:""}${esc(GROUP_SHORT[c.group]||K.l)}</div>
@@ -1425,7 +1425,7 @@ function growthSVG(h){
 function carMain(c,gal){
   const slides=photosFor(c,S.light);
   let main;
-  if(slides.length<1) main=photoBox(c,S.light);
+  if(slides.length<1) main=tapPh(photoBox(c,S.light),`data-act="phadd" aria-label="Enviar foto"`);
   else {
     const meta=id=>gal.find(g=>g.id===id)||{};
     const slideHTML=(id,i,cl)=>{ const m=meta(id); return `<div class="slide${cl?" clone":""}"${cl?' aria-hidden="true"':""}><div class="ph"><img data-pid="${esc(id)}" src="${esc(imgURL(id))}" alt="Foto ${i+1} de ${slides.length}" ${i>1&&!cl?'loading="lazy"':""}>${m.d?`<span class="tag">${i===0?"Capa · ":""}${fmtDate(m.d)}${m.frag?" · "+esc((fragById(m.frag)||{}).label||"muda"):""}</span>`:(i===0?`<span class="tag">Capa</span>`:"")}${m.ref?`<span class="tag tagref">referência</span>`:""}</div></div>`; };
@@ -2019,6 +2019,8 @@ const A = {
   fclear(){ const F=S.F[S.view]; if(!F) return; Object.assign(F,{sort:"name",group:"",photo:"",store:"",prio:""}); saveF(); render(); },
   open(el){ openResumo(el.dataset.id); },
   rsedit(){ const id=S.rsId; closeRsMap(); openCoral(id); },
+  rsphadd(){ const id=S.rsId; closeRsMap(); openCoral(id); photoAskFlow(); },
+  phadd(){ photoAskFlow(); },
   rsmap(){ openRsMap(); },
   rsall(){ S.rsAll=true; renderModal(); },
   close(){ closeModal(); },
