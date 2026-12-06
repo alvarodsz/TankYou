@@ -749,7 +749,7 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.114";
+const APP_VERSION="v1.115";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1544,7 +1544,7 @@ function cropperBack(){ const h=$("#cropper"); if(!h||!h.innerHTML) return false
   if(S.rsMap){ closeRsMap(); return true; }
   const b=h.querySelector('#cr-cancel,[data-sd="no"],[data-act="lgclose"],[data-pk=""],[data-l=""],[data-mgo="no"],[data-gn="no"],[data-bt="no"]');
   if(b) b.click(); else h.innerHTML=""; if(S.logC&&!h.innerHTML) S.logC=null; return true; }
-function openCoral(id){ const c=S.allCorals.find(x=>x.id===id); if(!c) return; S.merge=null; S.moveTo=null; S.moveToday=false; S.draft=clone(c); S.isNew=false; S.pendingDeletes=[]; S.dirty=false; S.confirmClose=false; S.newUploads=[]; S.webOpen=false; S.webBlob=null; S.spOther=false; S.orOther=false; S.dipTouched=false; S.galleryPick=null; S.modalKind="coral"; renderModal(); }
+function openCoral(id){ const c=S.allCorals.find(x=>x.id===id); if(!c) return; S.merge=null; S.moveTo=null; S.moveToday=false; S.draft=clone(c); S.isNew=false; S.pendingDeletes=[]; S.dirty=false; S.confirmClose=false; S.newUploads=[]; S.webOpen=false; S.webBlob=null;S.webUrl=""; S.spOther=false; S.orOther=false; S.dipTouched=false; S.galleryPick=null; S.modalKind="coral"; renderModal(); }
 /* ---------- ficha-resumo (v1.62): abre ao tocar no habitante; o lápis leva à ficha de edição ---------- */
 let SPIDX=null;
 function spKeyNorm(s){ return normTxt(s).replace(/\s+/g," ").trim(); }
@@ -2447,12 +2447,12 @@ async function importBlob(blob,light,srcUrl){
   let src; try{ src=await loadImage(blob); }catch(e){ toast("Formato de imagem não suportado.",true); return; }
   const cv=await openCropper(src); if(!cv) return;
   const id=await uploadCanvas(cv); if(!id) return;
-  if(S.modalKind==="newcoral"&&S.nc){ S.nc.uploads.push(id); S.nc.cover[light]=id; S.nc.gallery.push({id,light,d:today(),ref:true,src:srcUrl||""}); S.webBlob=null; S.webOpen=false; renderModal(); toast("Foto de referência adicionada."); return; }
+  if(S.modalKind==="newcoral"&&S.nc){ S.nc.uploads.push(id); S.nc.cover[light]=id; S.nc.gallery.push({id,light,d:today(),ref:true,src:srcUrl||""}); S.webBlob=null;S.webUrl=""; S.webOpen=false; renderModal(); toast("Foto de referência adicionada."); return; }
   if(!S.draft) return;
   (S.newUploads=S.newUploads||[]).push(id);
   const c=S.draft; c.cover=Object.assign({},c.cover,{[light]:id}); c.gallery=c.gallery||[];
   c.gallery.push({id,light,d:today(),ref:true,src:srcUrl||""});
-  S.light=light; S.galleryPick=null; S.webBlob=null; S.webOpen=false; renderModal(); saveCoral();
+  S.light=light; S.galleryPick=null; S.webBlob=null;S.webUrl=""; S.webOpen=false; renderModal(); saveCoral();
   toast("Foto de referência adicionada. Toque em Salvar alterações.");
 }
 function webPanel(c){
@@ -2463,16 +2463,27 @@ function webPanel(c){
     <ol class="small muted steps"><li>Abra o Google Imagens (já pesquisando o nome).</li><li>Toque e segure a foto escolhida → <b>Copiar endereço da imagem</b> ou <b>Copiar imagem</b>.</li><li>Volte aqui e cole abaixo.</li></ol>
     <a class="btn" href="${esc(g)}" target="_blank" rel="noopener">Abrir Google Imagens: “${esc(q)}”</a>
     <div class="field"><label for="web-url">Link da imagem (ou toque e segure para colar a imagem)</label>
-      <input id="web-url" type="url" inputmode="url" placeholder="https://…" autocomplete="off"></div>
-    <div class="row"><button class="btn sm ghost" data-act="webpaste">Colar da área de transferência</button><span class="small muted" id="web-status">${S.webBlob?"Imagem colada, pronta para importar.":""}</span></div>
+      <input id="web-url" type="url" inputmode="url" placeholder="https://…" autocomplete="off" value="${esc(S.webUrl||"")}"></div>
+    <div class="row"><button class="btn sm ghost" data-act="webpaste">Colar da área de transferência</button></div><div class="small muted" id="web-status" role="status">${S.webBlob?"Imagem pronta. Escolha abaixo: foto azul ou branca.":"Cole o link: a imagem é baixada sozinha."}</div><img id="web-prev" alt="" style="display:${S.webBlob?"block":"none"};max-width:120px;max-height:120px;border-radius:10px;margin:4px 0" ${S.webBlob?`src="${S.webPrev||""}"`:""}>
     <div class="row"><button class="btn sm" data-act="webimport" data-l="blue"><span class="dot blue"></span>Usar como foto azul</button><button class="btn sm" data-act="webimport" data-l="white"><span class="dot white"></span>Usar como foto branca</button></div>
     <span class="small muted">Fotos da internet ficam marcadas como <b>referência</b> e não substituem a foto real da muda.</span>
   </div>`;
 }
+function webSt(msg,err){ const st=document.getElementById("web-status"); if(st){ st.textContent=msg; st.style.color=err?"var(--bad)":""; } }
+function webPrev(blob){ try{ if(S.webPrev) URL.revokeObjectURL(S.webPrev); S.webPrev=blob?URL.createObjectURL(blob):""; }catch(_){ S.webPrev=""; } const im=document.getElementById("web-prev"); if(im){ if(S.webPrev){ im.src=S.webPrev; im.style.display="block"; } else im.style.display="none"; } }
+let webSeq=0;
+async function webLoadUrl(url){
+  const my=++webSeq; S.webBlob=null;S.webUrl=""; webPrev(null);
+  if(!/^https?:\/\/\S+$/i.test(url)){ webSt(url?"Esse não parece um link (precisa começar com http).":"Cole o link: a imagem é baixada sozinha.",!!url); return; }
+  webSt("Baixando imagem…");
+  try{ const blob=await fetchRemote(url); if(my!==webSeq) return; S.webBlob=blob; S.webSrc=url; webPrev(blob); webSt("Imagem pronta. Escolha abaixo: foto azul ou branca."); }
+  catch(err){ if(my!==webSeq) return; webSt((err.message||"Não consegui baixar a imagem.")+" Se não der, toque e segure a foto no Google, escolha Copiar imagem e cole no campo.",true); }
+}
+document.addEventListener("input", e=>{ if(e.target&&e.target.id==="web-url"){ S.webUrl=e.target.value; clearTimeout(S.webT); S.webT=setTimeout(()=>webLoadUrl(S.webUrl.trim()),500); } });
 document.addEventListener("paste", e=>{
   if(!e.target||e.target.id!=="web-url") return;
   const items=[...((e.clipboardData&&e.clipboardData.items)||[])]; const img=items.find(i=>i.type&&i.type.startsWith("image/"));
-  if(img){ e.preventDefault(); S.webBlob=img.getAsFile(); const st=document.getElementById("web-status"); if(st) st.textContent="Imagem colada, pronta para importar."; }
+  if(img){ e.preventDefault(); S.webBlob=img.getAsFile(); S.webSrc=""; webPrev(S.webBlob); webSt("Imagem pronta. Escolha abaixo: foto azul ou branca."); }
 });
 document.addEventListener("error", e=>{ const im=e.target; if(im&&im.tagName==="IMG"&&im.dataset.pid) im.classList.add("broken"); }, true);
 
@@ -2488,23 +2499,24 @@ const A = {
   async discard(el){ await discardCoral(); if(el.dataset.close) closeModalNow(); else renderModal(); },
   keepediting(){ S.confirmClose=false; renderModal(); },
   async ncphoto(el){ const l=el.dataset.l; const id=await uploadPhoto(); if(!id||S.modalKind!=="newcoral") return; S.nc.uploads.push(id); S.nc.cover[l]=id; S.nc.gallery.push({id,light:l,d:today()}); renderModal(); },
-  webtoggle(){ S.webOpen=!S.webOpen; S.webBlob=null; renderModal(); },
+  webtoggle(){ S.webOpen=!S.webOpen; S.webBlob=null;S.webUrl=""; renderModal(); },
   async webpaste(){
-    const st=document.getElementById("web-status");
+    const i=document.getElementById("web-url");
     try{
       if(navigator.clipboard&&navigator.clipboard.read){ const items=await navigator.clipboard.read();
-        for(const it of items){ const t=it.types.find(x=>x.startsWith("image/")); if(t){ S.webBlob=await it.getType(t); if(st) st.textContent="Imagem colada, pronta para importar."; return; } } }
-      if(navigator.clipboard&&navigator.clipboard.readText){ const txt=(await navigator.clipboard.readText()).trim(); if(/^https?:\/\//i.test(txt)){ const i=document.getElementById("web-url"); if(i) i.value=txt; if(st) st.textContent="Link colado."; return; } }
-      if(st) st.textContent="Nada útil na área de transferência. Copie a imagem ou o endereço dela.";
-    }catch(err){ if(st) st.textContent="O navegador não deixou ler a área de transferência. Toque e segure no campo de link e escolha Colar."; }
+        for(const it of items){ const t=it.types.find(x=>x.startsWith("image/")); if(t){ S.webBlob=await it.getType(t); S.webSrc=""; webPrev(S.webBlob); webSt("Imagem pronta. Escolha abaixo: foto azul ou branca."); return; } } }
+      if(navigator.clipboard&&navigator.clipboard.readText){ const txt=(await navigator.clipboard.readText()).trim(); if(/^https?:\/\//i.test(txt)){ if(i) i.value=txt; S.webUrl=txt; webLoadUrl(txt); return; } }
+      webSt("Nada útil copiado. Copie o endereço da imagem ou a imagem e tente de novo.",true);
+    }catch(err){ webSt("O navegador não deixou ler a área de transferência. Toque e segure no campo de link, escolha Colar e a imagem é baixada sozinha.",true); if(i){ i.focus(); i.select(); } }
   },
   async webimport(el){
     const light=el.dataset.l; const i=document.getElementById("web-url"); const url=i?i.value.trim():"";
     try{
-      if(S.webBlob){ await importBlob(S.webBlob,light,""); return; }
-      if(!url){ toast("Cole o link ou a imagem primeiro.",true); return; }
-      toast("Baixando imagem…"); const blob=await fetchRemote(url); await importBlob(blob,light,url);
-    }catch(err){ toast(err.message||"Falha ao importar.",true); }
+      if(!S.webBlob&&url){ await webLoadUrl(url); }
+      if(S.webBlob){ await importBlob(S.webBlob,light,S.webSrc||""); return; }
+      if(!url){ webSt("Cole o link ou a imagem primeiro.",true); toast("Cole o link ou a imagem primeiro.",true); }
+      else toast("Não consegui baixar essa imagem. Veja o aviso no bloco.",true);
+    }catch(err){ webSt(err.message||"Falha ao importar.",true); toast(err.message||"Falha ao importar.",true); }
   },
   cancelpass(){ S.recovery=false; render(); },
   light(el){ S.light=el.dataset.l; S.galleryPick=null; if(S.modalKind==="coral"||S.modalKind==="resumo") renderModal(); render(); },
@@ -2569,13 +2581,13 @@ const A = {
   gocat(el){ const w=el.dataset.w==='1', F=S.F[w?"wishlist":"habitantes"]; F.cat=el.dataset.v; const fk=catByKey(F.cat); F.group=fa(F,"group").filter(g=>GROUP_CAT[g]===fk); saveF(); const h=w?"#wishlist":"#habitantes"; if(location.hash!==h) location.hash=h; else render(); },
   newwish(){ const K=catByKey(S.F.wishlist.cat||"corais");
     const c={id:rid("c"),wish:true,name:"",group:K.groups[0],species:"",zone:"",priority:"media",maxPrice:"",notes:"",cover:{},gallery:[],frags:[],history:[]};
-    S.draft=c; S.isNew=true; S.pendingDeletes=[]; S.dirty=true; S.confirmClose=false; S.newUploads=[]; S.webOpen=false; S.webBlob=null; S.spOther=false; S.orOther=false; S.dipTouched=false; S.galleryPick=null; S.modalKind="coral"; S.draftOrig=JSON.stringify(c); renderModal();
+    S.draft=c; S.isNew=true; S.pendingDeletes=[]; S.dirty=true; S.confirmClose=false; S.newUploads=[]; S.webOpen=false; S.webBlob=null;S.webUrl=""; S.spOther=false; S.orOther=false; S.dipTouched=false; S.galleryPick=null; S.modalKind="coral"; S.draftOrig=JSON.stringify(c); renderModal();
     setTimeout(()=>{ const n=$("#cf-name"); if(n) n.focus(); },60); },
   comprei(){ const c=S.draft; if(!c||!c.wish) return; wishToHab(c); S.dipTouched=false; S.dirty=true; S.confirmClose=false; renderModal();
     toast("Agora é um habitante. Confira os dados e toque em Salvar alterações."); },
   newcoral(){ const K=catByKey(S.F.habitantes.cat||"corais");
     const c={id:rid("c"),name:"",group:K.groups[0],species:"",origin:"",addedAt:today(),dippedAt:K.dip?today():"",zone:"",notes:"",cover:{},gallery:[],frags:[],history:[]}; newFrags(c); snapHistory(c);
-    S.draft=c; S.isNew=true; S.pendingDeletes=[]; S.dirty=true; S.confirmClose=false; S.newUploads=[]; S.webOpen=false; S.webBlob=null; S.spOther=false; S.orOther=false; S.dipTouched=false; S.galleryPick=null; S.modalKind="coral"; S.draftOrig=JSON.stringify(c); renderModal();
+    S.draft=c; S.isNew=true; S.pendingDeletes=[]; S.dirty=true; S.confirmClose=false; S.newUploads=[]; S.webOpen=false; S.webBlob=null;S.webUrl=""; S.spOther=false; S.orOther=false; S.dipTouched=false; S.galleryPick=null; S.modalKind="coral"; S.draftOrig=JSON.stringify(c); renderModal();
     setTimeout(()=>{ const n=$("#cf-name"); if(n) n.focus(); },60); },
   gpick(el){ const g=(S.draft.gallery||[]).find(x=>x.id===el.dataset.id); if(!g) return; S.light=g.light; S.carTo=el.dataset.id; renderModal(); render(); },
   gdel(el){ const id=el.dataset.id, c=S.draft; c.gallery=(c.gallery||[]).filter(g=>g.id!==id);
