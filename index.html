@@ -475,28 +475,38 @@ html,body{overscroll-behavior-y:contain;overscroll-behavior-x:none}
 .empty-state{padding:26px;text-align:center;color:var(--muted);display:grid;gap:10px;justify-items:center}
 .notes{display:grid;gap:8px}
 .note{padding:10px 14px;display:grid;gap:2px}
-.vit-head{padding:18px;display:grid;gap:6px}
 .price{font-family:var(--mono);font-weight:500}
 span.price{color:var(--sec);font-weight:700}
 .ro .edit{display:none !important}
 .fbar{display:grid;gap:8px}
 .frow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .fbar .search{max-width:none;flex:1 1 160px}
-.fpanel .flabel.sub{margin-top:4px}
-.spbox{border-top:1px solid var(--line);padding-top:8px;display:grid;gap:10px}
-.sphead{display:flex;align-items:center;gap:8px;background:none;border:0;color:var(--ink);font:inherit;font-size:14px;padding:4px 0;cursor:pointer;text-align:left;width:100%}
-.sphead .badge{background:var(--accent);color:var(--accent-ink);border-radius:999px;font-size:11px;line-height:18px;min-width:18px;padding:0 5px;text-align:center}
-.sphead .small{margin-left:auto}.sphead .chev{font-size:12px;color:var(--muted);transition:transform .2s}.sphead[aria-expanded="true"] .chev{transform:rotate(180deg)}
-.spbody{display:grid;gap:12px}
 .spact{margin:2px 0}
 .rs-flt{all:unset;cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px;text-decoration-color:var(--muted);padding:3px 0;margin:-3px 0}
 .rs-flt:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
-.fbtn{gap:6px}
-.fbtn .badge{background:var(--accent);color:var(--accent-ink);border-radius:999px;font-size:11px;line-height:18px;min-width:18px;padding:0 5px;text-align:center}
-.fbtn .chev{display:inline-block;transition:transform .2s;font-size:12px;color:var(--muted)}
-.fbtn[aria-expanded="true"] .chev{transform:rotate(180deg)}
-.fpanel{padding:12px 14px;display:grid;gap:12px}
-.fpanel select{padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--surface);width:100%}
+
+.chart{position:relative}.charts.list .chart .top .v{margin-right:30px}.chart .top h3{padding-right:20px}
+.pdots{position:absolute;top:2px;right:2px;width:40px;height:40px;border:0;background:transparent;color:var(--muted);border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pdots:hover,.pdots:focus-visible{background:rgba(127,127,127,.16);color:var(--ink)}
+.tiles.stock .tile:last-child:nth-child(odd){grid-column:1/-1}
+.ago{font-size:11px;color:var(--muted);opacity:.9;display:block}.tile .ago{margin-top:2px}.chart .ago{margin-top:-2px}
+.tgc{color:var(--accent);font-weight:700}
+.tgbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tg-list{display:grid;gap:8px}
+.tg-o{display:grid;gap:2px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--ink);font:inherit;cursor:pointer}
+.tg-o[aria-checked="true"]{border-color:var(--accent);background:var(--band)}
+.fs-ov{position:fixed;inset:0;background:rgba(3,8,16,.42);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.fs-sheet{background:var(--surface);color:var(--ink);width:100%;max-width:560px;max-height:84vh;max-height:84dvh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;box-shadow:0 -10px 30px rgba(0,0,0,.28)}
+.fs-head{padding:8px 16px 0}.fs-grab{display:block;width:40px;height:4px;border-radius:9px;background:var(--line);margin:0 auto 6px}
+.fs-t{display:flex;align-items:center;justify-content:space-between}.fs-t h2{margin:0;font-size:18px}
+.fs-body{overflow-y:auto;padding:0 16px;overscroll-behavior:contain;flex:1}
+.fs-row{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);font:inherit;text-align:left;padding:10px 0;cursor:pointer}
+.fs-l{font-weight:700}.fs-v{margin-left:auto;font-size:13px;color:var(--muted);text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fs-v.on{color:var(--accent);font-weight:700}
+.fs-row .chev{font-size:12px;color:var(--muted);transition:transform .2s}.fs-row[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.fs-c{padding:10px 0 12px;border-bottom:1px solid var(--line);display:grid;gap:8px}.fs-c select{padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--surface);width:100%}
+.fs-sub{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:14px 0 2px}
+.fs-foot{padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}.fs-foot .btn{width:100%;justify-content:center;padding:14px}
+.fbtn{gap:6px}.fbtn .badge{background:var(--accent);color:var(--accent-ink);border-radius:999px;font-size:11px;line-height:18px;min-width:18px;padding:0 5px;text-align:center}
 .flabel{font-size:12px;color:var(--muted);font-weight:500}
 .webp{padding:12px 14px;display:grid;gap:10px}
 .ncphotos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -611,6 +621,7 @@ span.price{color:var(--sec);font-weight:700}
 <div id="modal"></div>
 <div id="cropper"></div>
 <div id="askhost"></div>
+<div id="fshost"></div>
 <div id="viewer"></div>
 <div class="toast" id="toast"></div>
 <div class="ptr" id="ptr" role="status" aria-live="polite" aria-label=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><g class="arc" style="transform-origin:12px 12px"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></g></svg></div>
@@ -621,7 +632,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.96";
+const APP_VERSION="v1.97";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -637,8 +648,32 @@ const PARAMS = [
   {k:"nh3",  l:"Amônia",      u:"ppm", d:2, ok:[0,0.02],      w:[0,0.1],     alvo:"0"},
   {k:"no2",  l:"Nitrito",     u:"ppm", d:2, ok:[0,0.05],      w:[0,0.2],     alvo:"0"},
 ];
+/* Alvos por aquário (v1.95): tanks.data.targets = {k:[mín,máx]} (só o que difere do padrão acima) e tanks.data.ttype = predefinição ("reef","lps"...,"custom"). Sem targets = padrão do código. A faixa de atenção (w) acompanha o alvo: mesma folga do padrão, limitada à largura da faixa. */
+function fmtT(v,d){ let t=fmt(v,d); if(d<3&&t.indexOf(",")>=0) t=t.replace(/0+$/,"").replace(/,$/,""); return t; }
+function alvoTxt(p,lo,hi){ const u=p.k==="temp"?" °C":""; if(lo===hi) return fmtT(lo,p.d)+u; if(lo===0&&(p.k==="nh3"||p.k==="no2")) return "até "+fmtT(hi,p.d); return fmtT(lo,p.d)+"–"+fmtT(hi,p.d)+u; }
+function effParam(p,tg){ const o=tg&&tg[p.k]; if(!Array.isArray(o)||!(+o[0]<+o[1])) return p; const lo=+o[0], hi=+o[1];
+  if(Math.abs(lo-p.ok[0])<1e-9&&Math.abs(hi-p.ok[1])<1e-9) return p;
+  const span=hi-lo, m0=Math.min(p.ok[0]-p.w[0],span), m1=Math.min(p.w[1]-p.ok[1],span), r=x=>+x.toFixed(6);
+  return Object.assign({},p,{ok:[lo,hi],w:[Math.max(0,r(lo-m0)),r(hi+m1)],alvo:alvoTxt(p,lo,hi),custom:true}); }
+function PE(){ const t=S.tanks&&S.tank?S.tanks.find(x=>x.id===S.tank):null; const tg=t&&t.targets; return PARAMS.map(p=>effParam(p,tg)); }
+const PD=(()=>{ const o={}; PARAMS.forEach(p=>o[p.k]=p.ok.slice()); return o; })();
+/* Referências comuns do hobby (consenso de reefers, não norma). Só as faixas que mudam; o resto vem do padrão. */
+const TG_PRESETS=[
+ {k:"reef",l:"Reef misto",d:"Corais variados (SPS, LPS e moles) com peixes.",v:{temp:[25,26.5],ph:[8,8.4],kh:[7.5,9],ca:[400,450],no3:[2,10],po4:[0.03,0.1]}},
+ {k:"lps",l:"Tanque de LPS",d:"Euphyllia, favias, acantastreias e afins: toleram um pouco mais de nutrientes.",v:{temp:[25,26.5],sg:[1.024,1.026],ph:[8,8.4],kh:[7,9],ca:[380,450],mg:[1250,1400],no3:[3,15],po4:[0.03,0.15]}},
+ {k:"sps",l:"Tanque de SPS",d:"Acroporas e afins: parâmetros estáveis e nutrientes baixos.",v:{ph:[8.1,8.4],kh:[7,8.5],ca:[420,450],mg:[1350,1450],no3:[1,5],po4:[0.01,0.05]}},
+ {k:"softs",l:"Tanque de softs",d:"Zoas, cogumelos e corais moles: aceitam mais nutrientes e variação.",v:{temp:[24,27],sg:[1.024,1.026],ph:[8,8.4],kh:[7,10],ca:[380,450],mg:[1250,1400],no3:[5,20],po4:[0.05,0.2]}},
+ {k:"fish",l:"Só peixes",d:"Sem corais exigentes (FOWLR): salinidade e nutrientes mais folgados.",v:{temp:[24,27],sg:[1.022,1.026],ph:[8,8.4],kh:[7,12],ca:[380,450],mg:[1250,1400],no3:[0,30],po4:[0,0.3]}},
+ {k:"macro",l:"Macroalgas",d:"Chaeto, caulerpa, ulva: as algas precisam de nitrato e fosfato.",v:{temp:[24,27],sg:[1.024,1.026],ph:[8,8.4],kh:[7,9],ca:[380,450],mg:[1300,1400],no3:[5,20],po4:[0.05,0.2]}},
+];
+function tgResolve(pr){ const o={}; PARAMS.forEach(p=>{ o[p.k]=(pr.v[p.k]||p.ok).slice(); }); return o; }
+function tgName(t){ if(!t||!t.ttype) return "Padrão do app"; if(t.ttype==="custom") return "Personalizado"; const x=TG_PRESETS.find(p=>p.k===t.ttype); return x?x.l:"Personalizado"; }
+/* dias desde um teste: conta só a data (calendário local), vira à meia-noite local */
+function daysSince(iso){ if(!iso) return null; return Math.round((Date.parse(today())-Date.parse(iso))/864e5); }
+function agoTxt(iso){ const n=daysSince(iso); if(n==null||n<0) return ""; if(n===0) return "hoje"; if(n===1) return "ontem"; return n+" dias atrás"; }
+function agoLine(iso){ const a=agoTxt(iso); return `<span class="ago" title="Último teste">${fmtDate(iso)}${a?" · "+a:""}</span>`; }
 /* Categorias da aba Habitantes. Para criar outra, acrescente um item aqui e os grupos dela em GROUP_LABEL, GROUP_SHORT e SPECIES.
-   frags: tem mudas (aparece na Vitrine). polyps: conta pólipos. luz: mostra zona de iluminação. dip: mostra último dip. fem: artigo feminino. */
+   frags: tem mudas. polyps: conta pólipos. luz: mostra zona de iluminação. dip: mostra último dip. fem: artigo feminino. */
 const CATS = [
   {k:"corais", l:"Corais",        one:"coral",        fem:false, frags:true,  polyps:true,  luz:true, dip:true,  web:"coral",              groups:["zoa","mush","soft","lps","sps","gorg","nps","outros"]},
   {k:"peixes", l:"Peixes",        one:"peixe",        fem:false, qty:true, frags:false, polyps:false, luz:false, dip:false, web:"peixe marinho",      groups:["palhaco","cirurgiao","gobi","bodiao","donzela","anthias","pseudo","cardinal","dragonete","anjo","anjogrande","borboleta","baiacu","gatilho","leao","cavalo","gaviao","moreia","peixe_outros"]},
@@ -784,7 +819,7 @@ function status(p,v,q){ if(v==null) return "none"; const x = q==="<" ? v*0.98 : 
   if(x>=p.ok[0]-1e-9 && x<=p.ok[1]+1e-9) return "ok"; if(x>=p.w[0]-1e-9 && x<=p.w[1]+1e-9) return "warn"; return "bad"; }
 const SLAB = {ok:"No alvo", warn:"Atenção", bad:"Fora", none:"Sem dado"};
 const imgURL = id => id ? `${SB_URL}/storage/v1/object/public/photos/${id}` : "";
-function totals(c){ const fs=(c.frags||[]).filter(f=>!INACTIVE.has(f.status)); const pc=catOf(c).polyps; return {frags:fs.length, polyps:pc?fs.reduce((a,f)=>a+(+f.polyps||0),0):0, avail:fs.filter(f=>f.status==="disponivel").length}; }
+function totals(c){ const fs=(c.frags||[]).filter(f=>!INACTIVE.has(f.status)); const pc=catOf(c).polyps; return {frags:fs.length, polyps:pc?fs.reduce((a,f)=>a+(+f.polyps||0),0):0}; }
 function qtyOf(c){ const v=parseInt(c.qty,10); return v>0?v:1; }
 function statsLine(c,t){ const k=catOf(c); if(!k.frags&&!(c.frags||[]).length) return capWord(k)+(k.qty&&qtyOf(c)>1?` · ${qtyOf(c)} unidades`:"");
   return `${t.frags} ${U(k,t.frags)}${hasPolyps(c)?` · ${t.polyps} pólipo${t.polyps===1?"":"s"}`:""}`; }
@@ -837,11 +872,11 @@ function latestFor(p){ const ts=sortedTests(); for(let i=ts.length-1;i>=0;i--){ 
 
 function vPainel(){
   const ts = sortedTests();
-  const tiles = PARAMS.map(p=>{ const t=latestFor(p); const st=t?status(p,t[p.k],(t.qual||{})[p.k]):"none";
+  const tiles = PE().map(p=>{ const t=latestFor(p); const st=t?status(p,t[p.k],(t.qual||{})[p.k]):"none";
     return `<div class="card tile s-${st}"><span class="lab">${p.l}</span>
       <span class="val num">${t?esc(fmtV(p,t)):"—"}${p.u&&t?`<small>${p.u}</small>`:""}</span>
-      <span class="meta">${t?`<span class="chip ${st==="none"?"neutral":st}">${SLAB[st]}</span> em ${fmtDate(t.date,true)}`:"sem medição"} · alvo ${p.alvo}</span></div>`; }).join("");
-  const all = S.corals; let fr=0,po=0,av=0; all.forEach(c=>{const t=totals(c); fr+=t.frags; if(hasPolyps(c)) po+=t.polyps; av+=t.avail;});
+      <span class="meta">${t?`<span class="chip ${st==="none"?"neutral":st}">${SLAB[st]}</span>`:"sem medição"} · alvo ${p.alvo}</span>${t?agoLine(t.date):""}</div>`; }).join("");
+  const all = S.corals; let fr=0,po=0; all.forEach(c=>{const t=totals(c); fr+=t.frags; if(hasPolyps(c)) po+=t.polyps;});
   const last = ts[ts.length-1];
   const notes = ts.slice(-3).reverse().filter(t=>t.obs).map(t=>`<div class="card note"><span class="small muted">${fmtDate(t.date)}${t.time?" · "+esc(t.time):""}${dayN(t.date)!=null?" · dia "+dayN(t.date):""}</span><span>${esc(t.obs)}</span></div>`).join("");
   return `
@@ -858,7 +893,6 @@ function vPainel(){
       <div class="card tile"><span class="lab">Cadastrados</span><span class="val num">${all.length}</span></div>
       <div class="card tile"><span class="lab">Mudas ativas</span><span class="val num">${fr}</span></div>
       <div class="card tile"><span class="lab">Pólipos/bocas</span><span class="val num">${po}</span></div>
-      <div class="card tile"><span class="lab">Disponíveis p/ venda</span><span class="val num">${av}</span></div>
     </div>
   </section>
   ${notes?`<section class="sec"><h2>Notas recentes</h2><div class="notes">${notes}</div></section>`:""}`;
@@ -889,14 +923,15 @@ function chartSVG(p, pts){
 
 function vParametros(){
   const ts=sortedTests();
-  const charts = PARAMS.map(p=>{
+  const charts = PE().map(p=>{
     const pts = ts.filter(t=>t[p.k]!=null).map(t=>({x:Date.parse(t.date)+minutes(t.time)*6e4, v:+t[p.k], q:(t.qual||{})[p.k], date:t.date}));
     const lt=pts[pts.length-1]; const st=lt?status(p,lt.v,lt.q):"none";
-    return `<div class="card chart"><div class="top"><h3>${p.l}${p.u?` <span class="muted small">(${p.u})</span>`:""}</h3>
+    return `<div class="card chart"><button type="button" class="pdots" data-act="ptg" data-k="${p.k}" aria-label="Editar alvo de ${esc(p.l)}" title="Editar alvo">${IC_DOTS}</button><div class="top"><h3>${p.l}${p.u?` <span class="muted small">(${p.u})</span>`:""}</h3>
       <span class="v num">${lt?esc((lt.q||"")+fmt(lt.v,p.d)):"—"}</span></div>
-      <div class="small muted">alvo ${p.alvo} · <span class="chip ${st==="none"?"neutral":st}">${SLAB[st]}</span> · ${pts.length} medições</div>
+      <div class="small muted">alvo <span class="${p.custom?"tgc":""}">${p.alvo}</span> · <span class="chip ${st==="none"?"neutral":st}">${SLAB[st]}</span> · ${pts.length} medições</div>
+      ${lt?`<div class="small">${agoLine(lt.date)}</div>`:""}
       ${chartSVG(p,pts)}</div>`; }).join("");
-  const order=["temp","ph","nh3","no2","no3","sg","kh","po4","ca","mg"].map(k=>PARAMS.find(p=>p.k===k));
+  const order=["temp","ph","nh3","no2","no3","sg","kh","po4","ca","mg"].map(k=>PE().find(p=>p.k===k));
   const rows = ts.slice().reverse().map(t=>`<tr>
      <td class="n">${fmtDate(t.date)}${dayN(t.date)!=null?`<div class="muted small">dia ${dayN(t.date)}</div>`:""}</td><td class="n">${esc(t.time||"")}</td>
      ${order.map(p=>{const st=status(p,t[p.k],(t.qual||{})[p.k]); return `<td class="n ${st!=="none"?"c-"+st:""}">${t[p.k]!=null?esc(fmtV(p,t)):""}</td>`;}).join("")}
@@ -905,7 +940,8 @@ function vParametros(){
   return `
   <section class="sec">
     <div class="sechead"><h2>Parâmetros</h2><div class="toolbar">${laySeg("parametros")}<button class="btn primary edit" data-act="newtest">Registrar teste</button></div></div>
-    <p class="small muted" style="margin:0">Faixa azul = alvo do projeto. Ponto cheio = última medição, colorido pelo status.</p>
+    <div class="tgbar"><p class="small muted" style="margin:0">Faixa azul = alvo. Ponto cheio = última medição, colorido pelo status.</p>
+      <button class="btn sm" data-act="tgpresets" aria-label="Alvos do aquário: ${esc(tgName(curTank()))}">Alvos: ${esc(tgName(curTank()))} ›</button></div>
     <div class="charts ${lay("parametros")}">${charts}</div>
   </section>
   <section class="sec">
@@ -915,7 +951,6 @@ function vParametros(){
   </section>`;
 }
 
-S.vitLight=(()=>{ try{ return localStorage.getItem("ty-vitlight")||"auto"; }catch(e){ return "auto"; } })();
 S.layout=(()=>{ try{ return JSON.parse(localStorage.getItem("ty-layout")||"{}"); }catch(e){ return {}; } })();
 const lay=v=>S.layout[v]==="list"?"list":"grid";
 const IC_GRID='<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1.2" fill="currentColor"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1.2" fill="currentColor"/><rect x="1.5" y="9" width="5.5" height="5.5" rx="1.2" fill="currentColor"/><rect x="9" y="9" width="5.5" height="5.5" rx="1.2" fill="currentColor"/></svg>';
@@ -928,9 +963,9 @@ const PHOTO_F=[["","Todas"],["blue","Com foto azul"],["white","Com foto branca"]
 const F_DEFAULT={q:"",sort:"name",group:"",photo:"",cat:""};
 S.F=(()=>{ let saved={}; try{ saved=JSON.parse(localStorage.getItem("ty-filters")||"{}"); }catch(e){}
   if(!saved.habitantes&&saved.corais) saved.habitantes=saved.corais;
-  const mk=k=>{ const o=Object.assign({},F_DEFAULT,saved[k]||{},{q:""}); o.sp=Object.assign({},(saved[k]||{}).sp); return o; }; return {habitantes:mk("habitantes"),vitrine:mk("vitrine"),wishlist:mk("wishlist")}; })();
+  const mk=k=>{ const o=Object.assign({},F_DEFAULT,saved[k]||{},{q:""}); o.sp=Object.assign({},(saved[k]||{}).sp); return o; }; return {habitantes:mk("habitantes"),wishlist:mk("wishlist")}; })();
 if(S.layout&&!S.layout.habitantes&&S.layout.corais) S.layout.habitantes=S.layout.corais;
-function saveF(){ try{ const o={}; for(const k of ["habitantes","vitrine","wishlist"]){ const {q,...rest}=S.F[k]; o[k]=rest; } localStorage.setItem("ty-filters",JSON.stringify(o)); }catch(e){} }
+function saveF(){ try{ const o={}; for(const k of ["habitantes","wishlist"]){ const {q,...rest}=S.F[k]; o[k]=rest; } localStorage.setItem("ty-filters",JSON.stringify(o)); }catch(e){} }
 function coralPrice(c){ const ps=(c.frags||[]).filter(f=>!INACTIVE.has(f.status)&&+f.price>0).map(f=>+f.price); return ps.length?Math.min(...ps):null; }
 function hasPhoto(c,f,l){ if(f) return !!((f.photos||{})[l]||(c.cover||{})[l]); return !!((c.cover||{})[l]||(c.frags||[]).some(x=>(x.photos||{})[l])); }
 function isLoja(c){ return String(c.origin||"").trim().toLowerCase()==="loja"; }
@@ -991,31 +1026,59 @@ function applyF(items,F){
   }[F.sort]||byName;
   return out.sort(cmp);
 }
+function fCtx(view){ const F=S.F[view]; const fk=F.cat?catByKey(F.cat):null; const WV=view==="wishlist"; return {F,fk,WV,grp:fa(F,"group").filter(g=>!fk||GROUP_CAT[g]===fk),SO:WV?SORTS_W:SORTS}; }
+const COMP_L={ok:"Compatível",warn:"Atenção",bad:"Não compatível",none:"Sem dados"};
+/* textos do que está filtrado, por filtro (vazio = sem filtro) */
+function fLab(view){ const {F,WV,grp}=fCtx(view); const L={};
+  if(grp.length) L.group=grp.map(g=>GROUP_SHORT[g]||g).join(", ");
+  const pf=fa(F,"photo").map(v=>(PHOTO_F.find(x=>x[0]===v)||[0,v])[1]); if(pf.length) L.photo=pf.join(", ");
+  const vs=fixOrigF(F); if(vs.length){ const opts=originOpts(habSrc());
+    L.store=vs.map(v=>{ if(v==="__noorig") return "Sem origem"; const t=v[0], r=v.slice(2); const og=k=>opts.find(x=>x.k===k);
+      if(t==="o"){ const e=og(r); return e?e.l:r; } if(t==="n"){ const e=og(r); return (e?e.l:r)+" sem nome"; }
+      const i=r.indexOf("|"), e=og(r.slice(0,i)), nm=e&&e.names.find(n=>n[0]===r.slice(i+1)); return nm?nm[1]:r.slice(i+1); }).join(", "); }
+  if(WV){ const pr=fa(F,"prio").map(k=>PRIO[k]||k); if(pr.length) L.prio=pr.join(", "); const cm=fa(F,"comp").map(k=>COMP_L[k]||k); if(cm.length) L.comp=cm.join(", "); }
+  spActive(F).forEach(a=>{ L["sp:"+a.k]=F.sp[a.k].slice().sort().map(i=>a.o[i]).join(" ou "); });
+  return L; }
+const F_NAMES={group:"Grupo",photo:"Foto",store:"Origem",prio:"Prioridade",comp:"Compatibilidade"};
 function filterBar(view,count,total){
-  const F=S.F[view]; const fk=F.cat?catByKey(F.cat):null; const grp=fa(F,"group").filter(g=>!fk||GROUP_CAT[g]===fk);
-  const WV=view==="wishlist", SO=WV?SORTS_W:SORTS;
-  const sa=spAttrs(F), spA=spActive(F), spo=S.spOpen==null?spA.length>0:S.spOpen;
-  const n=(F.sort!=="name")+(grp.length?1:0)+(fa(F,"photo").length?1:0)+(fixOrigF(F).length?1:0)+(WV&&fa(F,"prio").length?1:0)+(WV&&fa(F,"comp").length?1:0)+spA.length;
-  const used=GROUPS.filter(g=>(!fk||GROUP_CAT[g]===fk)&&(WV?(S.wish||[]):S.corals).some(c=>c.group===g));
-  const chip=(k,v,l)=>{ const sel=k==="group"?grp:fa(F,k); return `<button data-act="fset" data-k="${k}" data-v="${esc(v)}" aria-pressed="${v===""?!sel.length:sel.includes(v)}">${l}</button>`; };
-  const spRows=sa.map(a=>`<div class="field"><span class="flabel">${a.l}</span><div class="filters">${a.o.map((l,i)=>`<button data-act="spset" data-a="${a.k}" data-v="${i}" aria-pressed="${(F.sp[a.k]||[]).includes(i)}">${l}</button>`).join("")}</div></div>`).join("");
+  const {F,SO}=fCtx(view); const L=fLab(view); const ks=Object.keys(L); const n=(F.sort!=="name"?1:0)+ks.length;
+  S.fCnt={view,count,total};
   const sortLabel=(SO.find(x=>x[0]===F.sort)||SO[0])[1];
+  const chips=ks.map(k=>{ if(k.startsWith("sp:")){ const a=SPF.find(x=>x.k===k.slice(3)); return `<button data-act="spclr" data-a="${a.k}" aria-pressed="true">${a.l}: ${esc(L[k])} <span aria-hidden="true">×</span></button>`; }
+    return `<button data-act="fset" data-k="${k}" data-v="" aria-pressed="true">${F_NAMES[k]}: ${esc(L[k])} <span aria-hidden="true">×</span></button>`; }).join("");
   return `<div class="fbar">
     <div class="frow"><input class="search" id="q" type="search" placeholder="Buscar por nome" value="${esc(F.q)}" aria-label="Buscar por nome">
-      <button class="btn fbtn" data-act="ftoggle" aria-expanded="${!!S.fOpen}" aria-controls="fpanel">Filtros${n?` <span class="badge">${n}</span>`:""}<span class="chev" aria-hidden="true">▾</span></button></div>
-    ${S.fOpen?`<div class="card fpanel" id="fpanel">
-      <div class="field"><label for="f-sort">Ordenar por</label><select id="f-sort" data-fk="sort">${SO.map(([k,l])=>`<option value="${k}" ${F.sort===k?"selected":""}>${l}</option>`).join("")}</select></div>
-      ${used.length>1?`<div class="field"><span class="flabel">Grupo</span><div class="filters">${chip("group","","Todos")}${used.map(g=>chip("group",g,GROUP_SHORT[g])).join("")}</div></div>`:""}
-      ${WV?`<div class="field"><span class="flabel">Prioridade</span><div class="filters">${chip("prio","","Todas")}${["alta","media","baixa"].map(k=>chip("prio",k,PRIO[k])).join("")}</div></div>`:""}
-      ${WV?`<div class="field"><span class="flabel">Compatibilidade</span><div class="filters">${chip("comp","","Todas")}${chip("comp","ok","Compatível")}${chip("comp","warn","Atenção")}${chip("comp","bad","Não compatível")}${chip("comp","none","Sem dados")}</div></div>`:""}
-      ${view==="habitantes"?origSelect(F,habSrc(),chip):""}
-      <div class="field"><span class="flabel">Foto</span><div class="filters">${PHOTO_F.map(([k,l])=>chip("photo",k,l)).join("")}</div></div>
-      <div class="spbox"><button class="sphead" data-act="spopen" aria-expanded="${spo}"><b>Da espécie</b>${spA.length?` <span class="badge">${spA.length}</span>`:""}<span class="small muted">${fk?esc(fk.l.toLowerCase()):"todos"}</span><span class="chev" aria-hidden="true">▾</span></button>
-        ${spo?`<div class="spbody">${spRows}${spA.length?`<span class="small muted">Quem ainda não tem dados na base fica de fora quando há filtro da espécie.</span>`:""}</div>`:""}</div>
-      <div class="frow"><span class="small muted">Mostrando ${count} de ${total}</span><span style="margin-left:auto;display:flex;gap:6px"><button class="btn ghost sm" data-act="fclear" ${n?"":"disabled"}>Limpar</button><button class="btn sm" data-act="ftoggle">Fechar</button></span></div>
-    </div>`:(spA.length?`<div class="filters spact">${spA.map(a=>`<button data-act="spclr" data-a="${a.k}" aria-pressed="true">${a.l}: ${esc(F.sp[a.k].slice().sort().map(i=>a.o[i]).join(" ou "))} <span aria-hidden="true">×</span></button>`).join("")}</div>`:"")+(n||F.q?`<span class="small muted">${count} de ${total}${F.sort!=="name"?" · "+sortLabel:""}</span>`:"")}
+      <button class="btn fbtn" data-act="fsopen" aria-haspopup="dialog">Filtros${n?` <span class="badge">${n}</span>`:""}</button></div>
+    ${chips?`<div class="filters spact">${chips}</div>`:""}
+    ${n||F.q?`<span class="small muted">${count} de ${total}${F.sort!=="name"?" · "+sortLabel:""}</span>`:""}
   </div>`;
 }
+/* Filtros em folha (v1.95): uma linha por filtro com a escolha atual; abre um bloco por vez; o botão de baixo mostra quantos sobram */
+function fsOpen(){ if(S.fsOpen) return; S.fsOpen=true; S.fsRow=null; try{ history.pushState({ty:"fs"},"",location.href); S.fsHist=true; }catch(e){} document.body.style.overflow="hidden"; drawFS(); }
+function fsClose(viaPop){ if(!S.fsOpen) return; S.fsOpen=false; const h=$("#fshost"); if(h) h.innerHTML=""; if(!S.modalKind) document.body.style.overflow="";
+  if(S.fsHist&&!viaPop){ S.fsHist=false; S.ignorePop=true; try{ history.back(); }catch(e){} } else S.fsHist=false; }
+function drawFS(){ const h=$("#fshost"); if(!h||!S.fsOpen) return; const view=S.view; if(!S.F[view]){ fsClose(); return; }
+  const prev=h.querySelector(".fs-body"); const sc=prev?prev.scrollTop:0;
+  const {F,fk,WV,grp,SO}=fCtx(view); const L=fLab(view); const n=(F.sort!=="name"?1:0)+Object.keys(L).length;
+  const cn=S.fCnt&&S.fCnt.view===view?S.fCnt:{count:0,total:0};
+  const used=GROUPS.filter(g=>(!fk||GROUP_CAT[g]===fk)&&(WV?(S.wish||[]):S.corals).some(c=>c.group===g));
+  const chip=(k,v,l)=>{ const sel=k==="group"?grp:fa(F,k); return `<button data-act="fset" data-k="${k}" data-v="${esc(v)}" aria-pressed="${v===""?!sel.length:sel.includes(v)}">${l}</button>`; };
+  const secs=[];
+  secs.push({id:"sort",l:"Ordenar por",v:(SO.find(x=>x[0]===F.sort)||SO[0])[1],on:F.sort!=="name",b:`<select id="f-sort" data-fk="sort" aria-label="Ordenar por">${SO.map(([k,l])=>`<option value="${k}" ${F.sort===k?"selected":""}>${l}</option>`).join("")}</select>`});
+  if(used.length>1) secs.push({id:"group",l:"Grupo",v:L.group,b:`<div class="filters">${chip("group","","Todos")}${used.map(g=>chip("group",g,GROUP_SHORT[g])).join("")}</div>`});
+  if(WV) secs.push({id:"prio",l:"Prioridade",v:L.prio,b:`<div class="filters">${chip("prio","","Todas")}${["alta","media","baixa"].map(k=>chip("prio",k,PRIO[k])).join("")}</div>`});
+  if(WV) secs.push({id:"comp",l:"Compatibilidade",v:L.comp,b:`<div class="filters">${chip("comp","","Todas")}${["ok","warn","bad","none"].map(k=>chip("comp",k,COMP_L[k])).join("")}</div>`});
+  if(!WV){ const o=origSelect(F,habSrc(),chip); if(o) secs.push({id:"store",l:"Origem",v:L.store,b:o.replace('<span class="flabel">Origem</span>',"")}); }
+  secs.push({id:"photo",l:"Foto",v:L.photo,b:`<div class="filters">${PHOTO_F.map(([k,l])=>chip("photo",k,l)).join("")}</div>`});
+  const sa=spAttrs(F);
+  const rows=secs.concat([{head:"Da espécie"+(fk?" · "+fk.l.toLowerCase():"")}],sa.map(a=>({id:"sp:"+a.k,l:a.l,v:L["sp:"+a.k],b:`<div class="filters">${a.o.map((l,i)=>`<button data-act="spset" data-a="${a.k}" data-v="${i}" aria-pressed="${(F.sp[a.k]||[]).includes(i)}">${l}</button>`).join("")}</div>`}))).map(x=>{
+    if(x.head) return `<div class="fs-sub">${esc(x.head)}</div>`;
+    const open=S.fsRow===x.id; const on=x.on!==undefined?x.on:!!x.v;
+    return `<div class="fs-sec"><button type="button" class="fs-row" data-act="fsrow" data-s="${esc(x.id)}" aria-expanded="${open}"><span class="fs-l">${esc(x.l)}</span><span class="fs-v${on?" on":""}">${esc(x.v||"Qualquer")}</span><span class="chev" aria-hidden="true">▾</span></button>${open?`<div class="fs-c">${x.b}</div>`:""}</div>`; }).join("");
+  const c=cn.count; const txt=c===0?"Nenhum resultado":WV?`Ver ${c} na Wishlist`:`Ver ${c} habitante${c===1?"":"s"}`;
+  h.innerHTML=`<div class="fs-ov" data-act="fsbg"><div class="fs-sheet" role="dialog" aria-modal="true" aria-label="Filtros"><div class="fs-head"><span class="fs-grab" aria-hidden="true"></span><div class="fs-t"><h2>Filtros</h2><button type="button" class="btn ghost sm" data-act="fclear" ${n?"":"disabled"}>Limpar</button></div></div>
+    <div class="fs-body">${rows}</div><div class="fs-foot"><button type="button" class="btn primary" data-act="fsclose">${txt}</button></div></div></div>`;
+  const nb=h.querySelector(".fs-body"); if(nb) nb.scrollTop=sc; }
 function habSrc(){ return S.view==="wishlist"?(S.wish||[]):S.corals; }
 function catBar(){
   const F=S.F[S.view==="wishlist"?"wishlist":"habitantes"]; const src=habSrc(); const cnt=k=>src.filter(c=>catOf(c)===k).length;
@@ -1049,7 +1112,7 @@ function wmenuOpen(btn){ const id=btn.dataset.id; if(btn.classList.contains("on"
   m.style.right=Math.max(8,innerWidth-r.right)+"px"; m.style.top=(r.bottom+4+h>innerHeight-8?Math.max(8,r.top-4-h):r.bottom+4)+"px"; }
 document.addEventListener("pointerdown",e=>{ if(document.getElementById("wmenu")&&!(e.target.closest&&e.target.closest("#wmenu,.wdots.on"))) wmenuClose(); },true);
 window.addEventListener("scroll",()=>wmenuClose(),{passive:true,capture:true}); window.addEventListener("resize",wmenuClose); window.addEventListener("hashchange",wmenuClose);
-document.addEventListener("keydown",e=>{ if(e.key==="Escape") wmenuClose(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ wmenuClose(); if(S.fsOpen&&!S.askOpen) fsClose(); } });
 function wishPeek(){ try{ if(S.view!=="wishlist"||!matchMedia("(hover:none)").matches||localStorage.getItem("ty-peek")) return; const w=document.querySelector(".wsw"); if(!w) return; localStorage.setItem("ty-peek","1");
   setTimeout(()=>{ if(!w.isConnected||w.classList.contains("open")||w.classList.contains("drag")) return; w.classList.add("peek"); requestAnimationFrame(()=>w.style.setProperty("--sx","-22px"));
     setTimeout(()=>{ if(!w.classList.contains("open")) w.style.removeProperty("--sx"); },650); setTimeout(()=>w.classList.remove("peek"),950); },500); }catch(e){} }
@@ -1100,8 +1163,8 @@ function vHabitantes(){
   const W=S.view==="wishlist"; const F=S.F[W?"wishlist":"habitantes"]; const fk=F.cat?catByKey(F.cat):null;
   const all=habSrc().map(c=>{ const t=totals(c); return {c,polyps:hasPolyps(c)?t.polyps:-1,added:c.addedAt||"",price:W?wishMax(c):coralPrice(c)}; });
   const list=applyF(all,F); const inCat=fk?all.filter(it=>catOf(it.c)===fk).length:all.length;
-  const cards=W?list.map(({c})=>wishCard(c)).join(""):list.map(({c})=>{const t=totals(c); const avail=t.avail?`<span class="tag tagr">${t.avail} à venda</span>`:"";
-    return `<a class="ccard" href="#h/${esc(c.id)}" data-act="open" data-id="${esc(c.id)}">${photoBox(c,S.light,avail,null,true)}
+  const cards=W?list.map(({c})=>wishCard(c)).join(""):list.map(({c})=>{const t=totals(c);
+    return `<a class="ccard" href="#h/${esc(c.id)}" data-act="open" data-id="${esc(c.id)}">${photoBox(c,S.light,"",null,true)}
       <div class="info"><span class="name">${esc(c.name)}</span><span class="stats num">${statsLine(c,t)}</span>
       <span><span class="chip neutral">${esc(c.species?c.species.replace(/ \(.*\)$/,""):(GROUP_SHORT[c.group]||"—"))}</span>${legChip(legOf(c))}</span></div></a>`;}).join("");
   return `<section class="sec">
@@ -1110,32 +1173,6 @@ function vHabitantes(){
     ${filterBar(W?"wishlist":"habitantes",list.length,inCat)}
     ${W&&all.length?`<div class="farol-leg small muted"><span class="farol f-ok"><i></i></span>Compatível <span class="farol f-warn"><i></i></span>Atenção <span class="farol f-bad"><i></i></span>Não compatível <span class="muted">· com os habitantes e a Wishlist</span></div>`:""}
     ${cards?`<div class="grid ${W?"list wlist":lay("habitantes")}">${cards}</div>`:`<div class="card empty-state">${W&&!inCat?(fk?`Nenhum${fk.fem?"a":""} ${esc(fk.one)} na Wishlist.`:"A Wishlist está vazia. Toque em Adicionar à Wishlist para guardar um animal que você pretende comprar."):inCat?"Nada com esses filtros.":fk?`Nenhum${fk.fem?"a":""} ${esc(fk.one)} cadastrad${fk.fem?"a":"o"} ainda.`:"Nada cadastrado ainda."}</div>`}
-  </section>`;
-}
-
-function vitPhoto(c,f){
-  const mode=S.vitLight||"auto";
-  if(mode!=="auto") return photoBox(c,mode,"",f);
-  const pick=l=>(f.photos||{})[l]||(c.cover||{})[l];
-  const ids=[["blue",pick("blue")],["white",pick("white")]].filter(x=>x[1]);
-  if(ids.length<2) return photoBox(c,ids[0]?ids[0][0]:"blue","",f);
-  return `<div class="ph rot">${ids.map(([l,id],i)=>`<div class="rs ${i?"":"on"}"><img data-pid="${esc(id)}" src="${esc(imgURL(id))}" alt="${esc(c.name)} sob luz ${l==="blue"?"azul":"branca"}" loading="lazy"><span class="tag tagl"><span class="dot ${l}"></span>${l==="blue"?"Azul":"Branca"}</span></div>`).join("")}</div>`;
-}
-function vitSeg(){ const m=S.vitLight||"auto"; const b=(k,l,dot)=>`<button data-act="vitlight" data-l="${k}" aria-pressed="${m===k}">${dot?`<span class="dot ${dot}"></span>`:""}${l}</button>`;
-  return `<div class="seg" role="group" aria-label="Luz das fotos">${b("auto","Alternar")}${b("blue","Azul","blue")}${b("white","Branca","white")}</div>`; }
-function vVitrine(){
-  const all=[]; S.corals.forEach(c=>(c.frags||[]).forEach(f=>{ if(f.status==="disponivel") all.push({c,f,polyps:+f.polyps||0,added:c.addedAt||"",price:+f.price>0?+f.price:null}); }));
-  const items=applyF(all,S.F.vitrine);
-  const cards=items.map(({c,f})=>`<button class="ccard" data-act="open" data-id="${esc(c.id)}">${vitPhoto(c,f)}
-     <div class="info"><span class="name">${esc(c.name)}</span>
-     <span class="stats num">${esc(f.label||Ucap(catOf(c),1))}${hasPolyps(c)?` · ${+f.polyps||0} pólipo${(+f.polyps||0)===1?"":"s"}`:""}</span>
-     <span class="price">${f.price?("R$ "+fmt(f.price,0)):"Sob consulta"}</span>
-     ${f.photoDate?`<span class="small muted">foto de ${fmtDate(f.photoDate)}</span>`:""}</div></button>`).join("");
-  return `<section class="sec">
-    <div class="card vit-head"><h2>Vitrine</h2><span class="muted small">Cada foto é da muda que está à venda, sob luz azul e branca. O que você vê é o que leva.</span>
-      <div class="toolbar">${vitSeg()}${laySeg("vitrine")}<span class="chip acc">${all.length} muda${all.length===1?"":"s"} disponíve${all.length===1?"l":"is"}</span></div></div>
-    ${all.length?filterBar("vitrine",items.length,all.length):""}
-    ${cards?`<div class="grid ${lay("vitrine")}">${cards}</div>`:all.length?`<div class="card empty-state">Nenhuma muda com esses filtros.</div>`:`<div class="card empty-state"><span>Nenhuma muda marcada como <b>Disponível</b>.</span><span class="small">Na aba Habitantes, abra o coral (ou anêmona, ou macroalga), mude o status da muda para Disponível e envie a foto dela.</span></div>`}
   </section>`;
 }
 
@@ -1272,6 +1309,7 @@ function render(){ if(window.farolClose&&S.fpopId) farolClose();
   const view=$("#view"); const hadQ=document.activeElement&&document.activeElement.id==="q"; const pos=hadQ?document.activeElement.selectionStart:0;
   view.innerHTML=html; wishPeek();
   if(hadQ){ const q=$("#q"); if(q){ q.focus(); try{q.setSelectionRange(pos,pos);}catch(e){} } }
+  if(S.fsOpen) drawFS();
 }
 
 /* ---------- coral modal ---------- */
@@ -1355,7 +1393,7 @@ document.addEventListener("click",e=>{ const im=e.target.closest&&e.target.close
 document.addEventListener("keydown",e=>{ if(!S.vw) return; if(e.key==="Escape"){ e.stopImmediatePropagation(); closeViewer(); } else if(e.key==="ArrowRight"||e.key==="ArrowLeft"){ e.preventDefault(); vwGo(e.key==="ArrowRight"?1:-1); } },true);
 /* ficha aberta ocupa uma entrada no histórico: o gesto/botão voltar fecha a ficha em vez de trocar de aba */
 function modalHistSync(){ const want=!!S.modalKind; if(want&&!S.histModal){ try{ history.pushState({ty:"ficha"},"",location.href); S.histModal=true; }catch(e){} } else if(!want&&S.histModal){ S.histModal=false; S.ignorePop=true; history.back(); } }
-window.addEventListener("popstate",()=>{ if(S.ignorePop){ S.ignorePop=false; return; } if(S.vw){ S.vw.hist=false; closeViewer(); return; } if(!S.histModal) return; S.histModal=false;
+window.addEventListener("popstate",()=>{ if(S.ignorePop){ S.ignorePop=false; return; } if(S.fsOpen){ S.fsHist=false; fsClose(true); return; } if(S.vw){ S.vw.hist=false; closeViewer(); return; } if(!S.histModal) return; S.histModal=false;
   if(!S.modalKind) return;
   if(S.askOpen){ askClose(); modalHistSync(); return; }
   if(cropperBack()){ modalHistSync(); return; }
@@ -1682,7 +1720,7 @@ function modalCoral(){
         <div class="row"><input class="lbl" data-ff="label" data-frag="${esc(f.id)}" value="${esc(f.label||(Ucap(K,1)+" "+(i+1)))}" aria-label="Nome da muda">
           ${PK?`<span class="stepper"><button class="edit" data-act="pol" data-frag="${esc(f.id)}" data-d="-1" aria-label="Menos um pólipo">−</button><label class="polw"><input class="num polin" data-ff="polyps" data-frag="${esc(f.id)}" type="number" inputmode="numeric" min="0" step="1" value="${+f.polyps||0}" aria-label="Pólipos/bocas de ${esc(f.label||"")}"><span>pól.</span></label><button class="edit" data-act="pol" data-frag="${esc(f.id)}" data-d="1" aria-label="Mais um pólipo">+</button></span>`:""}</div>
         <div class="row">
-          <select data-ff="status" data-frag="${esc(f.id)}" aria-label="Status da muda">${Object.entries(STATUS).sort((a,b)=>abc(a[1],b[1])).map(([k,l])=>`<option value="${k}" ${f.status===k?"selected":""}>${l}</option>`).join("")}</select>
+          <select data-ff="status" data-frag="${esc(f.id)}" aria-label="Status da muda">${Object.entries(STATUS).filter(([k])=>k!=="disponivel").sort((a,b)=>abc(a[1],b[1])).map(([k,l])=>`<option value="${k}" ${(f.status==="disponivel"?"crescendo":f.status)===k?"selected":""}>${l}</option>`).join("")}</select>
           <input class="price num" data-ff="price" data-frag="${esc(f.id)}" inputmode="decimal" placeholder="R$ preço" value="${f.price!=null?esc(String(f.price).replace(".",",")):""}" aria-label="Preço">
           <button class="btn sm ghost edit" data-act="fragphoto" data-frag="${esc(f.id)}" data-l="blue"><span class="dot blue"></span>Foto</button>
           <button class="btn sm ghost edit" data-act="fragphoto" data-frag="${esc(f.id)}" data-l="white"><span class="dot white"></span>Foto</button>
@@ -1836,6 +1874,53 @@ ${photoCol(c,gal,carMain(c,gal))}
       </div>
     </div></div>${saveBar()}</div></div>`;
 }
+/* ---------- alvos de parâmetros (v1.95) ---------- */
+function tgNum(v){ return String(v).replace(".",","); }
+function openTargets(mode,k){ const t=curTank(); if(!t){ toast("Escolha um aquário primeiro.",true); return; }
+  if(mode==="one"){ const p=effParam(PARAMS.find(x=>x.k===k),t.targets); S.tg={mode:"one",k,lo:tgNum(p.ok[0]),hi:tgNum(p.ok[1])}; S.tg.orig=S.tg.lo+"|"+S.tg.hi; }
+  else { const pk=t.ttype&&TG_PRESETS.some(x=>x.k===t.ttype)?t.ttype:(t.ttype?null:"default"); S.tg={mode:"pre",pick:pk,orig:pk}; }
+  S.modalKind="targets"; S.confirm={}; renderModal(); }
+function tgDirty(){ const g=S.tg; if(!g) return false; return g.mode==="one"?(g.lo+"|"+g.hi)!==g.orig:g.pick!==g.orig; }
+function modalTargets(){ const g=S.tg, t=curTank()||{};
+  if(g.mode==="one"){ const p=PARAMS.find(x=>x.k===g.k); const u=p.u?` (${p.u})`:"";
+    return `<div class="overlay" data-act="bgclose"><div class="modal narrow" role="dialog" aria-modal="true" aria-label="Alvo de ${esc(p.l)}">
+      <div class="mhead"><h2>Alvo de ${esc(p.l)}</h2><button class="btn" data-act="close">Fechar</button></div>
+      <form class="mbody" id="tgform">
+        <p class="small muted" style="margin:0">Faixa do gráfico e do Painel para <b>${esc(t.name||"este aquário")}</b>. Seus testes não mudam.</p>
+        <div class="form">
+          <div class="field"><label for="tg-lo">Mínimo${esc(u)}</label><input id="tg-lo" data-tg="lo" inputmode="decimal" autocomplete="off" value="${esc(g.lo)}"></div>
+          <div class="field"><label for="tg-hi">Máximo${esc(u)}</label><input id="tg-hi" data-tg="hi" inputmode="decimal" autocomplete="off" value="${esc(g.hi)}"></div>
+        </div>
+        <span class="small muted">Padrão do app: ${esc(p.alvo)}</span>
+        <div class="toolbar" style="flex-wrap:wrap"><button type="button" class="btn ghost" data-act="tgreset">Restaurar padrão</button><button type="button" class="btn ghost" data-act="tgpresets">Predefinições de aquário ›</button></div>
+        <div class="toolbar" style="justify-content:flex-end"><button type="submit" class="btn primary" ${S.saving?"disabled":""}>Salvar alvo</button></div>
+      </form></div></div>`; }
+  return `<div class="overlay" data-act="bgclose"><div class="modal narrow" role="dialog" aria-modal="true" aria-label="Alvos do aquário">
+    <div class="mhead"><h2>Alvos do aquário</h2><button class="btn" data-act="close">Fechar</button></div>
+    <form class="mbody" id="tgform">
+      <p class="small muted" style="margin:0">Escolha uma predefinição para <b>${esc(t.name||"este aquário")}</b>. São faixas de referência comuns no hobby, não uma regra: ajuste ao seu sistema depois, pelos três pontinhos de cada parâmetro.</p>
+      ${t.ttype==="custom"?`<p class="small" style="margin:0">Hoje: <b>Personalizado</b>.</p>`:""}
+      <div class="tg-list" role="radiogroup" aria-label="Predefinição">
+        ${[{k:"default",l:"Padrão do app",d:"Volta todos os parâmetros aos valores originais do Tank You.",v:null}].concat(TG_PRESETS).map(x=>{ const r=x.v?tgResolve(x):PD; const sum=["kh","no3","po4"].map(k=>{ const p=PARAMS.find(q=>q.k===k); return (k==="no3"?"NO₃":k==="po4"?"PO₄":"KH")+" "+alvoTxt(p,r[k][0],r[k][1]); }).join(" · ");
+          return `<button type="button" class="tg-o" role="radio" aria-checked="${g.pick===x.k}" data-act="tgpick" data-v="${x.k}"><b>${esc(x.l)}</b><span class="small muted">${esc(x.d)}</span><span class="small num">${esc(sum)}</span></button>`; }).join("")}
+      </div>
+      <p class="small muted" style="margin:0">Aplicar troca os alvos de todos os parâmetros deste aquário.</p>
+      <div class="toolbar" style="justify-content:flex-end"><button type="submit" class="btn primary" ${g.pick&&!S.saving?"":"disabled"}>Aplicar</button></div>
+    </form></div></div>`; }
+async function saveTargets(){ const g=S.tg, t=curTank(); if(!g||!t||S.saving) return; let targets=Object.assign({},t.targets||{}), ttype=t.ttype||"";
+  if(g.mode==="one"){ const lo=numOrNull(g.lo), hi=numOrNull(g.hi); const p=PARAMS.find(x=>x.k===g.k);
+    if(lo==null||hi==null){ toast("Informe o mínimo e o máximo.",true); return; }
+    if(lo<0||hi<0){ toast("Os valores não podem ser negativos.",true); return; }
+    if(!(lo<hi)){ toast("O mínimo precisa ser menor que o máximo.",true); return; }
+    if(Math.abs(lo-p.ok[0])<1e-9&&Math.abs(hi-p.ok[1])<1e-9) delete targets[g.k]; else targets[g.k]=[lo,hi];
+    ttype=Object.keys(targets).length?"custom":""; }
+  else { if(!g.pick) return; if(g.pick==="default"){ targets={}; ttype=""; } else { targets=tgResolve(TG_PRESETS.find(x=>x.k===g.pick)); PARAMS.forEach(p=>{ if(Math.abs(targets[p.k][0]-p.ok[0])<1e-9&&Math.abs(targets[p.k][1]-p.ok[1])<1e-9) delete targets[p.k]; }); ttype=g.pick; } }
+  const d=Object.assign({},t); delete d.id; delete d.position;
+  if(Object.keys(targets).length||ttype){ d.targets=targets; d.ttype=ttype||"custom"; } else { delete d.targets; delete d.ttype; }
+  d.updatedAt=new Date().toISOString(); S.saving=true; renderModal();
+  try{ const {error}=await S.sb.from("tanks").upsert({id:t.id,data:d,position:t.position||0,updated_at:d.updatedAt}); if(error) throw error;
+    await loadTanks(); toast("Alvos salvos"); S.saving=false; closeModalNow(); }
+  catch(e){ toast(errMsg(e),true); S.saving=false; renderModal(); } }
 function modalTest(){
   const t=S.editTest||{date:today(),time:"",qual:{}}; const isNew=!t.id;
   return `<div class="overlay" data-act="bgclose"><div class="modal narrow" role="dialog" aria-modal="true" aria-label="Teste de água">
@@ -1844,7 +1929,7 @@ function modalTest(){
       <div class="form">
         <div class="field"><label for="t-date">Data</label><input id="t-date" name="date" type="date" required value="${esc(t.date)}"></div>
         <div class="field"><label for="t-time">Hora</label><input id="t-time" name="time" placeholder="~20h30" value="${esc(t.time||"")}"></div>
-        ${PARAMS.map(p=>`<div class="field"><label for="t-${p.k}">${p.l}${p.u?` (${p.u})`:""}</label><input id="t-${p.k}" name="${p.k}" inputmode="decimal" autocomplete="off" value="${t[p.k]!=null?esc(((t.qual||{})[p.k]||"")+String(t[p.k]).replace(".",",")):""}"><span class="hint">alvo ${p.alvo}</span></div>`).join("")}
+        ${PE().map(p=>`<div class="field"><label for="t-${p.k}">${p.l}${p.u?` (${p.u})`:""}</label><input id="t-${p.k}" name="${p.k}" inputmode="decimal" autocomplete="off" value="${t[p.k]!=null?esc(((t.qual||{})[p.k]||"")+String(t[p.k]).replace(".",",")):""}"><span class="hint">alvo ${p.alvo}</span></div>`).join("")}
         <div class="field wide"><label for="t-obs">Observações</label><textarea id="t-obs" name="obs" placeholder="TPA, dosagens, novos corais, comportamento…">${esc(t.obs||"")}</textarea></div>
       </div>
       <span class="small muted">Use vírgula ou ponto. Para leituras abaixo da escala do kit, digite “&lt;0,01”. Campos vazios ficam sem medição.</span>
@@ -1901,7 +1986,7 @@ function carGo(d){ const c=$("#car"); if(!c) return; const k=carFix(c); if(k.n<2
 function renderModal(){
   const m=$("#modal"); if(!S.modalKind){ m.innerHTML=""; document.body.style.overflow=""; modalHistSync(); return; }
   const ov=m.querySelector(".overlay"); const sc=ov?ov.scrollTop:0;
-  m.innerHTML = S.modalKind==="resumo"?modalResumo(): S.modalKind==="coral"?(S.draft&&S.draft.wish?modalWish():modalCoral()): S.modalKind==="test"?modalTest(): S.modalKind==="tanks"?modalTanks(): S.modalKind==="tank"?modalTank(): modalNewCoral();
+  m.innerHTML = S.modalKind==="resumo"?modalResumo(): S.modalKind==="coral"?(S.draft&&S.draft.wish?modalWish():modalCoral()): S.modalKind==="test"?modalTest(): S.modalKind==="tanks"?modalTanks(): S.modalKind==="tank"?modalTank(): S.modalKind==="targets"?modalTargets(): modalNewCoral();
   document.body.style.overflow="hidden"; const nov=m.querySelector(".overlay"); if(nov) nov.scrollTop=sc;
   setupCarousel(); modalHistSync();
 }
@@ -1924,9 +2009,10 @@ function closeModal(){
   if(S.modalKind==="tank"){ if(tkDirty()) askDiscard(()=>closeTankForm()); else closeTankForm(); return; }
   if(S.modalKind==="tanks"){ const go=()=>{ S.tkOrder=null; closeModalNow(); }; if(orderDirty()) askDiscard(go); else go(); return; }
   if(S.modalKind==="test"){ if(S.testDirty) askDiscard(closeModalNow); else closeModalNow(); return; }
+  if(S.modalKind==="targets"){ if(tgDirty()) askDiscard(closeModalNow); else closeModalNow(); return; }
   if(S.modalKind==="coral"&&coralChanged()){ askDiscard(async()=>{ if(!S.isNew) await discardCoral(); closeModalNow(); }); return; }
   closeModalNow(); }
-function closeModalNow(){ closeRsMap(); S.merge=null; if(S.logC){ $("#cropper").innerHTML=""; S.logC=null; } S.pendingDeletes=[]; if(S.isNew&&S.newUploads&&S.newUploads.length&&S.sb){ S.sb.storage.from("photos").remove(S.newUploads).catch(()=>{}); } S.isNew=false; if(S.modalKind==="newcoral"&&S.nc&&S.nc.uploads.length&&S.sb){ S.sb.storage.from("photos").remove(S.nc.uploads).catch(()=>{}); S.nc.uploads=[]; } S.modalKind=null; S.draft=null; S.editTest=null; S.testDirty=false; S.confirm={}; S.dirty=false; S.confirmClose=false; S.newUploads=[]; renderModal(); }
+function closeModalNow(){ closeRsMap(); S.merge=null; if(S.logC){ $("#cropper").innerHTML=""; S.logC=null; } S.pendingDeletes=[]; if(S.isNew&&S.newUploads&&S.newUploads.length&&S.sb){ S.sb.storage.from("photos").remove(S.newUploads).catch(()=>{}); } S.isNew=false; if(S.modalKind==="newcoral"&&S.nc&&S.nc.uploads.length&&S.sb){ S.sb.storage.from("photos").remove(S.nc.uploads).catch(()=>{}); S.nc.uploads=[]; } S.modalKind=null; S.draft=null; S.tg=null; S.editTest=null; S.testDirty=false; S.confirm={}; S.dirty=false; S.confirmClose=false; S.newUploads=[]; renderModal(); }
 
 /* ---------- saving ---------- */
 const saveT={}, pending={}, chains={};
@@ -2191,7 +2277,7 @@ function webPanel(c){
       <input id="web-url" type="url" inputmode="url" placeholder="https://…" autocomplete="off"></div>
     <div class="row"><button class="btn sm ghost" data-act="webpaste">Colar da área de transferência</button><span class="small muted" id="web-status">${S.webBlob?"Imagem colada, pronta para importar.":""}</span></div>
     <div class="row"><button class="btn sm" data-act="webimport" data-l="blue"><span class="dot blue"></span>Usar como foto azul</button><button class="btn sm" data-act="webimport" data-l="white"><span class="dot white"></span>Usar como foto branca</button></div>
-    <span class="small muted">Fotos da internet ficam marcadas como <b>referência</b> e não substituem a foto real da muda na vitrine.</span>
+    <span class="small muted">Fotos da internet ficam marcadas como <b>referência</b> e não substituem a foto real da muda.</span>
   </div>`;
 }
 document.addEventListener("paste", e=>{
@@ -2233,13 +2319,15 @@ const A = {
   },
   cancelpass(){ S.recovery=false; render(); },
   light(el){ S.light=el.dataset.l; S.galleryPick=null; if(S.modalKind==="coral"||S.modalKind==="resumo") renderModal(); render(); },
-  ftoggle(){ S.fOpen=!S.fOpen; render(); },
+  fsopen(){ fsOpen(); },
+  fsclose(){ fsClose(); },
+  fsbg(el,e){ if(e.target===el) fsClose(); },
+  fsrow(el){ S.fsRow=S.fsRow===el.dataset.s?null:el.dataset.s; drawFS(); },
   layout(el){ S.layout[S.view]=el.dataset.m; try{ localStorage.setItem("ty-layout",JSON.stringify(S.layout)); }catch(e){} render(); },
   farol(el){ farolOpen(el); },
   fset(el){ const F=S.F[S.view]; if(!F) return; const k=el.dataset.k, v=el.dataset.v; if(v==="") F[k]=[]; else { if(k==="group"){ const fk=F.cat?catByKey(F.cat):null; F.group=fa(F,"group").filter(g=>!fk||GROUP_CAT[g]===fk); } const a=fa(F,k).slice(), i=a.indexOf(v); if(i>=0) a.splice(i,1); else a.push(v); F[k]=a; } saveF(); render(); },
   spset(el){ const F=S.F[S.view]; if(!F) return; const k=el.dataset.a, v=+el.dataset.v, a=(F.sp[k]||[]).slice(), i=a.indexOf(v); if(i>=0) a.splice(i,1); else a.push(v); if(a.length) F.sp[k]=a; else delete F.sp[k]; saveF(); render(); },
   spclr(el){ const F=S.F[S.view]; if(!F) return; delete F.sp[el.dataset.a]; saveF(); render(); },
-  spopen(){ const F=S.F[S.view]; const cur=S.spOpen==null?spActive(F).length>0:S.spOpen; S.spOpen=!cur; render(); },
   rsflt(el){ const c=S.allCorals.find(x=>x.id===S.rsId); if(!c||c.gone) return; const view=c.wish?"wishlist":"habitantes", F=S.F[view];
     Object.assign(F,{q:"",sort:"name",group:[],photo:[],store:[],prio:[],comp:[],cat:catOf(c).k,sp:{[el.dataset.a]:el.dataset.v.split(",").map(Number)}}); S.fOpen=false; S.spOpen=null; saveF(); closeModalNow();
     setTimeout(()=>{ if(S.view!==view){ history.replaceState(null,"","#"+view); S.view=view; } render(); window.scrollTo(0,0); },90); },
@@ -2261,6 +2349,10 @@ const A = {
   rsall(){ S.rsAll=true; renderModal(); },
   close(){ closeModal(); },
   bgclose(el,e){ if(e.target===el) closeModal(); },
+  ptg(el){ openTargets("one",el.dataset.k); },
+  tgpresets(){ if(S.modalKind==="targets"&&tgDirty()) askDiscard(()=>openTargets("pre")); else openTargets("pre"); },
+  tgreset(){ const g=S.tg; if(!g||g.mode!=="one") return; const p=PARAMS.find(x=>x.k===g.k); g.lo=tgNum(p.ok[0]); g.hi=tgNum(p.ok[1]); renderModal(); },
+  tgpick(el){ if(S.tg){ S.tg.pick=el.dataset.v; renderModal(); } },
   newtest(){ S.editTest=null; S.testDirty=false; S.modalKind="test"; renderModal(); },
   edittest(el){ const t=S.tests.find(x=>x.id===el.dataset.id); if(!t) return; S.editTest=clone(t); S.testDirty=false; S.modalKind="test"; renderModal(); },
   async deltest(){ if(!armConfirm("test")){ renderModal(); return; } const id=S.editTest.id; try{ await S.db.doc("tests/"+id).delete(); toast("Teste apagado"); closeModalNow(); }catch(e){ toast(errMsg(e),true); } },
@@ -2293,7 +2385,6 @@ const A = {
     for(const l of ["blue","white"]){ if(c.cover[l]===id){ const nxt=gallerySorted(c).find(g=>g.light===l&&!g.frag); if(nxt) c.cover[l]=nxt.id; else delete c.cover[l]; } }
     (c.frags||[]).forEach(f=>{ if(f.photos){ for(const l of ["blue","white"]) if(f.photos[l]===id) delete f.photos[l]; } });
     (S.pendingDeletes=S.pendingDeletes||[]).push(id); renderModal(); saveCoral(); toast("Foto removida. Toque em Salvar alterações."); },
-  vitlight(el){ S.vitLight=el.dataset.l; try{ localStorage.setItem("ty-vitlight",S.vitLight); }catch(e){} render(); },
   carprev(){ carGo(-1); },
   carnext(){ carGo(1); },
   srcdel(el){ srcDelSheet(el.dataset.v); },
@@ -2332,6 +2423,7 @@ document.addEventListener("keydown", e=>{ if(e.key==="Escape" && S.tpOpen){ S.tp
 document.addEventListener("input", e=>{
   const t=e.target;
   if(t.closest&&t.closest("#testform")){ S.testDirty=true; return; }
+  if(t.dataset.tg&&S.tg){ S.tg[t.dataset.tg]=t.value; return; }
   if(t.id==="q"){ if(S.F[S.view]){ S.F[S.view].q=t.value; render(); } return; }
   if(t.dataset.nc && S.nc && t.tagName!=="SELECT"){ S.nc[t.dataset.nc]=t.value; return; }
   if(t.dataset.tk && S.tk){ S.tk[t.dataset.tk]=t.value; tkLiveUpdate(); return; }
@@ -2389,6 +2481,7 @@ document.addEventListener("submit", async e=>{
     return;
   }
   if(fm.id==="tankform"){ await saveTank(); return; }
+  if(fm.id==="tgform"){ await saveTargets(); return; }
   if(fm.id==="testform"){
     if(!S.db){ toast("Banco indisponível nesta visualização.",true); return; }
     const out={date:fd.get("date"), time:String(fd.get("time")||"").trim(), obs:String(fd.get("obs")||"").trim(), qual:{}};
@@ -2441,7 +2534,7 @@ function renderTankPick(){
 function vNoTank(){
   return `<section class="sec"><div class="card empty-state" style="padding:24px;display:grid;gap:12px;justify-items:center;text-align:center">
     <span style="font-size:36px">🐠</span><h2>Cadastre seu primeiro aquário</h2>
-    <span class="small muted">Testes, habitantes e vitrine ficam separados por aquário.</span>
+    <span class="small muted">Testes e habitantes ficam separados por aquário.</span>
     <button class="btn primary" data-act="tpnew">+ Novo aquário</button></div></section>`;
 }
 /* lista para editar e reordenar */
@@ -2540,6 +2633,7 @@ async function saveTank(){
   const isNew=!k.id; const id=k.id||rid("k");
   const pos=isNew?(S.tanks.reduce((m,t)=>Math.max(m,t.position||0),-1)+1):(S.tanks.find(t=>t.id===id)||{}).position||0;
   d.updatedAt=new Date().toISOString();
+  const cur0=S.tanks.find(t=>t.id===id); if(cur0&&cur0.targets){ d.targets=cur0.targets; d.ttype=cur0.ttype||"custom"; }
   S.saving=true; renderModal();
   try{
     const {error}=await S.sb.from("tanks").upsert({id,data:d,position:pos,updated_at:d.updatedAt}); if(error) throw error;
@@ -2591,6 +2685,10 @@ Object.assign(A,{
   coralLog(){ openCoralLog(); },
   lgclose(){ $("#cropper").innerHTML=""; S.logC=null; },
 });
+/* contador "N dias atrás": refaz a tela quando o dia local muda (meia-noite, ou ao voltar para o app) */
+(function(){ let d=today(); const chk=()=>{ if(today()!==d){ d=today(); if(S.authReady&&S.session&&!S.recovery) safeRender(); } };
+  const arm=()=>{ const n=new Date(); const nx=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,0,0,2); setTimeout(()=>{ chk(); arm(); },Math.max(1000,nx-n)); };
+  arm(); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) chk(); }); window.addEventListener("focus",chk); })();
 /* ---------- routing ---------- */
 function safeRender(){ try{ render(); }catch(e){ fail("Erro ao desenhar a tela: "+(e&&e.message||e)); } }
 function tryPendingOpen(){ const id=S.pendingOpen; if(!id||!S.allCorals||!S.allCorals.length) return; const c=S.allCorals.find(x=>x.id===id); if(!c) return; S.pendingOpen=null;
