@@ -493,9 +493,35 @@ span.price{color:var(--sec);font-weight:700}
 .ago{font-size:11px;color:var(--muted);opacity:.9;display:block}.tile .ago{margin-top:2px}.chart .ago{margin-top:-2px}
 .tgc{color:var(--accent);font-weight:700}
 .tgbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.tg-list{display:grid;gap:8px}
-.tg-o{display:grid;gap:2px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--ink);font:inherit;cursor:pointer}
-.tg-o[aria-checked="true"]{border-color:var(--accent);background:var(--band)}
+.modal.tgm{grid-template-rows:auto minmax(0,1fr);align-content:start}
+.tgm .mbody{display:flex;flex-direction:column;gap:16px;align-content:start;min-height:0}
+.tg-sec{display:grid;gap:8px}
+.tg-chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.tg-chips::-webkit-scrollbar{display:none}
+.tg-chips button{white-space:nowrap;flex:none;padding:7px 13px}
+.tg-vis{margin:0;padding:14px 14px 12px}
+.tg-bar{padding:6px 12px 0}.tg-tr{position:relative;height:30px;touch-action:none}
+.tg-tr::before{content:"";position:absolute;left:0;right:0;top:12px;height:6px;border-radius:9px;background:var(--line)}
+.tg-band{position:absolute;top:8px;height:14px;border-radius:7px;background:var(--band);border:1px solid var(--accent)}
+.tg-pt{position:absolute;top:5px;width:4px;height:20px;border-radius:3px;margin-left:-2px;background:var(--muted);pointer-events:none;z-index:1}
+.tg-pt.s-ok{background:var(--ok)}.tg-pt.s-warn{background:var(--warn)}.tg-pt.s-bad{background:var(--bad)}
+.tg-h{position:absolute;top:1px;width:18px;height:28px;margin-left:-9px;border-radius:9px;border:0;background:var(--accent);padding:0;cursor:grab;touch-action:none;z-index:2}
+.tg-h::after{content:"";position:absolute;left:7px;top:8px;width:3px;height:12px;border-left:1px solid rgba(0,0,0,.35);border-right:1px solid rgba(0,0,0,.35)}
+.tg-ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);padding:2px 6px 0;font-family:var(--mono)}
+.tg-stat{margin-top:10px}
+.tg-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tg-step{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
+.tg-step input{flex:1;min-width:0;width:100%;border:0;background:transparent;text-align:center;font-family:var(--mono);font-size:17px;padding:10px 2px;color:var(--ink)}
+.tg-step button{width:40px;border:0;background:var(--band);color:var(--accent);font-size:22px;line-height:1;cursor:pointer;padding:0}
+.tg-cards{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity;scrollbar-width:none;margin-right:-18px;padding-right:18px}.tg-cards::-webkit-scrollbar{display:none}
+.tg-card{flex:none;min-width:124px;text-align:left;display:grid;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;color:var(--ink);font:inherit;cursor:pointer;scroll-snap-align:start}
+.tg-card .small{color:var(--muted)}.tg-card[aria-checked="true"]{border-color:var(--accent);background:var(--band)}
+.tg-rows{display:grid}
+.tg-row{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);font:inherit;text-align:left;padding:8px 0;cursor:pointer}
+.tg-n{width:92px;flex:none;font-weight:700}.tg-mini{position:relative;flex:1;height:8px;border-radius:6px;background:var(--line)}
+.tg-mb{position:absolute;top:0;bottom:0;border-radius:6px;background:var(--accent)}.tg-mini .tg-pt{top:-4px;height:16px}
+.tg-v{width:98px;flex:none;text-align:right;font-size:13px}
+.tg-foot{display:flex;gap:8px;margin-top:auto;position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);margin-left:-18px;margin-right:-18px;padding:10px 18px calc(12px + env(safe-area-inset-bottom));z-index:3}
+.tg-foot .btn.primary{flex:1;justify-content:center;padding:13px}
 .fs-ov{position:fixed;inset:0;background:rgba(3,8,16,.42);z-index:60;display:flex;align-items:flex-end;justify-content:center}
 .fs-sheet{background:var(--surface);color:var(--ink);width:100%;max-width:560px;max-height:84vh;max-height:84dvh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;box-shadow:0 -10px 30px rgba(0,0,0,.28)}
 .fs-head{padding:8px 16px 0}.fs-grab{display:block;width:40px;height:4px;border-radius:9px;background:var(--line);margin:0 auto 6px}
@@ -633,7 +659,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.101";
+const APP_VERSION="v1.102";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1876,52 +1902,97 @@ ${photoCol(c,gal,carMain(c,gal))}
     </div></div>${saveBar()}</div></div>`;
 }
 /* ---------- alvos de parâmetros (v1.95) ---------- */
-function tgNum(v){ return String(v).replace(".",","); }
+/* v1.101: tela "Alvos do aquário" (tipo no topo + lista dos 10 parâmetros) e editor de um parâmetro (chips, barra, − e +).
+   S.tg = {mode:"all", vals:{k:[mín,máx]}, orig} ou {mode:"one", k, lo, hi, ax, hint, from:"all"|null, orig}. O tipo (ttype) é deduzido dos valores. */
+const TG_AX={temp:[22,30],sg:[1.02,1.03],ph:[7.6,8.6],kh:[5,14],ca:[320,500],mg:[1150,1500],no3:[0,30],po4:[0,0.4],nh3:[0,0.2],no2:[0,0.2]};
+const TG_STEP={temp:.1,sg:.001,ph:.05,kh:.1,ca:5,mg:10,no3:.5,po4:.01,nh3:.01,no2:.01};
+const tgP=k=>PARAMS.find(x=>x.k===k);
+const tgFmt=(p,v)=>fmt(v,p.d);
+function tgSame(a,b){ return Math.abs(a[0]-b[0])<1e-9&&Math.abs(a[1]-b[1])<1e-9; }
+function tgVals(t){ const o={}; PARAMS.forEach(p=>{ o[p.k]=effParam(p,t&&t.targets).ok.slice(); }); return o; }
+function tgDef(){ const o={}; PARAMS.forEach(p=>o[p.k]=p.ok.slice()); return o; }
+function tgType(v){ const pr=TG_PRESETS.find(x=>{ const r=tgResolve(x); return PARAMS.every(p=>tgSame(r[p.k],v[p.k])); }); if(pr) return pr.k; return PARAMS.every(p=>tgSame(PD[p.k],v[p.k]))?"default":"custom"; }
+function tgStore(v){ const type=tgType(v), targets={}; PARAMS.forEach(p=>{ if(!tgSame(PD[p.k],v[p.k])) targets[p.k]=v[p.k].slice(); }); return {targets,ttype:type==="default"?"":type}; }
+function tgLast(p){ const t=latestFor(p); return t?{v:+t[p.k],q:(t.qual||{})[p.k]||""}:null; }
+function tgAxis(k,lo,hi,last){ let [a,b]=TG_AX[k]; [lo,hi].concat(last?[last.v]:[]).forEach(x=>{ if(x<a) a=x; if(x>b) b=x; }); return [a,b]; }
+function tgOne(k,rng,from){ const p=tgP(k), last=tgLast(p); const g={mode:"one",k,from,lo:tgFmt(p,rng[0]),hi:tgFmt(p,rng[1]),ax:tgAxis(k,rng[0],rng[1],last),hint:""}; g.orig=g.lo+"|"+g.hi; return g; }
+function tgRange(g){ return [numOrNull(g.lo),numOrNull(g.hi)]; }
+function tgShowSel(){ [".tg-chips button[aria-pressed=true]",".tg-cards .tg-card[aria-checked=true]"].forEach(q=>{ const c=$(q); if(c&&c.parentNode) c.parentNode.scrollLeft=Math.max(0,c.offsetLeft-c.parentNode.offsetLeft-16); }); }
 function openTargets(mode,k){ const t=curTank(); if(!t){ toast("Escolha um aquário primeiro.",true); return; }
-  if(mode==="one"){ const p=effParam(PARAMS.find(x=>x.k===k),t.targets); S.tg={mode:"one",k,lo:tgNum(p.ok[0]),hi:tgNum(p.ok[1])}; S.tg.orig=S.tg.lo+"|"+S.tg.hi; }
-  else { const pk=t.ttype&&TG_PRESETS.some(x=>x.k===t.ttype)?t.ttype:(t.ttype?null:"default"); S.tg={mode:"pre",pick:pk,orig:pk}; }
-  S.modalKind="targets"; S.confirm={}; renderModal(); }
-function tgDirty(){ const g=S.tg; if(!g) return false; return g.mode==="one"?(g.lo+"|"+g.hi)!==g.orig:g.pick!==g.orig; }
+  if(mode==="one") S.tg=tgOne(k,tgVals(t)[k],null);
+  else { const v=tgVals(t); S.tg={mode:"all",vals:v,orig:JSON.stringify(v)}; }
+  S.tgAll=null; S.modalKind="targets"; S.confirm={}; renderModal(); tgShowSel(); }
+function tgDirty(){ const g=S.tg; if(!g) return false; return g.mode==="one"?(g.lo+"|"+g.hi)!==g.orig:JSON.stringify(g.vals)!==g.orig; }
+function tgPct(ax,v){ return Math.max(0,Math.min(100,(v-ax[0])/(ax[1]-ax[0])*100)); }
+function tgStat(p,rng,last){ if(!last) return "none"; return status(effParam(p,{[p.k]:rng}),last.v,last.q); }
+function tgVisHTML(g){ const p=tgP(g.k), [lo,hi]=tgRange(g), ok=lo!=null&&hi!=null&&lo<hi, last=tgLast(p), ax=g.ax;
+  const L=ok?tgPct(ax,lo):30, H=ok?tgPct(ax,hi):60, st=ok?tgStat(p,[lo,hi],last):"none", u=p.u?" "+p.u:"";
+  const ticks=[0,1,2,3,4].map(i=>fmtT(ax[0]+(ax[1]-ax[0])*i/4,p.d)).map(t=>`<span>${t}</span>`).join("");
+  return `<div class="tg-bar"><div class="tg-tr" data-k="${p.k}"><div class="tg-band" style="left:${L}%;width:${Math.max(0,H-L)}%"></div>${last?`<i class="tg-pt s-${st}" style="left:${tgPct(ax,last.v)}%"></i>`:""}
+    <button type="button" class="tg-h" data-w="lo" style="left:${L}%" aria-label="Mínimo"></button><button type="button" class="tg-h" data-w="hi" style="left:${H}%" aria-label="Máximo"></button></div></div>
+    <div class="tg-ticks" aria-hidden="true">${ticks}</div>
+    <div class="small muted tg-stat">${last?`Sua última leitura: <b style="color:var(--ink)">${esc((last.q||"")+fmt(last.v,p.d))}${esc(u)}</b> · <span class="chip ${st==="none"?"neutral":st}">${SLAB[st]}</span>`:"Ainda sem leituras deste parâmetro."}</div>`; }
+function tgInfoHTML(g){ const p=tgP(g.k), [lo,hi]=tgRange(g); if(lo==null||hi==null||!(lo<hi)) return "Informe um mínimo menor que o máximo."; const e=effParam(p,{[p.k]:[lo,hi]}); const u=p.k==="temp"?" °C":"";
+  return `Atenção a partir de ${fmtT(e.w[0],p.d)} e até ${fmtT(e.w[1],p.d)}${u} · Padrão do app: ${esc(p.alvo)}`; }
+/* atualiza barra, status e campos sem redesenhar o modal (usado ao digitar, arrastar e nos botões − e +) */
+function tgSync(){ const g=S.tg; if(!g||g.mode!=="one") return; const v=$("#tg-vis"); if(v) v.innerHTML=tgVisHTML(g); const i=$("#tg-info"); if(i) i.innerHTML=tgInfoHTML(g);
+  [["lo","#tg-lo"],["hi","#tg-hi"]].forEach(([k,id])=>{ const e=$(id); if(e&&(S.tgDrag||document.activeElement!==e)) e.value=g[k]; }); }
 function modalTargets(){ const g=S.tg, t=curTank()||{};
-  if(g.mode==="one"){ const p=PARAMS.find(x=>x.k===g.k); const u=p.u?` (${p.u})`:"";
-    return `<div class="overlay" data-act="bgclose"><div class="modal narrow" role="dialog" aria-modal="true" aria-label="Alvo de ${esc(p.l)}">
-      <div class="mhead"><h2>Alvo de ${esc(p.l)}</h2><button class="btn" data-act="close">Fechar</button></div>
+  if(g.mode==="one"){ const p=tgP(g.k), u=p.u?` (${p.u})`:"", [lo,hi]=tgRange(g), okr=lo!=null&&hi!=null&&lo<hi;
+    const chips=[{k:"default",l:"Padrão",v:PD[p.k]}].concat(TG_PRESETS.map(x=>({k:x.k,l:x.l,v:tgResolve(x)[p.k]})));
+    return `<div class="overlay" data-act="bgclose"><div class="modal narrow tgm" role="dialog" aria-modal="true" aria-label="Alvo de ${esc(p.l)}">
+      <div class="mhead"><h2>Alvo de ${esc(p.l)}</h2><button class="btn" data-act="close">${g.from?"Voltar":"Fechar"}</button></div>
       <form class="mbody" id="tgform">
-        <p class="small muted" style="margin:0">Faixa do gráfico e do Painel para <b>${esc(t.name||"este aquário")}</b>. Seus testes não mudam.</p>
-        <div class="form">
-          <div class="field"><label for="tg-lo">Mínimo${esc(u)}</label><input id="tg-lo" data-tg="lo" inputmode="decimal" autocomplete="off" value="${esc(g.lo)}"></div>
-          <div class="field"><label for="tg-hi">Máximo${esc(u)}</label><input id="tg-hi" data-tg="hi" inputmode="decimal" autocomplete="off" value="${esc(g.hi)}"></div>
+        <div class="tg-sec"><span class="flabel">Predefinições</span>
+          <div class="filters tg-chips" role="group" aria-label="Predefinições">${chips.map(c=>`<button type="button" data-act="tgchip" data-v="${c.k}" aria-pressed="${okr&&tgSame([lo,hi],c.v)}">${esc(c.l)}</button>`).join("")}</div>
+          <span class="small muted">${g.hint?esc(g.hint):"Toque para preencher só este parâmetro com o valor da predefinição."}</span></div>
+        <div class="card tg-vis" id="tg-vis">${tgVisHTML(g)}</div>
+        <div class="tg-fields">
+          <div class="field"><label for="tg-lo">Mínimo${esc(u)}</label><div class="tg-step"><button type="button" data-act="tgstep" data-w="lo" data-d="-1" aria-label="Diminuir mínimo">−</button><input id="tg-lo" data-tg="lo" inputmode="decimal" autocomplete="off" value="${esc(g.lo)}"><button type="button" data-act="tgstep" data-w="lo" data-d="1" aria-label="Aumentar mínimo">+</button></div></div>
+          <div class="field"><label for="tg-hi">Máximo${esc(u)}</label><div class="tg-step"><button type="button" data-act="tgstep" data-w="hi" data-d="-1" aria-label="Diminuir máximo">−</button><input id="tg-hi" data-tg="hi" inputmode="decimal" autocomplete="off" value="${esc(g.hi)}"><button type="button" data-act="tgstep" data-w="hi" data-d="1" aria-label="Aumentar máximo">+</button></div></div>
         </div>
-        <span class="small muted">Padrão do app: ${esc(p.alvo)}</span>
-        <div class="toolbar" style="flex-wrap:wrap"><button type="button" class="btn ghost" data-act="tgreset">Restaurar padrão</button><button type="button" class="btn ghost" data-act="tgpresets">Predefinições de aquário ›</button></div>
-        <div class="toolbar" style="justify-content:flex-end"><button type="submit" class="btn primary" ${S.saving?"disabled":""}>Salvar alvo</button></div>
+        <span class="small muted" id="tg-info">${tgInfoHTML(g)}</span>
+        ${g.from?"":`<div><button type="button" class="btn ghost" data-act="tgpresets">Alvos do aquário inteiro ›</button></div>`}
+        <div class="tg-foot"><button type="button" class="btn ghost" data-act="tgreset">Restaurar padrão</button><button type="submit" class="btn primary" ${S.saving?"disabled":""}>${g.from?"Aplicar":"Salvar alvo"}</button></div>
       </form></div></div>`; }
-  return `<div class="overlay" data-act="bgclose"><div class="modal narrow" role="dialog" aria-modal="true" aria-label="Alvos do aquário">
+  const type=tgType(g.vals), dirty=tgDirty();
+  const cards=[{k:"default",l:"Padrão do app",v:PD}].concat(TG_PRESETS.map(x=>({k:x.k,l:x.l,v:tgResolve(x)})));
+  const rows=PARAMS.map(p=>{ const r=g.vals[p.k], last=tgLast(p), ax=tgAxis(p.k,r[0],r[1],last), st=tgStat(p,r,last), custom=!tgSame(r,PD[p.k]);
+    return `<button type="button" class="tg-row" data-act="tgrow" data-k="${p.k}" aria-label="Editar alvo de ${esc(p.l)}"><span class="tg-n">${esc(p.l)}</span>
+      <span class="tg-mini"><i class="tg-mb" style="left:${tgPct(ax,r[0])}%;width:${Math.max(2,tgPct(ax,r[1])-tgPct(ax,r[0]))}%"></i>${last?`<u class="tg-pt s-${st}" style="left:${tgPct(ax,last.v)}%"></u>`:""}</span>
+      <span class="tg-v num${custom?" tgc":""}">${esc(alvoTxt(p,r[0],r[1]))}</span></button>`; }).join("");
+  return `<div class="overlay" data-act="bgclose"><div class="modal narrow tgm" role="dialog" aria-modal="true" aria-label="Alvos do aquário">
     <div class="mhead"><h2>Alvos do aquário</h2><button class="btn" data-act="close">Fechar</button></div>
     <form class="mbody" id="tgform">
-      <p class="small muted" style="margin:0">Escolha uma predefinição para <b>${esc(t.name||"este aquário")}</b>. São faixas de referência comuns no hobby, não uma regra: ajuste ao seu sistema depois, pelos três pontinhos de cada parâmetro.</p>
-      ${t.ttype==="custom"?`<p class="small" style="margin:0">Hoje: <b>Personalizado</b>.</p>`:""}
-      <div class="tg-list" role="radiogroup" aria-label="Predefinição">
-        ${[{k:"default",l:"Padrão do app",d:"Volta todos os parâmetros aos valores originais do Tank You.",v:null}].concat(TG_PRESETS).map(x=>{ const r=x.v?tgResolve(x):PD; const sum=["kh","no3","po4"].map(k=>{ const p=PARAMS.find(q=>q.k===k); return (k==="no3"?"NO₃":k==="po4"?"PO₄":"KH")+" "+alvoTxt(p,r[k][0],r[k][1]); }).join(" · ");
-          return `<button type="button" class="tg-o" role="radio" aria-checked="${g.pick===x.k}" data-act="tgpick" data-v="${x.k}"><b>${esc(x.l)}</b><span class="small muted">${esc(x.d)}</span><span class="small num">${esc(sum)}</span></button>`; }).join("")}
-      </div>
-      <p class="small muted" style="margin:0">Aplicar troca os alvos de todos os parâmetros deste aquário.</p>
-      <div class="toolbar" style="justify-content:flex-end"><button type="submit" class="btn primary" ${g.pick&&!S.saving?"":"disabled"}>Aplicar</button></div>
+      <p class="small muted" style="margin:0">${esc(t.name||"Este aquário")} · escolha um tipo e ajuste o que quiser. Seus testes não mudam.</p>
+      <div class="tg-sec"><span class="flabel">Tipo de aquário</span>
+        <div class="tg-cards" role="radiogroup" aria-label="Tipo de aquário">${cards.map(c=>`<button type="button" class="tg-card" role="radio" aria-checked="${type===c.k}" data-act="tgtype" data-v="${c.k}"><b>${esc(c.l)}</b><span class="small num">KH ${esc(alvoTxt(tgP("kh"),c.v.kh[0],c.v.kh[1]))}</span><span class="small num">NO₃ ${esc(alvoTxt(tgP("no3"),c.v.no3[0],c.v.no3[1]))}</span></button>`).join("")}</div>
+        ${type==="custom"?`<span class="small tgc">Faixas personalizadas</span>`:`<span class="small muted">Os valores são referências comuns do hobby, não uma regra.</span>`}</div>
+      <div class="tg-sec"><span class="flabel">Faixas deste aquário</span><div class="tg-rows">${rows}</div>
+        <span class="small muted">Toque numa linha para ajustar. O traço colorido é a sua última leitura.</span></div>
+      <div class="tg-foot"><button type="button" class="btn ghost" data-act="tgresetall">Restaurar tudo</button><button type="submit" class="btn primary" ${dirty&&!S.saving?"":"disabled"}>Salvar alvos</button></div>
     </form></div></div>`; }
-async function saveTargets(){ const g=S.tg, t=curTank(); if(!g||!t||S.saving) return; let targets=Object.assign({},t.targets||{}), ttype=t.ttype||"";
-  if(g.mode==="one"){ const lo=numOrNull(g.lo), hi=numOrNull(g.hi); const p=PARAMS.find(x=>x.k===g.k);
+async function saveTargets(){ const g=S.tg, t=curTank(); if(!g||!t||S.saving) return; let vals;
+  if(g.mode==="one"){ const [lo,hi]=tgRange(g);
     if(lo==null||hi==null){ toast("Informe o mínimo e o máximo.",true); return; }
     if(lo<0||hi<0){ toast("Os valores não podem ser negativos.",true); return; }
     if(!(lo<hi)){ toast("O mínimo precisa ser menor que o máximo.",true); return; }
-    if(Math.abs(lo-p.ok[0])<1e-9&&Math.abs(hi-p.ok[1])<1e-9) delete targets[g.k]; else targets[g.k]=[lo,hi];
-    ttype=Object.keys(targets).length?"custom":""; }
-  else { if(!g.pick) return; if(g.pick==="default"){ targets={}; ttype=""; } else { targets=tgResolve(TG_PRESETS.find(x=>x.k===g.pick)); PARAMS.forEach(p=>{ if(Math.abs(targets[p.k][0]-p.ok[0])<1e-9&&Math.abs(targets[p.k][1]-p.ok[1])<1e-9) delete targets[p.k]; }); ttype=g.pick; } }
-  const d=Object.assign({},t); delete d.id; delete d.position;
-  if(Object.keys(targets).length||ttype){ d.targets=targets; d.ttype=ttype||"custom"; } else { delete d.targets; delete d.ttype; }
+    if(g.from==="all"){ const a=S.tgAll; a.vals[g.k]=[lo,hi]; S.tg=a; S.tgAll=null; renderModal(); return; }
+    vals=tgVals(t); vals[g.k]=[lo,hi]; }
+  else vals=g.vals;
+  const st=tgStore(vals); const d=Object.assign({},t); delete d.id; delete d.position;
+  if(Object.keys(st.targets).length||st.ttype){ d.targets=st.targets; d.ttype=st.ttype||"custom"; } else { delete d.targets; delete d.ttype; }
   d.updatedAt=new Date().toISOString(); S.saving=true; renderModal();
   try{ const {error}=await S.sb.from("tanks").upsert({id:t.id,data:d,position:t.position||0,updated_at:d.updatedAt}); if(error) throw error;
     await loadTanks(); toast("Alvos salvos"); S.saving=false; closeModalNow(); }
   catch(e){ toast(errMsg(e),true); S.saving=false; renderModal(); } }
+/* arrastar as alças da barra (ponteiro no documento: continua mesmo se a barra for redesenhada) */
+document.addEventListener("pointerdown",e=>{ const h=e.target.closest&&e.target.closest(".tg-h"); if(!h||!S.tg||S.tg.mode!=="one") return; const tr=h.parentElement.getBoundingClientRect(); S.tgDrag={w:h.dataset.w,l:tr.left,wd:tr.width}; if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); e.preventDefault(); });
+document.addEventListener("pointermove",e=>{ const d=S.tgDrag, g=S.tg; if(!d||!g||g.mode!=="one") return; const p=tgP(g.k), step=TG_STEP[g.k], [lo,hi]=tgRange(g); if(lo==null||hi==null) return;
+  let v=g.ax[0]+Math.max(0,Math.min(1,(e.clientX-d.l)/d.wd))*(g.ax[1]-g.ax[0]); v=+(Math.round(v/step)*step).toFixed(p.d);
+  if(d.w==="lo") v=Math.min(v,+(hi-step).toFixed(p.d)); else v=Math.max(v,+(lo+step).toFixed(p.d));
+  g[d.w]=tgFmt(p,v); tgSync(); });
+const tgEnd=()=>{ S.tgDrag=null; }; document.addEventListener("pointerup",tgEnd); document.addEventListener("pointercancel",tgEnd);
 function modalTest(){
   const t=S.editTest||{date:today(),time:"",qual:{}}; const isNew=!t.id;
   return `<div class="overlay" data-act="bgclose"><div class="modal narrow" role="dialog" aria-modal="true" aria-label="Teste de água">
@@ -2010,10 +2081,10 @@ function closeModal(){
   if(S.modalKind==="tank"){ if(tkDirty()) askDiscard(()=>closeTankForm()); else closeTankForm(); return; }
   if(S.modalKind==="tanks"){ const go=()=>{ S.tkOrder=null; closeModalNow(); }; if(orderDirty()) askDiscard(go); else go(); return; }
   if(S.modalKind==="test"){ if(S.testDirty) askDiscard(closeModalNow); else closeModalNow(); return; }
-  if(S.modalKind==="targets"){ if(tgDirty()) askDiscard(closeModalNow); else closeModalNow(); return; }
+  if(S.modalKind==="targets"){ const back=()=>{ if(S.tg&&S.tg.mode==="one"&&S.tg.from==="all"&&S.tgAll){ S.tg=S.tgAll; S.tgAll=null; renderModal(); tgShowSel(); } else closeModalNow(); }; if(tgDirty()) askDiscard(back); else back(); return; }
   if(S.modalKind==="coral"&&coralChanged()){ askDiscard(async()=>{ if(!S.isNew) await discardCoral(); closeModalNow(); }); return; }
   closeModalNow(); }
-function closeModalNow(){ closeRsMap(); S.merge=null; if(S.logC){ $("#cropper").innerHTML=""; S.logC=null; } S.pendingDeletes=[]; if(S.isNew&&S.newUploads&&S.newUploads.length&&S.sb){ S.sb.storage.from("photos").remove(S.newUploads).catch(()=>{}); } S.isNew=false; if(S.modalKind==="newcoral"&&S.nc&&S.nc.uploads.length&&S.sb){ S.sb.storage.from("photos").remove(S.nc.uploads).catch(()=>{}); S.nc.uploads=[]; } S.modalKind=null; S.draft=null; S.tg=null; S.editTest=null; S.testDirty=false; S.confirm={}; S.dirty=false; S.confirmClose=false; S.newUploads=[]; renderModal(); }
+function closeModalNow(){ closeRsMap(); S.merge=null; if(S.logC){ $("#cropper").innerHTML=""; S.logC=null; } S.pendingDeletes=[]; if(S.isNew&&S.newUploads&&S.newUploads.length&&S.sb){ S.sb.storage.from("photos").remove(S.newUploads).catch(()=>{}); } S.isNew=false; if(S.modalKind==="newcoral"&&S.nc&&S.nc.uploads.length&&S.sb){ S.sb.storage.from("photos").remove(S.nc.uploads).catch(()=>{}); S.nc.uploads=[]; } S.modalKind=null; S.draft=null; S.tg=null; S.tgAll=null; S.tgDrag=null; S.editTest=null; S.testDirty=false; S.confirm={}; S.dirty=false; S.confirmClose=false; S.newUploads=[]; renderModal(); }
 
 /* ---------- saving ---------- */
 const saveT={}, pending={}, chains={};
@@ -2351,9 +2422,16 @@ const A = {
   close(){ closeModal(); },
   bgclose(el,e){ if(e.target===el) closeModal(); },
   ptg(el){ openTargets("one",el.dataset.k); },
-  tgpresets(){ if(S.modalKind==="targets"&&tgDirty()) askDiscard(()=>openTargets("pre")); else openTargets("pre"); },
-  tgreset(){ const g=S.tg; if(!g||g.mode!=="one") return; const p=PARAMS.find(x=>x.k===g.k); g.lo=tgNum(p.ok[0]); g.hi=tgNum(p.ok[1]); renderModal(); },
-  tgpick(el){ if(S.tg){ S.tg.pick=el.dataset.v; renderModal(); } },
+  tgpresets(){ if(S.modalKind==="targets"&&tgDirty()) askDiscard(()=>openTargets("all")); else openTargets("all"); },
+  tgrow(el){ const g=S.tg; if(!g||g.mode!=="all") return; S.tgAll=g; S.tg=tgOne(el.dataset.k,g.vals[el.dataset.k],"all"); renderModal(); tgShowSel(); },
+  tgtype(el){ const g=S.tg; if(!g||g.mode!=="all") return; const sc=el.parentNode.scrollLeft; const k=el.dataset.v; const pr=TG_PRESETS.find(x=>x.k===k); g.vals=pr?tgResolve(pr):tgDef(); renderModal(); const c=$(".tg-cards"); if(c) c.scrollLeft=sc; },
+  tgresetall(){ const g=S.tg; if(!g||g.mode!=="all") return; g.vals=tgDef(); renderModal(); },
+  tgreset(){ const g=S.tg; if(!g||g.mode!=="one") return; const p=tgP(g.k); g.lo=tgFmt(p,p.ok[0]); g.hi=tgFmt(p,p.ok[1]); g.hint="Padrão do app: "+p.alvo+"."; g.ax=tgAxis(g.k,p.ok[0],p.ok[1],tgLast(p)); renderModal(); },
+  tgchip(el){ const g=S.tg; if(!g||g.mode!=="one") return; const p=tgP(g.k), k=el.dataset.v, sc=el.parentNode.scrollLeft; const pr=TG_PRESETS.find(x=>x.k===k); const r=pr?tgResolve(pr)[g.k]:p.ok;
+    g.lo=tgFmt(p,r[0]); g.hi=tgFmt(p,r[1]); g.hint=(pr?pr.l:"Padrão")+": "+alvoTxt(p,r[0],r[1])+"."; g.ax=tgAxis(g.k,r[0],r[1],tgLast(p)); renderModal(); const c=$(".tg-chips"); if(c) c.scrollLeft=sc; },
+  tgstep(el){ const g=S.tg; if(!g||g.mode!=="one") return; const p=tgP(g.k), w=el.dataset.w, d=+el.dataset.d, step=TG_STEP[g.k]; const cur=numOrNull(g[w]); if(cur==null) return;
+    const [lo,hi]=tgRange(g); let v=+(cur+d*step).toFixed(p.d); v=Math.max(0,v); if(w==="lo"&&hi!=null) v=Math.min(v,+(hi-step).toFixed(p.d)); if(w==="hi"&&lo!=null) v=Math.max(v,+(lo+step).toFixed(p.d));
+    g[w]=tgFmt(p,v); tgSync(); },
   newtest(){ S.editTest=null; S.testDirty=false; S.modalKind="test"; renderModal(); },
   edittest(el){ const t=S.tests.find(x=>x.id===el.dataset.id); if(!t) return; S.editTest=clone(t); S.testDirty=false; S.modalKind="test"; renderModal(); },
   async deltest(){ if(!armConfirm("test")){ renderModal(); return; } const id=S.editTest.id; try{ await S.db.doc("tests/"+id).delete(); toast("Teste apagado"); closeModalNow(); }catch(e){ toast(errMsg(e),true); } },
@@ -2424,7 +2502,7 @@ document.addEventListener("keydown", e=>{ if(e.key==="Escape" && S.tpOpen){ S.tp
 document.addEventListener("input", e=>{
   const t=e.target;
   if(t.closest&&t.closest("#testform")){ S.testDirty=true; return; }
-  if(t.dataset.tg&&S.tg){ S.tg[t.dataset.tg]=t.value; return; }
+  if(t.dataset.tg&&S.tg){ S.tg[t.dataset.tg]=t.value; tgSync(); return; }
   if(t.id==="q"){ if(S.F[S.view]){ S.F[S.view].q=t.value; render(); } return; }
   if(t.dataset.nc && S.nc && t.tagName!=="SELECT"){ S.nc[t.dataset.nc]=t.value; return; }
   if(t.dataset.tk && S.tk){ S.tk[t.dataset.tk]=t.value; tkLiveUpdate(); return; }
