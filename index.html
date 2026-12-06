@@ -764,12 +764,12 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 <div class="ptr" id="ptr" role="status" aria-live="polite" aria-label=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><g class="arc" style="transform-origin:12px 12px"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></g></svg></div>
 
 <script src="supabase.js"></script>
-<script src="especies.js?v=45"></script>
+<script src="especies.js?v=46"></script>
 <script>
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.152";
+const APP_VERSION="v1.153";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -886,7 +886,7 @@ function speciesField(prefix,attr,group,species,otherOpen){
   const list=(SPECIES[group]||[]).slice().sort(abc); const inList=list.includes(species); const other=otherOpen||(!!species&&!inList);
   return `<div class="field"><label for="${prefix}-sp">Espécie / gênero</label>
     <select id="${prefix}-sp" ${attr}="speciesSel"><option value="" ${!species&&!other?"selected":""}>— escolher —</option>${list.map(x=>`<option ${x===species?"selected":""}>${esc(x)}</option>`).join("")}<option value="__other" ${other?"selected":""}>Outra…</option></select>
-    ${other?`<input id="${prefix}-sp-other" ${attr}="species" value="${esc(inList?"":species||"")}" placeholder="Digite a espécie ou gênero" style="margin-top:6px">`:""}</div>`;
+    ${other?`<input id="${prefix}-sp-other" ${attr}="species" value="${esc(inList?"":species||"")}" placeholder="Digite a espécie ou gênero" style="margin-top:6px"><div id="${prefix}-sp-sug" class="small muted" style="margin-top:4px">${spSugHTML(species,prefix)}</div>`:""}</div>`;
 }
 const STATUS = {matriz:"Matriz", crescendo:"Crescendo", disponivel:"Disponível", reservado:"Reservado", vendido:"Vendido", perdido:"Perdido"};
 const INACTIVE = new Set(["vendido","perdido"]);
@@ -1583,6 +1583,10 @@ function spInfo(c){ const I=window.SPINFO; if(!I||!c) return null; const idx=spI
   if(ws[0]&&idx[ws[0]]) return {d:idx[ws[0]],lvl:"gen",g:ws[0]};
   const byG=I.byGroup[c.group]; if(byG&&idx[spKeyNorm(byG)]) return {d:idx[spKeyNorm(byG)],lvl:"grupo"};
   return null; }
+/* sugestão "Você quis dizer…?" (v1.151): nome digitado que não existe na base → chave mais parecida (distância de edição) */
+function spLev(a,b){ const m=a.length,n=b.length; if(Math.abs(m-n)>4) return 99; let p=[]; for(let j=0;j<=n;j++) p[j]=j; for(let i=1;i<=m;i++){ const c=[i]; for(let j=1;j<=n;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; } return p[n]; }
+function spSuggest(val){ const idx=spIndex(); const s=spKeyNorm(String(val||"").replace(/\(.*$/,"")); if(s.length<4||/^outr/.test(s)||idx[s]) return ""; const hasG=!!idx[s.split(" ")[0]]; let best="",bd=99; for(const k in idx){ const kk=k.split(" ").length>1&&s.split(" ").length===1?k.split(" ")[0]:k; const d=spLev(s,kk); const lim=hasG?2:Math.max(2,Math.ceil(s.length*0.25)); if(d<=lim&&d<bd){ bd=d; best=k; } } return best; }
+function spSugHTML(val,pre){ const k=spSuggest(val); if(!k) return ""; const nm=k.charAt(0).toUpperCase()+k.slice(1); return `Você quis dizer <b>${esc(nm)}</b>? <button type="button" class="btn ghost sm" data-act="spSug" data-v="${esc(nm)}" data-pre="${pre}">Usar este nome</button>`; }
 /* alerta legal (v1.92): d.leg={k:"proibido"|"invasora",t:texto,s:fonte}; vale para a espécie ou o gênero, nunca por nome ou grupo */
 function legOf(c){ const i=spInfo(c); return i&&i.d&&i.d.leg&&(i.lvl==="sp"||i.lvl==="gen")?i.d.leg:null; }
 function legChip(l){ return l?`<span class="chip ${l.k==="proibido"?"bad":"warn"}" title="${esc(l.t)}">${l.k==="proibido"?"Proibido no BR":"Invasora no BR"}</span>`:""; }
@@ -2656,6 +2660,8 @@ const A = {
   async delcoral(){ if(!armConfirm("coral")){ renderModal(); return; } const id=S.draft.id; S.dirty=false;
     try{ await S.db.doc("corals/"+id).delete(); toast(capWord(catOf(S.draft))+(catOf(S.draft).fem?" apagada":" apagado")); S.modalKind=null; S.draft=null; S.confirm={}; renderModal(); }catch(e){ toast(errMsg(e),true); } },
 };
+A.spSug=(el)=>{ const v=el.dataset.v||""; if(el.dataset.pre==="n"){ if(S.nc){ S.nc.species=v; S.nc.spOther=false; } renderModal(); } else if(S.draft){ S.draft.species=v; S.spOther=false; renderModal(); saveCoral(); } };
+document.addEventListener("input", e=>{ const t=e.target; if(t&&t.id&&/-sp-other$/.test(t.id)){ const pre=t.id.replace(/-sp-other$/,""); const d=document.getElementById(pre+"-sp-sug"); if(d) d.innerHTML=spSugHTML(t.value,pre); } });
 document.addEventListener("click", e=>{ if(S.tpOpen&&!(e.target.closest&&e.target.closest("#tankpick"))){ S.tpOpen=false; renderTankPick(); }
   const el=e.target.closest("[data-act]"); if(!el) return; const lk=e.target.closest("a.ccard[href]"); if(lk&&(e.ctrlKey||e.metaKey||e.shiftKey||e.button>0)) return; const f=A[el.dataset.act]; if(!f) return; if(el.dataset.act!=="bgclose") e.preventDefault(); f(el,e); });
 document.addEventListener("keydown", e=>{ if(e.key==="Escape" && S.tpOpen){ S.tpOpen=false; renderTankPick(); return; } if(e.key==="Escape" && S.askOpen){ askClose(); return; } if(e.key==="Escape" && S.modalKind && !$("#cropper").innerHTML) closeModal(); });
