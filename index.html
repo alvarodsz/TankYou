@@ -24,6 +24,7 @@
   --brand-a:#c2187a; --brand-m:#7b3fe4; --brand-n:#2a6fe0; --brand-b:#0b8fb0;
   --ok:#3f7d12; --warn:#a86b12; --bad:#c2264b;
   --ok-bg:rgba(63,125,18,.11); --warn-bg:rgba(168,107,18,.12); --bad-bg:rgba(194,38,75,.10);
+  --gl-veil:241,247,250; --gl-a0:.75; --gl-ak:-.25; --gl-card:rgba(255,255,255,.55); --gl-line:rgba(10,26,42,.12); --gl-head:rgba(241,247,250,.9); --gl-muted:rgba(10,26,42,.72); --gl-bad:var(--bad);
   --display:"Nunito", "Avenir Next Rounded", "Avenir Next", system-ui, sans-serif;
   --body:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono:"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
@@ -36,6 +37,7 @@
     --brand-a:#ff4fd8; --brand-m:#9b5cff; --brand-n:#3bb8ff; --brand-b:#3bd8ff;
     --ok:#a3e635; --warn:#fbbf24; --bad:#fb7185;
     --ok-bg:rgba(163,230,53,.13); --warn-bg:rgba(251,191,36,.14); --bad-bg:rgba(251,113,133,.14);
+  --gl-veil:5,10,20; --gl-a0:.38; --gl-ak:.3; --gl-card:rgba(255,255,255,.12); --gl-line:rgba(255,255,255,.16); --gl-head:rgba(5,10,20,.9); --gl-muted:rgba(234,246,255,.74); --gl-bad:#fda4af;
     color-scheme: dark;
   }
 }
@@ -45,6 +47,7 @@
   --brand-a:#ff4fd8; --brand-m:#9b5cff; --brand-n:#3bb8ff; --brand-b:#3bd8ff;
   --ok:#a3e635; --warn:#fbbf24; --bad:#fb7185;
   --ok-bg:rgba(163,230,53,.13); --warn-bg:rgba(251,191,36,.14); --bad-bg:rgba(251,113,133,.14);
+  --gl-veil:5,10,20; --gl-a0:.38; --gl-ak:.3; --gl-card:rgba(255,255,255,.12); --gl-line:rgba(255,255,255,.16); --gl-head:rgba(5,10,20,.9); --gl-muted:rgba(234,246,255,.74); --gl-bad:#fda4af;
   color-scheme: dark;
 }
 *{box-sizing:border-box}
@@ -319,6 +322,18 @@ body:has(#modal .overlay) .toast{bottom:auto;top:calc(76px + env(safe-area-inset
 html,body{overscroll-behavior-y:contain;overscroll-behavior-x:none}
 .overlay{overscroll-behavior:contain;overflow-x:hidden}
 /* ficha-resumo (v1.62) */
+/* ficha-resumo com fundo desfocado (v1.73): foto do próprio animal em tela cheia; cartões em vidro sem backdrop-filter (o fundo já vem borrado) */
+.overlay.rs-glass{background:rgb(var(--gl-veil));--muted:var(--gl-muted);--line:var(--gl-line);--bad:var(--gl-bad)}
+.rs-bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.rs-bg i{position:absolute;inset:-12%;background-size:cover;background-position:center;filter:blur(48px) saturate(1.35);transform:translateZ(0)}
+.rs-bg i[class]{filter:blur(60px) saturate(1.2)}
+.rs-bg b{position:absolute;inset:0;background:rgba(var(--gl-veil),calc(var(--gl-a0) + var(--gl-ak)*var(--rs-l,.5)));transition:background .3s}
+.overlay.rs-glass>.modal{position:relative;z-index:1;background:transparent;border-color:var(--gl-line)}
+.overlay.rs-glass .mhead{background:var(--gl-head);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-bottom-color:var(--gl-line)}
+.overlay.rs-glass .card,.overlay.rs-glass .rs-t,.overlay.rs-glass .rs-tip,.overlay.rs-glass .seg,.overlay.rs-glass .btn:not(.primary){background:var(--gl-card);border-color:var(--gl-line)}
+.overlay.rs-glass .chip.neutral{background:var(--gl-card);border-color:var(--gl-line);color:var(--ink)}
+.overlay.rs-glass .photo .ph{box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.overlay.rs-glass .rs-val,.overlay.rs-glass .rs-h{text-shadow:0 1px 3px rgba(var(--gl-veil),.5)}
 .modal.rs .rs-pen svg{width:18px;height:18px}
 .rs-ic{width:16px;height:16px;flex:none}
 .rs-name{display:none}
@@ -551,7 +566,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.78";
+const APP_VERSION="v1.79";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1365,13 +1380,20 @@ function rsCompatHTML(c,ci,cp){ const k=rsKind(c,ci&&ci.d); const tk=curTank(); 
   return `<div class="rs-sec"><div class="rs-cmph"><h3 class="rs-h">No ${esc(tk?tk.name:"aquário")}</h3><button class="rs-mapbtn" data-act="rsmap">${rsI("map")}Ver mapa</button></div>
     <div class="rs-cmp">${cp.near.length?`<div class="card rs-near"><div class="rs-ch ok">${rsI("ok")}${nearT}<span class="num">${cp.near.length}</span></div>${rsList(cp.near,true,all?0:8)}</div>`:""}
     ${cp.far.length?`<div class="card rs-far"><div class="rs-ch bad">${rsI("no")}${farT}<span class="num">${cp.far.length}</span></div>${rsList(cp.far,false,all?0:6)}${!all&&cp.far.length>6?`<button class="btn sm rs-allbtn" data-act="rsall">Ver todos (${cp.far.length})</button>`:""}</div>`:""}</div></div>`; }
+/* fundo desfocado da ficha-resumo (v1.73): a claridade média da foto (16×16 px, uma vez por foto) deixa o véu mais forte em fotos claras */
+const RS_LUM={};
+function rsBg(c,K){ const pk=coverFor(c,S.light); if(!pk) return `<div class="rs-bg" aria-hidden="true"><i class="k-${K.k}"></i><b></b></div>`;
+  const url=imgURL(pk.id); if(RS_LUM[url]==null){ RS_LUM[url]=.5; const im=new Image(); im.crossOrigin="anonymous";
+    im.onload=()=>{ try{ const cv=document.createElement("canvas"); cv.width=cv.height=16; const g=cv.getContext("2d"); g.drawImage(im,0,0,16,16); const d=g.getImageData(0,0,16,16).data; let t=0; for(let j=0;j<d.length;j+=4) t+=(.2126*d[j]+.7152*d[j+1]+.0722*d[j+2])/255;
+      RS_LUM[url]=+(t/256).toFixed(2); const bg=document.querySelector("#modal .rs-bg"); if(bg&&bg.dataset.u===url) bg.style.setProperty("--rs-l",RS_LUM[url]); }catch(e){} }; im.src=url; }
+  return `<div class="rs-bg" aria-hidden="true" data-u="${esc(url)}" style="--rs-l:${RS_LUM[url]}"><i style="background-image:url('${esc(url)}')"></i><b></b></div>`; }
 function modalResumo(){ const c=S.allCorals.find(x=>x.id===S.rsId); if(!c) return ""; const info=spInfo(c); const K=catOf(c); const tk=S.tanks.find(t=>t.id===tankOf("corals",c.id))||curTank(); const G=c.gone;
   const slides=photosFor(c,S.light); const main=slides.length?`<div class="carwrap"><div class="car" id="car">${slides.map((id,i)=>`<div class="slide"><div class="ph"><img data-pid="${esc(id)}" src="${esc(imgURL(id))}" alt="Foto ${i+1} de ${slides.length}" ${i>1?'loading="lazy"':""}>${(c.gallery||[]).some(g=>g.id===id&&g.ref)?`<span class="tag tagref">referência</span>`:""}</div></div>`).join("")}</div>${slides.length>1?`<button class="carnav prev" type="button" data-act="carprev" aria-label="Foto anterior">‹</button><button class="carnav next" type="button" data-act="carnext" aria-label="Próxima foto">›</button>`:""}</div>${slides.length>1?`<div class="dots" id="cardots">${slides.map((_,i)=>`<span class="${i===0?"on":""}"></span>`).join("")}</div>`:""}`:tapPh(photoBox(c,S.light),`data-act="rsphadd" aria-label="Enviar foto"`);
   const lvl=info&&info.lvl!=="sp"?`<span class="small muted">${info.lvl==="gen"?"Dados do gênero":info.lvl==="grupo"?"Dados gerais do grupo":"Pelo nome"} · confira a espécie no lápis</span>`:"";
   const cp=info?rsCompat(c,info):{near:[],far:[]}; S.rsCp=cp;
   const head=`<h2 class="rs-name">${esc(c.name||"Sem nome")}</h2><div class="small muted">${c.species?`<i>${esc(c.species.replace(/ \(.*\)$/,""))}</i>${/\(/.test(c.species)?" ("+esc(c.species.replace(/^.*\(|\)$/g,""))+")":""} · `:""}${esc(GROUP_SHORT[c.group]||K.l)}</div>
     <div class="rs-chips" style="margin-top:8px">${G?`<span class="chip ${GONE_CLS[G.reason]||"neutral"}">${esc(GONE[G.reason]||"Removido")}${G.at?" em "+fmtDate(G.at):""}</span>`:""}${c.wish?`<span class="chip acc">Wishlist</span>`:""}${tk?`<span class="chip neutral">${esc(tk.name)}</span>`:""}${c.addedAt&&!c.wish?`<span class="chip neutral">Entrada ${fmtDate(c.addedAt)}</span>`:""}${originChip(c)}${K.qty&&qtyOf(c)>1?`<span class="chip neutral">${qtyOf(c)} un.</span>`:""}</div>`;
-  return `<div class="overlay" data-act="bgclose"><div class="modal rs" role="dialog" aria-modal="true" aria-label="Resumo de ${esc(c.name)}">
+  return `<div class="overlay rs-glass" data-act="bgclose">${rsBg(c,K)}<div class="modal rs" role="dialog" aria-modal="true" aria-label="Resumo de ${esc(c.name)}">
     <div class="mhead"><div style="min-width:0"><h2>${esc(c.name||"Sem nome")}</h2><span class="small muted">Resumo</span></div>
       <div class="toolbar">${G?"":`<button class="btn primary rs-pen" data-act="rsedit" aria-label="Editar ficha" title="Editar ficha">${rsI("pen")}<span>Editar</span></button>`}<button class="btn" data-act="close">Fechar</button></div></div>
     <div class="mbody"><div class="cols">
