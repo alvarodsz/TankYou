@@ -151,6 +151,7 @@ tr:last-child td{border-bottom:0}
 
 /* corals */
 .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+a.btn{text-decoration:none;color:inherit}
 .lg{display:grid;gap:8px}
 .lg-day{margin:6px 0 0;font-size:13px;font-weight:600;color:var(--muted);text-transform:capitalize}
 .lg-e{padding:10px 12px;display:grid;gap:4px;min-width:0}
@@ -437,7 +438,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.56";
+const APP_VERSION="v1.57";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -841,9 +842,6 @@ function vConta(){
   return `<section class="sec acct">
     <h2>Minha conta</h2>
     <div class="card"><h3>Conectado como</h3><span class="num small">${esc(email)}</span></div>
-    <div class="card"><h3>Log de alterações</h3>
-      <div class="row"><a class="btn" href="#log">Ver log</a></div>
-      <span class="small muted">Tudo o que foi criado, editado ou apagado nos aquários, habitantes e testes, com data e hora.</span></div>
     <div class="card"><h3>Aparência</h3>
       <div class="seg" role="group" aria-label="Modo de exibição">${opt("system","Sistema")}${opt("light","Claro")}${opt("dark","Escuro")}</div>
       <span class="small muted">"Sistema" segue o modo claro ou escuro do celular.</span></div>
@@ -852,6 +850,9 @@ function vConta(){
     <div class="card"><h3>Backup</h3>
       <div class="row"><button class="btn" data-act="exportar">Exportar backup (JSON)</button></div>
       <span class="small muted">O plano gratuito do Supabase não faz backup. Guarde uma cópia de vez em quando.</span></div>
+    <div class="card"><h3>Log de alterações</h3>
+      <div class="row"><a class="btn" href="#log">Ver log</a></div>
+      <span class="small muted">Tudo o que foi criado, editado ou apagado nos aquários, habitantes e testes, com data e hora.</span></div>
     <div class="card"><div class="row"><button class="btn danger" data-act="signout">Sair do aplicativo</button><span class="small muted" style="margin-left:auto">Tank You ${APP_VERSION}</span></div></div>
   </section>`;
 }
