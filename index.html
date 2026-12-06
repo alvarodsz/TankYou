@@ -461,6 +461,15 @@ span.price{color:var(--sec);font-weight:700}
 .fbar{display:grid;gap:8px}
 .frow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .fbar .search{max-width:none;flex:1 1 160px}
+.fpanel .flabel.sub{margin-top:4px}
+.spbox{border-top:1px solid var(--line);padding-top:8px;display:grid;gap:10px}
+.sphead{display:flex;align-items:center;gap:8px;background:none;border:0;color:var(--ink);font:inherit;font-size:14px;padding:4px 0;cursor:pointer;text-align:left;width:100%}
+.sphead .badge{background:var(--accent);color:var(--accent-ink);border-radius:999px;font-size:11px;line-height:18px;min-width:18px;padding:0 5px;text-align:center}
+.sphead .small{margin-left:auto}.sphead .chev{font-size:12px;color:var(--muted);transition:transform .2s}.sphead[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.spbody{display:grid;gap:12px}
+.spact{margin:2px 0}
+.rs-flt{all:unset;cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px;text-decoration-color:var(--muted);padding:3px 0;margin:-3px 0}
+.rs-flt:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
 .fbtn{gap:6px}
 .fbtn .badge{background:var(--accent);color:var(--accent-ink);border-radius:999px;font-size:11px;line-height:18px;min-width:18px;padding:0 5px;text-align:center}
 .fbtn .chev{display:inline-block;transition:transform .2s;font-size:12px;color:var(--muted)}
@@ -591,7 +600,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.83";
+const APP_VERSION="v1.84";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -898,7 +907,7 @@ const PHOTO_F=[["","Todas"],["blue","Com foto azul"],["white","Com foto branca"]
 const F_DEFAULT={q:"",sort:"name",group:"",photo:"",cat:""};
 S.F=(()=>{ let saved={}; try{ saved=JSON.parse(localStorage.getItem("ty-filters")||"{}"); }catch(e){}
   if(!saved.habitantes&&saved.corais) saved.habitantes=saved.corais;
-  const mk=k=>Object.assign({},F_DEFAULT,saved[k]||{},{q:""}); return {habitantes:mk("habitantes"),vitrine:mk("vitrine"),wishlist:mk("wishlist")}; })();
+  const mk=k=>{ const o=Object.assign({},F_DEFAULT,saved[k]||{},{q:""}); o.sp=Object.assign({},(saved[k]||{}).sp); return o; }; return {habitantes:mk("habitantes"),vitrine:mk("vitrine"),wishlist:mk("wishlist")}; })();
 if(S.layout&&!S.layout.habitantes&&S.layout.corais) S.layout.habitantes=S.layout.corais;
 function saveF(){ try{ const o={}; for(const k of ["habitantes","vitrine","wishlist"]){ const {q,...rest}=S.F[k]; o[k]=rest; } localStorage.setItem("ty-filters",JSON.stringify(o)); }catch(e){} }
 function coralPrice(c){ const ps=(c.frags||[]).filter(f=>!INACTIVE.has(f.status)&&+f.price>0).map(f=>+f.price); return ps.length?Math.min(...ps):null; }
@@ -908,22 +917,45 @@ function oKey(c){ return String(c.origin||"").trim().toLowerCase(); }
 function originOpts(list){ const m=new Map(); list.forEach(c=>{ const k=oKey(c); if(!m.has(k)){ const raw=String(c.origin||"").trim(); m.set(k,{k,l:k?(ORIGINS.find(x=>x.toLowerCase()===k)||raw):"Sem origem",names:new Map(),noName:false}); }
   const e=m.get(k), v=String(c.source||"").trim(); if(v){ const nk=normTxt(v); if(!e.names.has(nk)) e.names.set(nk,v); } else e.noName=true; });
   return [...m.values()].sort((a,b)=>(!a.k)-(!b.k)||abc(a.l,b.l)).map(e=>Object.assign(e,{names:[...e.names.entries()].sort((a,b)=>abc(a[1],b[1]))})); }
-function fixOrigF(F){ if(F.store&&!/^(o|s|n):|^__noorig$/.test(F.store)) F.store=F.store==="__none"?"n:loja":"s:loja|"+F.store; return F.store||""; }
-function matchOrig(c,v){ if(!v) return true; const k=oKey(c), src=normTxt(String(c.source||"").trim()); if(v==="__noorig") return !k;
+function fa(F,k){ const v=F[k]; return Array.isArray(v)?v:v?[v]:[]; }
+function fixOrigF(F){ const a=fa(F,"store").map(v=>/^(o|s|n):|^__noorig$/.test(v)?v:v==="__none"?"n:loja":"s:loja|"+v); F.store=a; return a; }
+function matchOrig1(c,v){ const k=oKey(c), src=normTxt(String(c.source||"").trim()); if(v==="__noorig") return !k;
   const t=v[0], r=v.slice(2); if(t==="o") return k===r; if(t==="n") return k===r&&!src; if(t==="s"){ const i=r.indexOf("|"); return k===r.slice(0,i)&&src===r.slice(i+1); } return true; }
-function origSelect(F,list){ const v=fixOrigF(F), opts=originOpts(list); if(opts.length<2&&!v&&!(opts[0]&&opts[0].names.length)) return "";
-  const o=(val,l)=>`<option value="${esc(val)}" ${v===val?"selected":""}>${esc(l)}</option>`;
-  return `<div class="field"><label for="f-store">Origem</label><select id="f-store" data-fk="store">${o("","Todas")}${opts.map(e=>!e.k?o("__noorig","Sem origem"):!e.names.length?o("o:"+e.k,e.l):`<optgroup label="${esc(e.l)}">${o("o:"+e.k,e.l+": todos")}${e.names.map(([nk,l])=>o("s:"+e.k+"|"+nk,l)).join("")}${e.noName?o("n:"+e.k,e.l+" sem nome"):""}</optgroup>`).join("")}</select></div>`; }
+function matchOrig(c,vs){ return !vs.length||vs.some(v=>matchOrig1(c,v)); }
+/* Origem (v1.84): várias origens/nomes ao mesmo tempo; nomes aparecem como chips sob a origem */
+function origSelect(F,list,chip){ const vs=fixOrigF(F), opts=originOpts(list); if(opts.length<2&&!vs.length&&!(opts[0]&&opts[0].names.length)) return "";
+  const c=(v,l)=>chip("store",v,l);
+  return `<div class="field"><span class="flabel">Origem</span><div class="filters">${c("","Todas")}${opts.map(e=>c(e.k?"o:"+e.k:"__noorig",e.k?e.l:"Sem origem")).join("")}</div>
+    ${opts.filter(e=>e.k&&e.names.length).map(e=>`<span class="flabel sub">${esc(e.l)}: nome</span><div class="filters">${e.names.map(([nk,l])=>c("s:"+e.k+"|"+nk,l)).join("")}${e.noName?c("n:"+e.k,"sem nome"):""}</div>`).join("")}</div>`; }
+/* Filtros pelo resumo da espécie (v1.84): valores são índices das escalas de especies.js */
+const rng=r=>r?Array.from({length:r[1]-r[0]+1},(_,i)=>r[0]+i):null;
+const SPF_ALL=["coral","anem","fish","inv","alga"];
+const SPF=[
+ {k:"care",l:"Cuidado",kinds:SPF_ALL,common:1,o:["Iniciante","Moderado","Avançado"],g:d=>d.care},
+ {k:"growth",l:"Crescimento",kinds:["coral","alga"],o:["Lento","Moderado","Rápido"],g:d=>d.growth},
+ {k:"flow",l:"Fluxo",kinds:["coral","anem"],o:["Baixo","Médio","Alto"],g:d=>rng(d.flow)},
+ {k:"light",l:"Luz",kinds:["coral","anem","alga"],o:["Baixa","Média","Alta"],g:d=>rng(d.light)},
+ {k:"temper",l:"Temperamento",kinds:["coral","anem","fish"],common:1,o:["Pacífico","Semi-agressivo","Agressivo"],g:d=>d.t==="anem"?d.aggr:Math.min(2,d.temper|0)},
+ {k:"size",l:"Tamanho adulto",kinds:SPF_ALL,common:1,o:["até 10 cm","10 a 30 cm","mais de 30 cm"],g:d=>d.adult>0?(d.adult<=10?0:d.adult<=30?1:2):null},
+ {k:"minL",l:"Litragem mínima",kinds:SPF_ALL,common:1,o:["até 100 L","100 a 300 L","mais de 300 L"],g:d=>d.minL>0?(d.minL<=100?0:d.minL<=300?1:2):null},
+ {k:"alt",l:"Posição no aquário",kinds:SPF_ALL,common:1,o:["Topo","Meio","Fundo"],g:d=>d.pos&&!d.pos.sump&&d.pos.alt&&d.pos.alt.length?d.pos.alt:null},
+ {k:"jump",l:"Salta do aquário",kinds:["fish"],o:["Não","Às vezes","Muito"],g:d=>d.jump},
+ {k:"reef",l:"Com corais",kinds:["fish","inv"],o:["Reef safe","Cautela","Não"],g:d=>d.reef},
+ {k:"wild",l:"Cativeiro ou natureza",kinds:["fish"],o:["Cativeiro","Ambos","Natureza"],g:d=>d.origin}];
+const CAT_KIND={corais:"coral",peixes:"fish",invert:"inv",anem:"anem",alga:"alga"};
+function spAttrs(F){ const kind=F.cat?CAT_KIND[F.cat]:null; return SPF.filter(a=>kind?a.kinds.includes(kind):a.common); }
+function spVals(c,a){ const i=spInfo(c); if(!i||!i.d||!a.kinds.includes(i.d.t)) return null; let v; try{ v=a.g(i.d); }catch(e){ return null; } return v==null?null:Array.isArray(v)?v:[v]; }
+function spActive(F){ const sp=F.sp||{}; return spAttrs(F).filter(a=>(sp[a.k]||[]).length); }
 function applyF(items,F){
   const q=F.q.trim().toLowerCase();
   const fk=F.cat?catByKey(F.cat):null;
-  let out=items.filter(it=>(!fk||catOf(it.c)===fk)&&(!F.group||it.c.group===F.group||(fk&&GROUP_CAT[F.group]!==fk))&&(!q||String(it.c.name).toLowerCase().includes(q)));
-  const ov=fixOrigF(F); if(ov) out=out.filter(it=>matchOrig(it.c,ov));
-  if(F.prio) out=out.filter(it=>(it.c.priority||"media")===F.prio);
-  if(F.comp) out=out.filter(it=>farolKey(it.c)===F.comp);
-  if(F.photo==="blue") out=out.filter(it=>hasPhoto(it.c,it.f,"blue"));
-  else if(F.photo==="white") out=out.filter(it=>hasPhoto(it.c,it.f,"white"));
-  else if(F.photo==="none") out=out.filter(it=>!hasPhoto(it.c,it.f,"blue")&&!hasPhoto(it.c,it.f,"white"));
+  const gs=fa(F,"group").filter(g=>!fk||GROUP_CAT[g]===fk);
+  let out=items.filter(it=>(!fk||catOf(it.c)===fk)&&(!gs.length||gs.includes(it.c.group))&&(!q||String(it.c.name).toLowerCase().includes(q)));
+  const ov=fixOrigF(F); if(ov.length) out=out.filter(it=>matchOrig(it.c,ov));
+  const pr=fa(F,"prio"); if(pr.length) out=out.filter(it=>pr.includes(it.c.priority||"media"));
+  const cm=fa(F,"comp"); if(cm.length) out=out.filter(it=>cm.includes(farolKey(it.c)));
+  const ph=fa(F,"photo"); if(ph.length) out=out.filter(it=>ph.some(v=>v==="none"?(!hasPhoto(it.c,it.f,"blue")&&!hasPhoto(it.c,it.f,"white")):hasPhoto(it.c,it.f,v)));
+  spActive(F).forEach(a=>{ const sel=F.sp[a.k]; out=out.filter(it=>{ const v=spVals(it.c,a); return v&&v.some(x=>sel.includes(x)); }); });
   const byName=(a,b)=>String(a.c.name).localeCompare(String(b.c.name),"pt-BR");
   const nullsLast=(x,y,dir)=>{ if(x==null&&y==null) return 0; if(x==null) return 1; if(y==null) return -1; return dir*(x<y?-1:x>y?1:0); };
   const cmp={
@@ -939,24 +971,28 @@ function applyF(items,F){
   return out.sort(cmp);
 }
 function filterBar(view,count,total){
-  const F=S.F[view]; const fk=F.cat?catByKey(F.cat):null; const grp=(F.group&&(!fk||GROUP_CAT[F.group]===fk))?F.group:"";
+  const F=S.F[view]; const fk=F.cat?catByKey(F.cat):null; const grp=fa(F,"group").filter(g=>!fk||GROUP_CAT[g]===fk);
   const WV=view==="wishlist", SO=WV?SORTS_W:SORTS;
-  const n=(F.sort!=="name")+(grp?1:0)+(F.photo?1:0)+(F.store?1:0)+(WV&&F.prio?1:0)+(WV&&F.comp?1:0);
+  const sa=spAttrs(F), spA=spActive(F), spo=S.spOpen==null?spA.length>0:S.spOpen;
+  const n=(F.sort!=="name")+(grp.length?1:0)+(fa(F,"photo").length?1:0)+(fixOrigF(F).length?1:0)+(WV&&fa(F,"prio").length?1:0)+(WV&&fa(F,"comp").length?1:0)+spA.length;
   const used=GROUPS.filter(g=>(!fk||GROUP_CAT[g]===fk)&&(WV?(S.wish||[]):S.corals).some(c=>c.group===g));
-  const chip=(k,v,l)=>`<button data-act="fset" data-k="${k}" data-v="${v}" aria-pressed="${F[k]===v}">${l}</button>`;
+  const chip=(k,v,l)=>{ const sel=k==="group"?grp:fa(F,k); return `<button data-act="fset" data-k="${k}" data-v="${esc(v)}" aria-pressed="${v===""?!sel.length:sel.includes(v)}">${l}</button>`; };
+  const spRows=sa.map(a=>`<div class="field"><span class="flabel">${a.l}</span><div class="filters">${a.o.map((l,i)=>`<button data-act="spset" data-a="${a.k}" data-v="${i}" aria-pressed="${(F.sp[a.k]||[]).includes(i)}">${l}</button>`).join("")}</div></div>`).join("");
   const sortLabel=(SO.find(x=>x[0]===F.sort)||SO[0])[1];
   return `<div class="fbar">
     <div class="frow"><input class="search" id="q" type="search" placeholder="Buscar por nome" value="${esc(F.q)}" aria-label="Buscar por nome">
       <button class="btn fbtn" data-act="ftoggle" aria-expanded="${!!S.fOpen}" aria-controls="fpanel">Filtros${n?` <span class="badge">${n}</span>`:""}<span class="chev" aria-hidden="true">▾</span></button></div>
     ${S.fOpen?`<div class="card fpanel" id="fpanel">
       <div class="field"><label for="f-sort">Ordenar por</label><select id="f-sort" data-fk="sort">${SO.map(([k,l])=>`<option value="${k}" ${F.sort===k?"selected":""}>${l}</option>`).join("")}</select></div>
-      ${used.length>1?`<div class="field"><span class="flabel">Grupo</span><div class="filters"><button data-act="fset" data-k="group" data-v="" aria-pressed="${!grp}">Todos</button>${used.map(g=>chip("group",g,GROUP_SHORT[g])).join("")}</div></div>`:""}
+      ${used.length>1?`<div class="field"><span class="flabel">Grupo</span><div class="filters">${chip("group","","Todos")}${used.map(g=>chip("group",g,GROUP_SHORT[g])).join("")}</div></div>`:""}
       ${WV?`<div class="field"><span class="flabel">Prioridade</span><div class="filters">${chip("prio","","Todas")}${["alta","media","baixa"].map(k=>chip("prio",k,PRIO[k])).join("")}</div></div>`:""}
       ${WV?`<div class="field"><span class="flabel">Compatibilidade</span><div class="filters">${chip("comp","","Todas")}${chip("comp","ok","Compatível")}${chip("comp","warn","Atenção")}${chip("comp","bad","Não compatível")}${chip("comp","none","Sem dados")}</div></div>`:""}
-      ${view==="habitantes"?origSelect(F,habSrc()):""}
+      ${view==="habitantes"?origSelect(F,habSrc(),chip):""}
       <div class="field"><span class="flabel">Foto</span><div class="filters">${PHOTO_F.map(([k,l])=>chip("photo",k,l)).join("")}</div></div>
+      <div class="spbox"><button class="sphead" data-act="spopen" aria-expanded="${spo}"><b>Da espécie</b>${spA.length?` <span class="badge">${spA.length}</span>`:""}<span class="small muted">${fk?esc(fk.l.toLowerCase()):"todos"}</span><span class="chev" aria-hidden="true">▾</span></button>
+        ${spo?`<div class="spbody">${spRows}${spA.length?`<span class="small muted">Quem ainda não tem dados na base fica de fora quando há filtro da espécie.</span>`:""}</div>`:""}</div>
       <div class="frow"><span class="small muted">Mostrando ${count} de ${total}</span><span style="margin-left:auto;display:flex;gap:6px"><button class="btn ghost sm" data-act="fclear" ${n?"":"disabled"}>Limpar</button><button class="btn sm" data-act="ftoggle">Fechar</button></span></div>
-    </div>`:(n||F.q?`<span class="small muted">${count} de ${total}${F.sort!=="name"?" · "+sortLabel:""}</span>`:"")}
+    </div>`:(spA.length?`<div class="filters spact">${spA.map(a=>`<button data-act="spclr" data-a="${a.k}" aria-pressed="true">${a.l}: ${esc(F.sp[a.k].slice().sort().map(i=>a.o[i]).join(" ou "))} <span aria-hidden="true">×</span></button>`).join("")}</div>`:"")+(n||F.q?`<span class="small muted">${count} de ${total}${F.sort!=="name"?" · "+sortLabel:""}</span>`:"")}
   </div>`;
 }
 function habSrc(){ return S.view==="wishlist"?(S.wish||[]):S.corals; }
@@ -1387,12 +1423,13 @@ const RS_IC={
   role:'<path d="M4 20h16M6 16l4-8 4 5 4-9"/>', map:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7" stroke-dasharray="3 3"/><circle cx="12" cy="12" r="10.5"/>',
   pen:'<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>'};
 function rsI(k){ return `<svg class="rs-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${RS_IC[k]}</svg>`; }
-function rsScale(ic,lab,sc,a,b,cls,note,span){ const txt=sc.slice(a,b+1).join(" a ").toLowerCase().replace(/^./,x=>x.toUpperCase());
-  return `<div class="card rs-t ${cls} ${span?"span2":""}"><div class="rs-lab">${rsI(ic)}${lab}</div><div class="rs-val">${esc(txt)}</div>
+function rsFlt(k,vals,inner){ const c=S.allCorals.find(x=>x.id===S.rsId); if(!c||c.gone||!SPF.some(a=>a.k===k)) return inner; return `<button type="button" class="rs-flt" data-act="rsflt" data-a="${k}" data-v="${vals.join(",")}" title="Ver na lista só com este valor">${inner}</button>`; }
+function rsScale(ic,lab,sc,a,b,cls,note,span,fk){ const txt=sc.slice(a,b+1).join(" a ").toLowerCase().replace(/^./,x=>x.toUpperCase());
+  return `<div class="card rs-t ${cls} ${span?"span2":""}"><div class="rs-lab">${rsI(ic)}${lab}</div><div class="rs-val">${fk?rsFlt(fk,Array.from({length:b-a+1},(_,i)=>a+i),esc(txt)):esc(txt)}</div>
     <div class="rs-bar">${sc.map((t,i)=>`<i class="${i>=a&&i<=b?"on":""}"></i>`).join("")}</div><div class="rs-ends"><span>${sc[0]}</span><span>${sc[sc.length-1]}</span></div>${note?`<div class="rs-note">${esc(note)}</div>`:""}</div>`; }
 function rsPar(p){ const M=500,L=Math.min(p[0],M)/M*100,R=Math.min(p[1],M)/M*100;
   return `<div class="card rs-t span2"><div class="rs-lab">${rsI("sun")}PAR<span class="num rs-parv">${p[0]}–${p[1]}</span></div><div class="rs-ruler"><i style="left:${L}%;width:${Math.max(2,R-L)}%"></i></div><div class="rs-ticks num"><span>0</span><span>100</span><span>200</span><span>300</span><span>400</span><span>500</span></div></div>`; }
-function rsNums(arr){ return `<div class="rs-nums">${arr.map(n=>`<div class="card"><span class="rs-nic">${rsI(n.i)}</span><b class="num">${esc(String(n.v))}${n.u?`<small> ${n.u}</small>`:""}</b><span class="rs-lab2">${n.l}${n.ok===true?` <em class="ok">✓</em>`:n.ok===false?` <em class="bad">!</em>`:""}</span>${n.s?`<span class="rs-note">${esc(n.s)}</span>`:""}</div>`).join("")}</div>`; }
+function rsNums(arr){ return `<div class="rs-nums">${arr.map(n=>`<div class="card"><span class="rs-nic">${rsI(n.i)}</span><b class="num">${n.f?rsFlt(n.f[0],n.f[1],esc(String(n.v))+(n.u?`<small> ${n.u}</small>`:"")):esc(String(n.v))+(n.u?`<small> ${n.u}</small>`:"")}</b><span class="rs-lab2">${n.l}${n.ok===true?` <em class="ok">✓</em>`:n.ok===false?` <em class="bad">!</em>`:""}</span>${n.s?`<span class="rs-note">${esc(n.s)}</span>`:""}</div>`).join("")}</div>`; }
 function rsPos(p){ if(!p) return ""; const W=300,H=118,sY=84,alt=p.alt||[];
   let g=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Posição no aquário"><rect x="1" y="1" width="${W-2}" height="${H-2}" rx="10" class="pz-bg"/>`;
   [["Topo",6,32],["Meio",32,58],["Fundo",58,84]].forEach(([l,a,b],i)=>{ const on=alt.includes(i)&&!p.sump; g+=`<rect x="2" y="${a}" width="${W-4}" height="${b-a}" class="${on?"pz-on":"pz-off"}"/>${i?`<line x1="2" x2="${W-2}" y1="${a}" y2="${a}" class="pz-ln"/>`:""}<text x="${W-10}" y="${a+17}" text-anchor="end" class="${on?"pz-ton":"pz-t"}">${l}</text>`; });
@@ -1414,27 +1451,27 @@ function rsPos(p){ if(!p) return ""; const W=300,H=118,sY=84,alt=p.alt||[];
 const RS_FOOD=["Ração","Congelado","Vivo","Artêmia","Alga","Microvida","Detritos","Plâncton","Outros"];
 function rsFood(f,fn){ if(!f) return ""; return `<div class="rs-sec"><h3 class="rs-h">O que come</h3><div class="rs-chips">${RS_FOOD.map((l,i)=>f[i]?`<span class="chip ok">✓ ${l}</span>`:i<5?`<span class="chip neutral off">${l}</span>`:"").join("")}</div>${fn?`<p class="small rs-fn">${esc(fn)}</p>`:""}</div>`; }
 function rsBody(c,info){ const d=info.d, k=d.t, tk=curTank(), L=tk&&+tk.liters>0?+tk.liters:0;
-  const lit={i:"tank",l:"Litragem mín.",v:d.minL,u:"L",ok:L?L>=d.minL:undefined,s:L?`seu: ${L} L`:""};
-  const adult={i:"size",l:"Adulto",v:d.adult?d.adult:"espalha",u:d.adult?"cm":""};
+  const lit={i:"tank",l:"Litragem mín.",v:d.minL,u:"L",ok:L?L>=d.minL:undefined,s:L?`seu: ${L} L`:"",f:d.minL>0?["minL",[d.minL<=100?0:d.minL<=300?1:2]]:null};
+  const adult={i:"size",l:"Adulto",v:d.adult?d.adult:"espalha",u:d.adult?"cm":"",f:d.adult>0?["size",[d.adult<=10?0:d.adult<=30?1:2]]:null};
   const C3=["ok","warn","bad"]; let t="";
-  if(k==="coral"){ const sc=[rsScale("care","Cuidado",["Iniciante","Moderado","Avançado"],d.care,d.care,C3[d.care]),
-      rsScale("grow","Crescimento",["Lento","Moderado","Rápido"],d.growth,d.growth,"acc"),
-      rsScale("flow","Fluxo",["Baixo","Médio","Alto"],d.flow[0],d.flow[1],"acc"), rsScale("sun","Luz",["Baixa","Média","Alta"],d.light[0],d.light[1],"acc")];
-    t=sc.join("")+(d.par?rsPar(d.par):"")+rsScale("temp","Temperamento",["Pacífico","Semi-agressivo","Agressivo"],d.temper,d.temper,C3[d.temper],d.tnote,true)+`<div class="span2">${rsNums([{i:"dist",l:"Distância",v:d.dist,u:"cm"},lit,adult])}</div>`+rsPos(d.pos); }
-  else if(k==="anem"){ t=[rsScale("care","Cuidado",["Iniciante","Moderado","Avançado"],d.care,d.care,C3[d.care]),rsScale("temp","Agressividade",["Baixa","Média","Alta"],d.aggr,d.aggr,C3[d.aggr]),
-      rsScale("flow","Fluxo",["Baixo","Médio","Alto"],d.flow[0],d.flow[1],"acc"),rsScale("sun","Luz",["Baixa","Média","Alta"],d.light[0],d.light[1],"acc")].join("")+(d.par?rsPar(d.par):"")+
+  if(k==="coral"){ const sc=[rsScale("care","Cuidado",["Iniciante","Moderado","Avançado"],d.care,d.care,C3[d.care],undefined,undefined,"care"),
+      rsScale("grow","Crescimento",["Lento","Moderado","Rápido"],d.growth,d.growth,"acc",undefined,undefined,"growth"),
+      rsScale("flow","Fluxo",["Baixo","Médio","Alto"],d.flow[0],d.flow[1],"acc",undefined,undefined,"flow"), rsScale("sun","Luz",["Baixa","Média","Alta"],d.light[0],d.light[1],"acc",undefined,undefined,"light")];
+    t=sc.join("")+(d.par?rsPar(d.par):"")+rsScale("temp","Temperamento",["Pacífico","Semi-agressivo","Agressivo"],d.temper,d.temper,C3[d.temper],d.tnote,true,"temper")+`<div class="span2">${rsNums([{i:"dist",l:"Distância",v:d.dist,u:"cm"},lit,adult])}</div>`+rsPos(d.pos); }
+  else if(k==="anem"){ t=[rsScale("care","Cuidado",["Iniciante","Moderado","Avançado"],d.care,d.care,C3[d.care],undefined,undefined,"care"),rsScale("temp","Agressividade",["Baixa","Média","Alta"],d.aggr,d.aggr,C3[d.aggr],undefined,undefined,"temper"),
+      rsScale("flow","Fluxo",["Baixo","Médio","Alto"],d.flow[0],d.flow[1],"acc",undefined,undefined,"flow"),rsScale("sun","Luz",["Baixa","Média","Alta"],d.light[0],d.light[1],"acc",undefined,undefined,"light")].join("")+(d.par?rsPar(d.par):"")+
       rsScale("jump","Anda pelo aquário",["Pouco","Às vezes","Muito"],d.moves,d.moves,C3[d.moves],"",true)+
       `<div class="span2">${rsNums([{i:"dist",l:"Distância",v:d.dist,u:"cm"},lit,adult])}</div>`+rsPos(d.pos); }
   else if(k==="fish"){ const T=["Pacífico","Semiagressivo","Agressivo"], tm=Math.min(2,d.temper|0);
-    t=[rsScale("care","Cuidado",["Iniciante","Moderado","Avançado"],d.care,d.care,C3[d.care]),rsScale("temp","Temperamento",T,tm,tm,C3[tm],d.tnote).replace(/<\/div>$/,d.terr?`<div class="rs-chips"><span class="chip warn">Territorial: ${esc(d.terr)}</span></div></div>`:"</div>"),
-      rsScale("jump","Salta do aquário",["Não","Às vezes","Muito"],d.jump,d.jump,C3[d.jump],d.jump?"precisa de tampa":""),
-      rsScale("wild","Origem",["Cativeiro","Ambos","Natureza"],d.origin,d.origin,["ok","acc","warn"][d.origin])].join("")+
-      `<div class="span2">${rsNums([lit,adult,{i:"ok",l:"Com corais",v:["Reef safe","Cautela","Não"][d.reef],u:""}])}</div>`+rsPos(d.pos); }
-  else if(k==="alga"){ t=[rsScale("care","Cuidado",["Iniciante","Moderado","Avançado"],d.care,d.care,C3[d.care]),rsScale("sun","Luz",["Baixa","Média","Alta"],d.light[0],d.light[1],"acc"),
-      rsScale("grow","Crescimento",["Lento","Moderado","Rápido"],d.growth,d.growth,"acc"),rsScale("drop","Exporta nutrientes",["Pouco","Médio","Muito"],d.exp,d.exp,["warn","acc","ok"][d.exp]),
+    t=[rsScale("care","Cuidado",["Iniciante","Moderado","Avançado"],d.care,d.care,C3[d.care],undefined,undefined,"care"),rsScale("temp","Temperamento",T,tm,tm,C3[tm],d.tnote,undefined,"temper").replace(/<\/div>$/,d.terr?`<div class="rs-chips"><span class="chip warn">Territorial: ${esc(d.terr)}</span></div></div>`:"</div>"),
+      rsScale("jump","Salta do aquário",["Não","Às vezes","Muito"],d.jump,d.jump,C3[d.jump],d.jump?"precisa de tampa":"",undefined,"jump"),
+      rsScale("wild","Origem",["Cativeiro","Ambos","Natureza"],d.origin,d.origin,["ok","acc","warn"][d.origin],undefined,undefined,"wild")].join("")+
+      `<div class="span2">${rsNums([lit,adult,{i:"ok",l:"Com corais",v:["Reef safe","Cautela","Não"][d.reef],u:"",f:["reef",[d.reef]]}])}</div>`+rsPos(d.pos); }
+  else if(k==="alga"){ t=[rsScale("care","Cuidado",["Iniciante","Moderado","Avançado"],d.care,d.care,C3[d.care],undefined,undefined,"care"),rsScale("sun","Luz",["Baixa","Média","Alta"],d.light[0],d.light[1],"acc",undefined,undefined,"light"),
+      rsScale("grow","Crescimento",["Lento","Moderado","Rápido"],d.growth,d.growth,"acc",undefined,undefined,"growth"),rsScale("drop","Exporta nutrientes",["Pouco","Médio","Muito"],d.exp,d.exp,["warn","acc","ok"][d.exp]),
       rsScale("temp","Invasiva",["Não","Atenção","Sim"],d.inv,d.inv,C3[d.inv],"",true)].join("")+
       `<div class="card rs-t span2 wide"><div class="rs-lab">${rsI("role")}Onde manter</div><div class="rs-val">${{display:"No aquário principal",sump:"No sump / refúgio",ambos:"Aquário ou refúgio"}[d.local]||"—"}</div>${d.eaten?`<div class="rs-note">Quem come: ${esc(d.eaten)}</div>`:""}${(d.risks||[]).length?`<div class="rs-chips">${d.risks.map(r=>`<span class="chip warn">${esc(r)}</span>`).join("")}</div>`:""}</div>`+rsPos(d.pos); }
-  else { t=[rsScale("care","Cuidado",["Iniciante","Moderado","Avançado"],d.care,d.care,C3[d.care]),rsScale("ok","Com corais",["Reef safe","Cautela","Não"],d.reef,d.reef,C3[d.reef])].join("")+
+  else { t=[rsScale("care","Cuidado",["Iniciante","Moderado","Avançado"],d.care,d.care,C3[d.care],undefined,undefined,"care"),rsScale("ok","Com corais",["Reef safe","Cautela","Não"],d.reef,d.reef,C3[d.reef],undefined,undefined,"reef")].join("")+
       `<div class="card rs-t span2 wide"><div class="rs-lab">${rsI("role")}Função</div><div class="rs-val">${esc(d.role||"—")}</div>${(d.risks||[]).length?`<div class="rs-chips">${d.risks.map(r=>`<span class="chip warn">${esc(r)}</span>`).join("")}</div>`:""}</div>`+
       (d.minL?`<div class="span2">${rsNums([lit,adult])}</div>`:"")+rsPos(d.pos); }
   return `<div class="rs-tiles">${t}</div>${(k==="fish"||k==="inv")?rsFood(d.food,d.fn):""}${d.host&&d.host.length&&k==="anem"?`<div class="rs-sec"><h3 class="rs-h">Hospeda</h3><div class="rs-chips"><span class="chip acc">Palhaços (Amphiprion, Premnas)</span></div></div>`:""}`; }
@@ -2101,13 +2138,19 @@ const A = {
   ftoggle(){ S.fOpen=!S.fOpen; render(); },
   layout(el){ S.layout[S.view]=el.dataset.m; try{ localStorage.setItem("ty-layout",JSON.stringify(S.layout)); }catch(e){} render(); },
   farol(el){ farolOpen(el); },
-  fset(el){ const F=S.F[S.view]; if(!F) return; F[el.dataset.k]=el.dataset.v; saveF(); render(); },
+  fset(el){ const F=S.F[S.view]; if(!F) return; const k=el.dataset.k, v=el.dataset.v; if(v==="") F[k]=[]; else { if(k==="group"){ const fk=F.cat?catByKey(F.cat):null; F.group=fa(F,"group").filter(g=>!fk||GROUP_CAT[g]===fk); } const a=fa(F,k).slice(), i=a.indexOf(v); if(i>=0) a.splice(i,1); else a.push(v); F[k]=a; } saveF(); render(); },
+  spset(el){ const F=S.F[S.view]; if(!F) return; const k=el.dataset.a, v=+el.dataset.v, a=(F.sp[k]||[]).slice(), i=a.indexOf(v); if(i>=0) a.splice(i,1); else a.push(v); if(a.length) F.sp[k]=a; else delete F.sp[k]; saveF(); render(); },
+  spclr(el){ const F=S.F[S.view]; if(!F) return; delete F.sp[el.dataset.a]; saveF(); render(); },
+  spopen(){ const F=S.F[S.view]; const cur=S.spOpen==null?spActive(F).length>0:S.spOpen; S.spOpen=!cur; render(); },
+  rsflt(el){ const c=S.allCorals.find(x=>x.id===S.rsId); if(!c||c.gone) return; const view=c.wish?"wishlist":"habitantes", F=S.F[view];
+    Object.assign(F,{q:"",sort:"name",group:[],photo:[],store:[],prio:[],comp:[],cat:catOf(c).k,sp:{[el.dataset.a]:el.dataset.v.split(",").map(Number)}}); S.fOpen=false; S.spOpen=null; saveF(); closeModalNow();
+    setTimeout(()=>{ if(S.view!==view){ history.replaceState(null,"","#"+view); S.view=view; } render(); window.scrollTo(0,0); },90); },
   sugpick(el){ const g=el.dataset.g, sp=el.dataset.sp, K=GROUP_CAT[g]; if(!K||!S.draft) return;
     if(catOf(S.draft)!==K) setCat(K); S.draft.group=g; S.draft.species=sp; S.spOther=false;
     const l=spLabel(sp); S.draft.name=l.pop?l.pop.charAt(0).toUpperCase()+l.pop.slice(1):l.sci;
     renderModal(); saveCoral(); setTimeout(()=>{ const n=$("#cf-name"); if(n){ n.focus(); n.setSelectionRange(n.value.length,n.value.length); } },60); },
-  fcat(el){ const F=S.F[S.view==="wishlist"?"wishlist":"habitantes"]; F.cat=el.dataset.v; if(F.group&&F.cat&&GROUP_CAT[F.group]!==catByKey(F.cat)) F.group=""; saveF(); render(); },
-  fclear(){ const F=S.F[S.view]; if(!F) return; Object.assign(F,{sort:"name",group:"",photo:"",store:"",prio:"",comp:""}); saveF(); render(); },
+  fcat(el){ const F=S.F[S.view==="wishlist"?"wishlist":"habitantes"]; F.cat=el.dataset.v; if(F.cat){ const fk=catByKey(F.cat); F.group=fa(F,"group").filter(g=>GROUP_CAT[g]===fk); } saveF(); render(); },
+  fclear(){ const F=S.F[S.view]; if(!F) return; Object.assign(F,{sort:"name",group:[],photo:[],store:[],prio:[],comp:[],sp:{}}); saveF(); render(); },
   open(el){ if(S.swSup&&Date.now()-S.swSup<350) return; if(el.closest&&el.closest(".wsw.open")){ swClose(); return; } openResumo(el.dataset.id); },
   wedit(el){ swClose(); openCoral(el.dataset.id); },
   wbuy(el){ swClose(); wishBuy(el.dataset.id); },
