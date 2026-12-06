@@ -10,7 +10,7 @@ create table if not exists public.audit_log(
   entity text not null,          -- coral | test | tank
   entity_id text not null,
   name text,
-  action text not null,          -- create | update | move | delete
+  action text not null,          -- create | update | move | remove | restore | delete
   changes jsonb not null default '[]'::jsonb,
   snapshot jsonb                 -- dados completos na exclusão
 );
@@ -94,6 +94,12 @@ begin
               'o',(select t.data->>'name' from public.tanks t where t.id=old.tank_id),
               'n',(select t.data->>'name' from public.tanks t where t.id=new.tank_id))) || ch;
       act := 'move';
+    end if;
+    -- v1.71: remover do aquário (data.gone = {reason, at}) e voltar ao aquário
+    if ent='coral' then
+      if private.jnorm(old.data->'gone') is null and private.jnorm(new.data->'gone') is not null then act := 'remove';
+      elsif private.jnorm(old.data->'gone') is not null and private.jnorm(new.data->'gone') is null then act := 'restore';
+      end if;
     end if;
     if jsonb_array_length(ch)=0 then return null; end if;
     insert into public.audit_log(tank_id,entity,entity_id,name,action,changes) values (tk,ent,new.id,nm,act,ch);
