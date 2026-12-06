@@ -668,6 +668,33 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 .ccard:not(.wcard) .info .chip.bad{background:#ef4444;color:#fff;border-color:transparent;font-weight:700}
 .ccard:not(.wcard) .info .chip.warn *,.ccard:not(.wcard) .info .chip.bad *{color:inherit}
 .wm,.wm span{font-family:"Nunito","Avenir Next Rounded",system-ui,sans-serif}
+
+/* Painel (v1.110): só atenção + resumo por categoria + Wishlist */
+.pn-list{display:grid;gap:10px}
+.pn-al{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:14px 16px;text-decoration:none;color:inherit;box-shadow:inset 4px 0 0 var(--warn)}
+.pn-al.s-bad{box-shadow:inset 4px 0 0 var(--bad)}
+.pn-al .pn-n{font-weight:600}
+.pn-al .pn-v{grid-row:1/3;grid-column:2;align-self:center;font-size:28px;font-weight:700;letter-spacing:-.03em;color:var(--warn)}
+.pn-al.s-bad .pn-v{color:var(--bad)}
+.pn-al .pn-m{grid-column:1;font-size:13px;color:var(--muted)}
+.pn-al .ago{grid-column:1/3;font-size:12px;color:var(--muted)}
+.pn-ok{display:flex;align-items:center;gap:12px;padding:14px 16px}
+.pn-tick{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--ok-bg);color:var(--ok);font-weight:700;flex:none}
+.pn-cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pn-cat{display:flex;align-items:center;gap:12px;padding:12px;text-align:left;cursor:pointer;color:inherit;font:inherit;min-width:0}
+.pn-cat .wthumb{width:46px;height:46px;border-radius:12px}
+.pn-c{display:grid;min-width:0}.pn-cn{font-size:26px;font-weight:700;letter-spacing:-.03em;line-height:1.05}.pn-cl{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pn-tot{font-size:22px;font-weight:700;color:var(--muted)}
+.pn-wish{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px}
+.pn-minis{display:flex;flex-wrap:wrap;gap:8px}
+.pn-mini{display:inline-flex;align-items:center;gap:6px;padding:0 10px 0 0;border:0;background:rgba(127,150,170,.14);border-radius:12px;color:inherit;font:inherit;font-weight:700;cursor:pointer;height:36px}
+.pn-mini .wthumb{width:36px;height:36px;border-radius:12px}
+.pn-go{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap;padding:8px 4px}
+.ph .trow{position:absolute;left:8px;top:8px;right:8px;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:flex-start;z-index:2}
+.ph .trow .tag{position:static}
+.ph .trow .tagcount{background:rgba(5,10,20,.6)}
+.pn-cl{white-space:normal;line-height:1.15;font-size:12.5px}
+.pn-cat{padding:10px;gap:10px}.pn-cat .wthumb{width:42px;height:42px}
 </style>
 </head>
 <body>
@@ -706,7 +733,7 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.109";
+const APP_VERSION="v1.110";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -921,7 +948,7 @@ function photoBox(c, light, extraTag, frag, rotate){
     if(list.length>1){
       const ref=id=>(c.gallery||[]).some(g=>g.id===id&&g.ref);
       const mixed=a.length&&bo.length;
-      return `<div class="ph rot">${list.map(([id,l],i)=>`<div class="rs ${i===0?"on":""}"><img data-pid="${esc(id)}" src="${esc(imgURL(id))}" alt="${esc(c.name)} sob luz ${l==="blue"?"azul":"branca"}" loading="lazy">${mixed?`<span class="tag tagl"><span class="dot ${l}"></span>${l==="blue"?"Azul":"Branca"}</span>`:""}</div>`).join("")}${!a.length?`<span class="tag">só luz ${light==="blue"?"branca":"azul"}</span>`:""}${ref(list[0][0])?`<span class="tag tagref">referência</span>`:""}<span class="tag tagcount">${list.length} fotos</span>${extraTag||""}</div>`;
+      return `<div class="ph rot">${list.map(([id,l],i)=>`<div class="rs ${i===0?"on":""}"><img data-pid="${esc(id)}" src="${esc(imgURL(id))}" alt="${esc(c.name)} sob luz ${l==="blue"?"azul":"branca"}" loading="lazy"><span class="trow">${mixed?`<span class="tag tagl"><span class="dot ${l}"></span>${l==="blue"?"Azul":"Branca"}</span>`:(!a.length?`<span class="tag">só luz ${light==="blue"?"branca":"azul"}</span>`:"")}<span class="tag tagcount">${list.length} fotos</span></span></div>`).join("")}${ref(list[0][0])?`<span class="tag tagref">referência</span>`:""}${extraTag||""}</div>`;
     }
   }
   let pick = null;
@@ -945,29 +972,33 @@ function sortedTests(){ return S.tests.slice().sort((a,b)=>tkey(a)<tkey(b)?-1:1)
 function latestFor(p){ const ts=sortedTests(); for(let i=ts.length-1;i>=0;i--){ if(ts[i][p.k]!=null) return ts[i]; } return null; }
 
 function vPainel(){
-  const ts = sortedTests();
-  const tiles = PE().map(p=>{ const t=latestFor(p); const st=t?status(p,t[p.k],(t.qual||{})[p.k]):"none";
-    return `<div class="card tile s-${st}"><span class="lab">${p.l}</span>
-      <span class="val num">${t?esc(fmtV(p,t)):"—"}${p.u&&t?`<small>${p.u}</small>`:""}</span>
-      <span class="meta">${t?`<span class="chip ${st==="none"?"neutral":st}">${SLAB[st]}</span>`:"sem medição"} · alvo ${p.alvo}</span>${t?agoLine(t.date):""}</div>`; }).join("");
-  const all = S.corals; let fr=0,po=0; all.forEach(c=>{const t=totals(c); fr+=t.frags; if(hasPolyps(c)) po+=t.polyps;});
-  const last = ts[ts.length-1];
+  const ts = sortedTests(); const last = ts[ts.length-1];
+  /* Só o que pede atenção: parâmetros fora do alvo na última leitura (v1.110) */
+  const alerts = PE().map(p=>{ const t=latestFor(p); const st=t?status(p,t[p.k],(t.qual||{})[p.k]):"none"; return {p,t,st}; }).filter(x=>x.st==="warn"||x.st==="bad");
+  const dir=(p,v)=> v>p.ok[1]?"acima do alvo":v<p.ok[0]?"abaixo do alvo":"";
+  const alertHTML = alerts.length ? `<div class="pn-list">${alerts.map(({p,t,st})=>`<a class="card pn-al s-${st}" href="#parametros"><span class="pn-n">${p.l}${p.u?` <span class="muted small">(${p.u})</span>`:""}</span><span class="pn-v num">${esc(fmtV(p,t))}</span><span class="pn-m"><span class="chip ${st}">${SLAB[st]}</span> ${dir(p,t[p.k])} · alvo ${p.alvo}</span>${agoLine(t.date)}</a>`).join("")}</div>`
+    : (last ? `<div class="card pn-ok"><span class="pn-tick" aria-hidden="true">✓</span><div><b>Tudo no alvo</b><div class="small muted">Último teste ${fmtDate(last.date)}${agoTxt(last.date)?" · "+agoTxt(last.date):""}</div></div></div>`
+             : `<div class="card pn-ok"><div><b>Nenhum teste registrado</b><div class="small muted">Registre o primeiro para acompanhar os parâmetros.</div></div></div>`);
+  const cnt=list=>{ const o={}; CATS.forEach(k=>o[k.k]=0); list.forEach(c=>{ const k=catOf(c); o[k.k]+=k.qty?qtyOf(c):1; }); return o; };
+  const ch=cnt(S.corals), cw=cnt(S.wish||[]);
+  const tot=Object.values(ch).reduce((a,b)=>a+b,0), totw=Object.values(cw).reduce((a,b)=>a+b,0);
+  const ico=k=>`<span class="wthumb k-${k.k}">${catIcon(k.k)}</span>`;
+  const cats = CATS.filter(k=>ch[k.k]>0).map(k=>`<button type="button" class="card pn-cat" data-act="gocat" data-v="${k.k}">${ico(k)}<span class="pn-c"><span class="pn-cn num">${ch[k.k]}</span><span class="pn-cl">${k.l}</span></span></button>`).join("");
+  const wmini = CATS.filter(k=>cw[k.k]>0).map(k=>`<button type="button" class="pn-mini" data-act="gocat" data-w="1" data-v="${k.k}" aria-label="${k.l} na Wishlist: ${cw[k.k]}">${ico(k)}<span class="num">${cw[k.k]}</span></button>`).join("");
   const notes = ts.slice(-3).reverse().filter(t=>t.obs).map(t=>`<div class="card note"><span class="small muted">${fmtDate(t.date)}${t.time?" · "+esc(t.time):""}${dayN(t.date)!=null?" · dia "+dayN(t.date):""}</span><span>${esc(t.obs)}</span></div>`).join("");
   return `
   <section class="sec">
-    <div class="sechead"><h2>Últimas leituras</h2>
-      <div class="toolbar"><span class="small muted">${[dayN(today())!=null?`Dia ${dayN(today())} desde a ciclagem`:"",last?`último teste ${fmtDate(last.date)}`:""].filter(Boolean).join(" · ")}</span>
-      ${laySeg("painel")}<button class="btn primary edit" data-act="newtest">Registrar teste</button></div></div>
-    ${(S.wish||[]).length?`<button class="wishlink" data-act="gowish">${S.wish.length} na Wishlist ›</button>`:""}
-    <div class="tiles ${lay("painel")}">${tiles}</div>
+    <div class="sechead"><h2>Painel</h2><div class="toolbar"><button class="btn primary edit" data-act="newtest">Registrar teste</button></div></div>
+    ${dayN(today())!=null?`<p class="small muted" style="margin:-4px 0 0">Dia ${dayN(today())} desde a ciclagem</p>`:""}
+  </section>
+  <section class="sec"><h2>${alerts.length?"Precisa de atenção":"Parâmetros"}</h2>${alertHTML}</section>
+  <section class="sec">
+    <div class="sechead"><h2>Habitantes</h2><span class="pn-tot num">${tot}</span></div>
+    ${tot?`<div class="pn-cats">${cats}</div>`:`<div class="card empty-state">Nenhum habitante cadastrado ainda.</div>`}
   </section>
   <section class="sec">
-    <div class="sechead"><h2>Habitantes</h2></div>
-    <div class="tiles stock ${lay("painel")}">
-      <div class="card tile"><span class="lab">Cadastrados</span><span class="val num">${all.length}</span></div>
-      <div class="card tile"><span class="lab">Mudas ativas</span><span class="val num">${fr}</span></div>
-      <div class="card tile"><span class="lab">Pólipos/bocas</span><span class="val num">${po}</span></div>
-    </div>
+    <div class="sechead"><h2>Wishlist</h2><span class="pn-tot num">${totw}</span></div>
+    ${totw?`<div class="card pn-wish"><div class="pn-minis">${wmini}</div><button type="button" class="pn-go" data-act="gowish">Ver Wishlist ›</button></div>`:`<div class="card empty-state">A Wishlist está vazia.</div>`}
   </section>
   ${notes?`<section class="sec"><h2>Notas recentes</h2><div class="notes">${notes}</div></section>`:""}`;
 }
@@ -2504,6 +2535,7 @@ const A = {
       S.dirty=false; S.newUploads=[]; S.saving=false; S.moveTo=null; S.moveToday=false; closeModalNow(); render(); toast(toW?"Movido para a Wishlist":fromW?`Agora está em ${to.name}`:`Movido para ${to.name}`); }
     catch(e){ S.saving=false; toast(errMsg(e),true); renderModal(); } },
   gowish(){ if(location.hash!=="#wishlist") location.hash="#wishlist"; else render(); },
+  gocat(el){ const w=el.dataset.w==='1', F=S.F[w?"wishlist":"habitantes"]; F.cat=el.dataset.v; const fk=catByKey(F.cat); F.group=fa(F,"group").filter(g=>GROUP_CAT[g]===fk); saveF(); const h=w?"#wishlist":"#habitantes"; if(location.hash!==h) location.hash=h; else render(); },
   newwish(){ const K=catByKey(S.F.wishlist.cat||"corais");
     const c={id:rid("c"),wish:true,name:"",group:K.groups[0],species:"",zone:"",priority:"media",maxPrice:"",notes:"",cover:{},gallery:[],frags:[],history:[]};
     S.draft=c; S.isNew=true; S.pendingDeletes=[]; S.dirty=true; S.confirmClose=false; S.newUploads=[]; S.webOpen=false; S.webBlob=null; S.spOther=false; S.orOther=false; S.dipTouched=false; S.galleryPick=null; S.modalKind="coral"; S.draftOrig=JSON.stringify(c); renderModal();
