@@ -304,7 +304,7 @@ html,body{overscroll-behavior-y:contain;overscroll-behavior-x:none}
 .rs-tiles .span2{grid-column:span 2}
 .rs-t{padding:10px 12px;min-width:0;overflow-wrap:anywhere}
 .rs-tiles .rs-t.wide{grid-column:1/-1 !important}
-.rs-chips .chip{white-space:normal;max-width:100%;line-height:1.3;padding-top:2px;padding-bottom:2px}
+.rs-chips .chip{white-space:normal;max-width:100%;border-radius:10px;line-height:1.3;padding-top:2px;padding-bottom:2px}
 .rs-lab{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12.5px}
 .rs-val{font-family:var(--head);font-weight:800;font-size:16px;margin:2px 0 7px;line-height:1.2}
 .rs-t.ok .rs-val{color:var(--ok)}.rs-t.warn .rs-val{color:var(--warn)}.rs-t.bad .rs-val{color:var(--bad)}
@@ -518,12 +518,12 @@ span.price{color:var(--sec);font-weight:700}
 <div class="ptr" id="ptr" role="status" aria-live="polite" aria-label=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><g class="arc" style="transform-origin:12px 12px"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></g></svg></div>
 
 <script src="supabase.js"></script>
-<script src="especies.js?v=3"></script>
+<script src="especies.js?v=4"></script>
 <script>
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.69";
+const APP_VERSION="v1.70";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1197,8 +1197,8 @@ function rsPair(a,ad,b,bd){
       if((has(ad,"eatfish")||has(ad,"predfish"))&&bd.adult&&bd.adult<=10) return F("p",`${a.name} pode comê-lo`);
       if(has(ad,"damsel")&&has(bd,"damsel")) return F("t","Donzelas brigam entre si");
       if(has(ad,"angel")&&has(bd,"angel")) return F("t","Peixes-anjo brigam entre si");
-      if(bd.temper>=2&&ad.temper===0) return F("t",bd.temper===3?"Agressivo: pode perseguir":"Territorial: pode perseguir");
-      if(ad.temper>=2&&bd.temper===0) return F("t",`${a.name} pode persegui-lo`);
+      if(ad.temper===0&&(bd.temper===2||(bd.temper===1&&bd.terr))) return F("t",bd.temper===2?"Agressivo: pode perseguir":`Territorial (${bd.terr}): pode perseguir`);
+      if(bd.temper===0&&(ad.temper===2||(ad.temper===1&&ad.terr))) return F("t",`${a.name} pode persegui-lo`);
       return N("Convive bem"); }
     if(kb==="coral"){ if(ad&&ad.host&&ad.host.includes(gb)) return N("Pode adotar como hospedeiro"); if(ad&&ad.reef===2) return F("f",`${a.name} belisca corais`); return null; }
     if(kb==="anem"){ if(ad&&ad.host&&ad.host.includes(gb)) return N("Pode adotar como hospedeira"); if(ad&&ad.adult&&ad.adult<=8) return F("p","A anêmona pode capturar peixes pequenos"); return null; }
@@ -1280,8 +1280,8 @@ function rsBody(c,info){ const d=info.d, k=d.t, tk=curTank(), L=tk&&+tk.liters>0
       rsScale("flow","Fluxo",["Baixo","Médio","Alto"],d.flow[0],d.flow[1],"acc"),rsScale("temp","Agressividade",["Baixa","Média","Alta"],d.aggr,d.aggr,C3[d.aggr]),
       rsScale("jump","Anda pelo aquário",["Pouco","Às vezes","Muito"],d.moves,d.moves,C3[d.moves],"",true)].join("")+(d.par?rsPar(d.par):"")+
       `<div class="span2">${rsNums([{i:"dist",l:"Distância",v:d.dist,u:"cm"},lit,adult])}</div>`+rsPos(d.pos); }
-  else if(k==="fish"){ const T=["Pacífico","Semi","Territorial","Agressivo"], tc=["ok","warn","warn","bad"][d.temper];
-    t=[rsScale("care","Cuidado",["Iniciante","Moderado","Avançado"],d.care,d.care,C3[d.care]),rsScale("temp","Temperamento",T,d.temper,d.temper,tc,d.tnote),
+  else if(k==="fish"){ const T=["Pacífico","Semiagressivo","Agressivo"], tm=Math.min(2,d.temper|0);
+    t=[rsScale("care","Cuidado",["Iniciante","Moderado","Avançado"],d.care,d.care,C3[d.care]),rsScale("temp","Temperamento",T,tm,tm,C3[tm],d.tnote).replace(/<\/div>$/,d.terr?`<div class="rs-chips"><span class="chip warn">Territorial: ${esc(d.terr)}</span></div></div>`:"</div>"),
       rsScale("jump","Salta do aquário",["Não","Às vezes","Muito"],d.jump,d.jump,C3[d.jump],d.jump?"precisa de tampa":""),
       rsScale("wild","Origem",["Cativeiro","Ambos","Natureza"],d.origin,d.origin,["ok","acc","warn"][d.origin])].join("")+
       `<div class="span2">${rsNums([lit,adult,{i:"ok",l:"Com corais",v:["Reef safe","Cautela","Não"][d.reef],u:""}])}</div>`+rsPos(d.pos); }
