@@ -435,7 +435,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.62";
+const APP_VERSION="v1.63";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1048,7 +1048,7 @@ function vwShow(){ const w=S.vw; if(!w) return; w.s=1; w.x=0; w.y=0; w.img.src=i
 function vwGo(d){ const w=S.vw; if(!w||w.ids.length<2) return; w.i=(w.i+d+w.ids.length)%w.ids.length; vwShow(); }
 function closeViewer(){ const w=S.vw; if(!w) return; S.vw=null; $("#viewer").innerHTML=""; if(w.hist){ S.ignorePop=true; history.back(); } }
 document.addEventListener("click",e=>{ const im=e.target.closest&&e.target.closest("#car .slide img"); if(!im||!S.draft) return; e.stopPropagation(); e.preventDefault();
-  const ids=[...document.querySelectorAll("#car .slide img")].map(x=>x.dataset.pid); openViewer(ids,ids.indexOf(im.dataset.pid)); },true);
+  const ids=[...document.querySelectorAll("#car .slide:not(.clone) img")].map(x=>x.dataset.pid); openViewer(ids,ids.indexOf(im.dataset.pid)); },true);
 document.addEventListener("keydown",e=>{ if(!S.vw) return; if(e.key==="Escape"){ e.stopImmediatePropagation(); closeViewer(); } else if(e.key==="ArrowRight"||e.key==="ArrowLeft"){ e.preventDefault(); vwGo(e.key==="ArrowRight"?1:-1); } },true);
 /* ficha aberta ocupa uma entrada no histórico: o gesto/botão voltar fecha a ficha em vez de trocar de aba */
 function modalHistSync(){ const want=S.modalKind==="coral"; if(want&&!S.histModal){ try{ history.pushState({ty:"ficha"},"",location.href); S.histModal=true; }catch(e){} } else if(!want&&S.histModal){ S.histModal=false; S.ignorePop=true; history.back(); } }
@@ -1076,7 +1076,9 @@ function modalCoral(){
   if(slides.length<1) main=photoBox(c,S.light);
   else {
     const meta=id=>gal.find(g=>g.id===id)||{};
-    main=`<div class="carwrap"><div class="car" id="car">${slides.map((id,i)=>{ const m=meta(id); return `<div class="slide"><div class="ph"><img data-pid="${esc(id)}" src="${esc(imgURL(id))}" alt="Foto ${i+1} de ${slides.length}" ${i>1?'loading="lazy"':""}>${m.d?`<span class="tag">${i===0?"Capa · ":""}${fmtDate(m.d)}${m.frag?" · "+esc((fragById(m.frag)||{}).label||"muda"):""}</span>`:(i===0?`<span class="tag">Capa</span>`:"")}${m.ref?`<span class="tag tagref">referência</span>`:""}</div></div>`; }).join("")}</div>
+    const slideHTML=(id,i,cl)=>{ const m=meta(id); return `<div class="slide${cl?" clone":""}"${cl?' aria-hidden="true"':""}><div class="ph"><img data-pid="${esc(id)}" src="${esc(imgURL(id))}" alt="Foto ${i+1} de ${slides.length}" ${i>1&&!cl?'loading="lazy"':""}>${m.d?`<span class="tag">${i===0?"Capa · ":""}${fmtDate(m.d)}${m.frag?" · "+esc((fragById(m.frag)||{}).label||"muda"):""}</span>`:(i===0?`<span class="tag">Capa</span>`:"")}${m.ref?`<span class="tag tagref">referência</span>`:""}</div></div>`; };
+    const last=slides.length-1, loop=slides.length>1;
+    main=`<div class="carwrap"><div class="car" id="car">${loop?slideHTML(slides[last],last,true):""}${slides.map((id,i)=>slideHTML(id,i,false)).join("")}${loop?slideHTML(slides[0],0,true):""}</div>
       ${slides.length>1?`<button class="carnav prev" type="button" data-act="carprev" aria-label="Foto anterior">‹</button><button class="carnav next" type="button" data-act="carnext" aria-label="Próxima foto">›</button>`:""}</div>
       ${slides.length>1?`<div class="dots" id="cardots">${slides.map((_,i)=>`<span class="${i===0?"on":""}"></span>`).join("")}</div>`:""}`;
   }
@@ -1282,15 +1284,23 @@ function modalNewCoral(){
       <div class="toolbar" style="justify-content:flex-end"><button type="submit" class="btn primary" ${S.saving?"disabled":""}>Adicionar</button></div>
     </form></div></div>`;
 }
+/* carrossel em loop: uma cópia da última foto antes da primeira e uma da primeira depois da última;
+   ao parar numa cópia, salta sem animação para a foto real. Assim arrastar e as setas dão a volta nos dois sentidos. */
+function carReal(c){ const n=c.querySelectorAll(".slide:not(.clone)").length, w=Math.max(1,c.clientWidth); const loop=!!c.querySelector(".clone");
+  const i=Math.round(c.scrollLeft/w); return {n,w,loop,i,r:loop?((i-1)%n+n)%n:i}; }
+function carFix(c){ const k=carReal(c); if(!k.loop) return k; if(k.i===0||k.i>k.n){ c.scrollLeft=(k.r+1)*k.w; return carReal(c); } return k; }
 function setupCarousel(){
   const car=document.getElementById("car"); if(!car) return;
-  const dots=document.getElementById("cardots");
-  if(S.carTo){ const ids=photosFor(S.draft,S.light); const i=ids.indexOf(S.carTo); S.carTo=null; if(i>0) requestAnimationFrame(()=>{ car.scrollLeft=i*car.clientWidth; }); }
-  if(dots){ let t; car.addEventListener("scroll",()=>{ clearTimeout(t); t=setTimeout(()=>{ const i=Math.round(car.scrollLeft/Math.max(1,car.clientWidth)); [...dots.children].forEach((d,k)=>d.classList.toggle("on",k===i)); },60); },{passive:true}); }
+  const dots=document.getElementById("cardots"), loop=!!car.querySelector(".clone");
+  let start=0; if(S.carTo){ const ids=photosFor(S.draft,S.light); start=Math.max(0,ids.indexOf(S.carTo)); S.carTo=null; }
+  const pos=start+(loop?1:0); if(pos){ car.scrollLeft=pos*car.clientWidth; requestAnimationFrame(()=>{ car.scrollLeft=pos*car.clientWidth; }); }
+  const settle=()=>{ const k=carReal(car); if(Math.abs(car.scrollLeft-k.i*k.w)>2) return; const f=carFix(car); if(dots) [...dots.children].forEach((d,j)=>d.classList.toggle("on",j===f.r)); };
+  let t; car.addEventListener("scroll",()=>{ clearTimeout(t); t=setTimeout(settle,140); },{passive:true});
+  car.addEventListener("scrollend",()=>{ clearTimeout(t); settle(); });
 }
-/* setas do carrossel em loop: depois da última volta à primeira, e vice-versa */
-function carGo(d){ const c=$("#car"); if(!c) return; const n=c.children.length, w=Math.max(1,c.clientWidth); if(n<2) return;
-  const i=Math.round(c.scrollLeft/w); c.scrollTo({left:(((i+d)%n)+n)%n*w,behavior:"smooth"}); }
+/* setas do carrossel: avançam uma foto; as cópias nas pontas fazem a volta */
+function carGo(d){ const c=$("#car"); if(!c) return; const k=carFix(c); if(k.n<2) return;
+  const to=k.loop?k.i+d:(((k.i+d)%k.n)+k.n)%k.n; c.scrollTo({left:to*k.w,behavior:"smooth"}); }
 function renderModal(){
   const m=$("#modal"); if(!S.modalKind){ m.innerHTML=""; document.body.style.overflow=""; modalHistSync(); return; }
   const ov=m.querySelector(".overlay"); const sc=ov?ov.scrollTop:0;
