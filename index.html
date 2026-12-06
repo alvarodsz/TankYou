@@ -659,7 +659,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.102";
+const APP_VERSION="v1.103";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -694,7 +694,7 @@ const TG_PRESETS=[
  {k:"macro",l:"Macroalgas",d:"Chaeto, caulerpa, ulva: as algas precisam de nitrato e fosfato.",v:{temp:[24,27],sg:[1.024,1.026],ph:[8,8.4],kh:[7,9],ca:[380,450],mg:[1300,1400],no3:[5,20],po4:[0.05,0.2]}},
 ];
 function tgResolve(pr){ const o={}; PARAMS.forEach(p=>{ o[p.k]=(pr.v[p.k]||p.ok).slice(); }); return o; }
-function tgName(t){ if(!t||!t.ttype) return "Padrão do app"; if(t.ttype==="custom") return "Personalizado"; const x=TG_PRESETS.find(p=>p.k===t.ttype); return x?x.l:"Personalizado"; }
+function tgName(t){ if(!t||!t.ttype) return "Padrão do app"; if(t.ttype==="custom") return "Pessoal"; const x=TG_PRESETS.find(p=>p.k===t.ttype); return x?x.l:"Pessoal"; }
 /* dias desde um teste: conta só a data (calendário local), vira à meia-noite local */
 function daysSince(iso){ if(!iso) return null; return Math.round((Date.parse(today())-Date.parse(iso))/864e5); }
 function agoTxt(iso){ const n=daysSince(iso); if(n==null||n<0) return ""; if(n===0) return "hoje"; if(n===1) return "ontem"; return n+" dias atrás"; }
@@ -1957,6 +1957,7 @@ function modalTargets(){ const g=S.tg, t=curTank()||{};
       </form></div></div>`; }
   const type=tgType(g.vals), dirty=tgDirty();
   const cards=[{k:"default",l:"Padrão do app",v:PD}].concat(TG_PRESETS.map(x=>({k:x.k,l:x.l,v:tgResolve(x)})));
+  if(type==="custom") cards.push({k:"custom",l:"Pessoal",v:g.vals});
   const rows=PARAMS.map(p=>{ const r=g.vals[p.k], last=tgLast(p), ax=tgAxis(p.k,r[0],r[1],last), st=tgStat(p,r,last), custom=!tgSame(r,PD[p.k]);
     return `<button type="button" class="tg-row" data-act="tgrow" data-k="${p.k}" aria-label="Editar alvo de ${esc(p.l)}"><span class="tg-n">${esc(p.l)}</span>
       <span class="tg-mini"><i class="tg-mb" style="left:${tgPct(ax,r[0])}%;width:${Math.max(2,tgPct(ax,r[1])-tgPct(ax,r[0]))}%"></i>${last?`<u class="tg-pt s-${st}" style="left:${tgPct(ax,last.v)}%"></u>`:""}</span>
@@ -1967,7 +1968,7 @@ function modalTargets(){ const g=S.tg, t=curTank()||{};
       <p class="small muted" style="margin:0">${esc(t.name||"Este aquário")} · escolha um tipo e ajuste o que quiser. Seus testes não mudam.</p>
       <div class="tg-sec"><span class="flabel">Tipo de aquário</span>
         <div class="tg-cards" role="radiogroup" aria-label="Tipo de aquário">${cards.map(c=>`<button type="button" class="tg-card" role="radio" aria-checked="${type===c.k}" data-act="tgtype" data-v="${c.k}"><b>${esc(c.l)}</b><span class="small num">KH ${esc(alvoTxt(tgP("kh"),c.v.kh[0],c.v.kh[1]))}</span><span class="small num">NO₃ ${esc(alvoTxt(tgP("no3"),c.v.no3[0],c.v.no3[1]))}</span></button>`).join("")}</div>
-        ${type==="custom"?`<span class="small tgc">Faixas personalizadas</span>`:`<span class="small muted">Os valores são referências comuns do hobby, não uma regra.</span>`}</div>
+        ${type==="custom"?`<span class="small tgc">Pessoal: seus valores não batem com nenhum tipo.</span>`:`<span class="small muted">Os valores são referências comuns do hobby, não uma regra.</span>`}</div>
       <div class="tg-sec"><span class="flabel">Faixas deste aquário</span><div class="tg-rows">${rows}</div>
         <span class="small muted">Toque numa linha para ajustar. O traço colorido é a sua última leitura.</span></div>
       <div class="tg-foot"><button type="button" class="btn ghost" data-act="tgresetall">Restaurar tudo</button><button type="submit" class="btn primary" ${dirty&&!S.saving?"":"disabled"}>Salvar alvos</button></div>
@@ -2424,7 +2425,7 @@ const A = {
   ptg(el){ openTargets("one",el.dataset.k); },
   tgpresets(){ if(S.modalKind==="targets"&&tgDirty()) askDiscard(()=>openTargets("all")); else openTargets("all"); },
   tgrow(el){ const g=S.tg; if(!g||g.mode!=="all") return; S.tgAll=g; S.tg=tgOne(el.dataset.k,g.vals[el.dataset.k],"all"); renderModal(); tgShowSel(); },
-  tgtype(el){ const g=S.tg; if(!g||g.mode!=="all") return; const sc=el.parentNode.scrollLeft; const k=el.dataset.v; const pr=TG_PRESETS.find(x=>x.k===k); g.vals=pr?tgResolve(pr):tgDef(); renderModal(); const c=$(".tg-cards"); if(c) c.scrollLeft=sc; },
+  tgtype(el){ const g=S.tg; if(!g||g.mode!=="all") return; const sc=el.parentNode.scrollLeft; const k=el.dataset.v; if(k==="custom") return; const pr=TG_PRESETS.find(x=>x.k===k); g.vals=pr?tgResolve(pr):tgDef(); renderModal(); const c=$(".tg-cards"); if(c) c.scrollLeft=sc; },
   tgresetall(){ const g=S.tg; if(!g||g.mode!=="all") return; g.vals=tgDef(); renderModal(); },
   tgreset(){ const g=S.tg; if(!g||g.mode!=="one") return; const p=tgP(g.k); g.lo=tgFmt(p,p.ok[0]); g.hi=tgFmt(p,p.ok[1]); g.hint="Padrão do app: "+p.alvo+"."; g.ax=tgAxis(g.k,p.ok[0],p.ok[1],tgLast(p)); renderModal(); },
   tgchip(el){ const g=S.tg; if(!g||g.mode!=="one") return; const p=tgP(g.k), k=el.dataset.v, sc=el.parentNode.scrollLeft; const pr=TG_PRESETS.find(x=>x.k===k); const r=pr?tgResolve(pr)[g.k]:p.ok;
