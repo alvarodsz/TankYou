@@ -655,12 +655,12 @@ span.price{color:var(--sec);font-weight:700}
 <div class="toast" id="toast"></div>
 <div class="ptr" id="ptr" role="status" aria-live="polite" aria-label=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><g class="arc" style="transform-origin:12px 12px"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></g></svg></div>
 
-<script src="../supabase.js"></script>
+<script src="../supabase.js"></script><script src="readonly.js"></script>
 <script src="../especies.js?v=15"></script>
 <script>
 "use strict";
-const SB_URL="https://TESTE.supabase.co";
-const SB_KEY="sb_publishable_TESTE";
+const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
+const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
 const APP_VERSION="v1.108-teste";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
@@ -2329,7 +2329,7 @@ async function uploadCanvas(cv){
 }
 async function fetchRemote(url){
   const {data:{session}}=await S.sb.auth.getSession(); if(!session) throw new Error("Entre na sua conta.");
-  const r=await fetch(SB_URL+"/functions/v1/fetch-image",{method:"POST",headers:{"Content-Type":"application/json",apikey:SB_KEY,Authorization:"Bearer "+session.access_token},body:JSON.stringify({url})});
+  const r=await fetch("about:blank#bloqueado",{method:"POST",headers:{"Content-Type":"application/json",apikey:SB_KEY,Authorization:"Bearer "+session.access_token},body:JSON.stringify({url})});
   if(!r.ok){ let e={}; try{ e=await r.json(); }catch(_){}
     const m={invalid_url:"Esse link não é válido.",blocked_url:"Esse endereço não é permitido.",not_an_image:"O link não aponta para uma imagem. No Google, use \"Copiar endereço da imagem\".",too_large:"Imagem grande demais (máx. 10 MB).",fetch_failed:"O site da imagem recusou o download. Tente outra foto.",not_owner:"Só a conta dona do mudário pode importar."}[e.error];
     throw new Error(m||"Não consegui baixar a imagem.");

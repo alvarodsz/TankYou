@@ -33,7 +33,7 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 .field input,.field select,.field textarea{border-radius:12px;border-color:var(--line)}
 .modal{border:0}
 /* Faixa fixa que avisa que esta é a cópia de teste */
-body::before{content:"VERSÃO DE TESTE · dados fictícios";position:fixed;left:0;right:0;top:0;z-index:200;height:16px;line-height:16px;text-align:center;font:600 10px/16px var(--body);letter-spacing:.08em;background:#f59e0b;color:#1c1100;pointer-events:none}
+body::before{content:"VERSÃO DE TESTE · demonstração, dados só neste aparelho";position:fixed;left:0;right:0;top:0;z-index:200;height:16px;line-height:16px;text-align:center;font:600 10px/16px var(--body);letter-spacing:.08em;background:#f59e0b;color:#1c1100;pointer-events:none}
 header{top:16px}
 html{scroll-padding-top:16px}
 body{padding-top:16px}
