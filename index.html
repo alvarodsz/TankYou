@@ -332,6 +332,7 @@ button.farol{cursor:pointer}
 .frag input.lbl:hover,.frag input.lbl:focus{border-color:var(--line);background:var(--surface)}
 .frag select,.frag input.price{padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-size:13px}
 .frag input.price{width:96px}
+.fs-price{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fs-price label{display:grid;gap:4px;font-size:12px;color:var(--muted)}.fs-price input{padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:15px;color:var(--ink);width:100%;box-sizing:border-box}
 .frag.st-vendido,.frag.st-perdido{opacity:.6}
 .stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--surface)}
 .stepper button{border:0;background:transparent;width:32px;height:32px;cursor:pointer;font-size:17px}
@@ -659,7 +660,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.104";
+const APP_VERSION="v1.105";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -987,12 +988,15 @@ const SORTS=[["name","Nome (A–Z)"],["polyps","Pólipos/bocas (mais → menos)"
 const SORTS_W=[["name","Nome (A–Z)"],["prio_desc","Prioridade (alta → baixa)"],["prio_asc","Prioridade (baixa → alta)"],["price_asc","Preço máximo (menor → maior)"],["price_desc","Preço máximo (maior → menor)"]];
 const PRIO_N={alta:3,media:2,baixa:1};
 const PHOTO_F=[["","Todas"],["blue","Com foto azul"],["white","Com foto branca"],["none","Sem foto"]];
-const F_DEFAULT={q:"",sort:"name",group:"",photo:"",cat:""};
+const F_DEFAULT={q:"",sort:"name",group:"",photo:"",cat:"",pmin:"",pmax:""};
 S.F=(()=>{ let saved={}; try{ saved=JSON.parse(localStorage.getItem("ty-filters")||"{}"); }catch(e){}
   if(!saved.habitantes&&saved.corais) saved.habitantes=saved.corais;
   const mk=k=>{ const o=Object.assign({},F_DEFAULT,saved[k]||{},{q:""}); o.sp=Object.assign({},(saved[k]||{}).sp); return o; }; return {habitantes:mk("habitantes"),wishlist:mk("wishlist")}; })();
 if(S.layout&&!S.layout.habitantes&&S.layout.corais) S.layout.habitantes=S.layout.corais;
 function saveF(){ try{ const o={}; for(const k of ["habitantes","wishlist"]){ const {q,...rest}=S.F[k]; o[k]=rest; } localStorage.setItem("ty-filters",JSON.stringify(o)); }catch(e){} }
+function coralPrices(c){ return (c.frags||[]).filter(f=>!INACTIVE.has(f.status)&&+f.price>0).map(f=>+f.price); }
+function priceRng(F){ const a=parseNum(String(F.pmin||"")).v, b=parseNum(String(F.pmax||"")).v; return {a:a>0?a:null,b:b>0?b:null}; }
+const brl=n=>"R$ "+(+n).toLocaleString("pt-BR",{minimumFractionDigits:Number.isInteger(+n)?0:2,maximumFractionDigits:2});
 function coralPrice(c){ const ps=(c.frags||[]).filter(f=>!INACTIVE.has(f.status)&&+f.price>0).map(f=>+f.price); return ps.length?Math.min(...ps):null; }
 function hasPhoto(c,f,l){ if(f) return !!((f.photos||{})[l]||(c.cover||{})[l]); return !!((c.cover||{})[l]||(c.frags||[]).some(x=>(x.photos||{})[l])); }
 function isLoja(c){ return String(c.origin||"").trim().toLowerCase()==="loja"; }
@@ -1038,6 +1042,7 @@ function applyF(items,F){
   const pr=fa(F,"prio"); if(pr.length) out=out.filter(it=>pr.includes(it.c.priority||"media"));
   const cm=fa(F,"comp"); if(cm.length) out=out.filter(it=>cm.includes(farolKey(it.c)));
   const ph=fa(F,"photo"); if(ph.length) out=out.filter(it=>ph.some(v=>v==="none"?(!hasPhoto(it.c,it.f,"blue")&&!hasPhoto(it.c,it.f,"white")):hasPhoto(it.c,it.f,v)));
+  const pr2=priceRng(F); if(pr2.a!=null||pr2.b!=null) out=out.filter(it=>(it.prices||[]).some(p=>(pr2.a==null||p>=pr2.a)&&(pr2.b==null||p<=pr2.b)));
   spActive(F).forEach(a=>{ const sel=F.sp[a.k]; out=out.filter(it=>{ const v=spVals(it.c,a); return v&&v.some(x=>sel.includes(x)); }); });
   const byName=(a,b)=>String(a.c.name).localeCompare(String(b.c.name),"pt-BR");
   const nullsLast=(x,y,dir)=>{ if(x==null&&y==null) return 0; if(x==null) return 1; if(y==null) return -1; return dir*(x<y?-1:x>y?1:0); };
@@ -1064,14 +1069,16 @@ function fLab(view){ const {F,WV,grp}=fCtx(view); const L={};
       if(t==="o"){ const e=og(r); return e?e.l:r; } if(t==="n"){ const e=og(r); return (e?e.l:r)+" sem nome"; }
       const i=r.indexOf("|"), e=og(r.slice(0,i)), nm=e&&e.names.find(n=>n[0]===r.slice(i+1)); return nm?nm[1]:r.slice(i+1); }).join(", "); }
   if(WV){ const pr=fa(F,"prio").map(k=>PRIO[k]||k); if(pr.length) L.prio=pr.join(", "); const cm=fa(F,"comp").map(k=>COMP_L[k]||k); if(cm.length) L.comp=cm.join(", "); }
+  { const r=priceRng(F); if(r.a!=null||r.b!=null) L.price=r.a!=null&&r.b!=null?brl(r.a)+" a "+brl(r.b):r.a!=null?"a partir de "+brl(r.a):"até "+brl(r.b); }
   spActive(F).forEach(a=>{ L["sp:"+a.k]=F.sp[a.k].slice().sort().map(i=>a.o[i]).join(" ou "); });
   return L; }
-const F_NAMES={group:"Grupo",photo:"Foto",store:"Origem",prio:"Prioridade",comp:"Compatibilidade"};
+const F_NAMES={price:"Preço",group:"Grupo",photo:"Foto",store:"Origem",prio:"Prioridade",comp:"Compatibilidade"};
 function filterBar(view,count,total){
   const {F,SO}=fCtx(view); const L=fLab(view); const ks=Object.keys(L); const n=(F.sort!=="name"?1:0)+ks.length;
   S.fCnt={view,count,total};
   const sortLabel=(SO.find(x=>x[0]===F.sort)||SO[0])[1];
   const chips=ks.map(k=>{ if(k.startsWith("sp:")){ const a=SPF.find(x=>x.k===k.slice(3)); return `<button data-act="spclr" data-a="${a.k}" aria-pressed="true">${a.l}: ${esc(L[k])} <span aria-hidden="true">×</span></button>`; }
+    if(k==="price") return `<button data-act="pclr" aria-pressed="true">Preço: ${esc(L[k])} <span aria-hidden="true">×</span></button>`;
     return `<button data-act="fset" data-k="${k}" data-v="" aria-pressed="true">${F_NAMES[k]}: ${esc(L[k])} <span aria-hidden="true">×</span></button>`; }).join("");
   return `<div class="fbar">
     <div class="frow"><input class="search" id="q" type="search" placeholder="Buscar por nome" value="${esc(F.q)}" aria-label="Buscar por nome">
@@ -1085,7 +1092,7 @@ function fsOpen(){ if(S.fsOpen) return; S.fsOpen=true; S.fsRow=null; try{ histor
 function fsClose(viaPop){ if(!S.fsOpen) return; S.fsOpen=false; const h=$("#fshost"); if(h) h.innerHTML=""; if(!S.modalKind) document.body.style.overflow="";
   if(S.fsHist&&!viaPop){ S.fsHist=false; S.ignorePop=true; try{ history.back(); }catch(e){} } else S.fsHist=false; }
 function drawFS(){ const h=$("#fshost"); if(!h||!S.fsOpen) return; const view=S.view; if(!S.F[view]){ fsClose(); return; }
-  const prev=h.querySelector(".fs-body"); const sc=prev?prev.scrollTop:0;
+  const prev=h.querySelector(".fs-body"); const sc=prev?prev.scrollTop:0; const ae=document.activeElement; const aid=ae&&h.contains(ae)&&(ae.id==="pmin"||ae.id==="pmax")?ae.id:null; const apos=aid?ae.selectionStart:0;
   const {F,fk,WV,grp,SO}=fCtx(view); const L=fLab(view); const n=(F.sort!=="name"?1:0)+Object.keys(L).length;
   const cn=S.fCnt&&S.fCnt.view===view?S.fCnt:{count:0,total:0};
   const used=GROUPS.filter(g=>(!fk||GROUP_CAT[g]===fk)&&(WV?(S.wish||[]):S.corals).some(c=>c.group===g));
@@ -1096,6 +1103,7 @@ function drawFS(){ const h=$("#fshost"); if(!h||!S.fsOpen) return; const view=S.
   if(WV) secs.push({id:"prio",l:"Prioridade",v:L.prio,b:`<div class="filters">${chip("prio","","Todas")}${["alta","media","baixa"].map(k=>chip("prio",k,PRIO[k])).join("")}</div>`});
   if(WV) secs.push({id:"comp",l:"Compatibilidade",v:L.comp,b:`<div class="filters">${chip("comp","","Todas")}${["ok","warn","bad","none"].map(k=>chip("comp",k,COMP_L[k])).join("")}</div>`});
   if(!WV){ const o=origSelect(F,habSrc(),chip); if(o) secs.push({id:"store",l:"Origem",v:L.store,b:o.replace('<span class="flabel">Origem</span>',"")}); }
+  secs.push({id:"price",l:WV?"Preço máximo":"Preço pago",v:L.price,b:`<div class="fs-price"><label>Mínimo (R$)<input id="pmin" inputmode="decimal" placeholder="0" value="${esc(F.pmin||"")}"></label><label>Máximo (R$)<input id="pmax" inputmode="decimal" placeholder="sem limite" value="${esc(F.pmax||"")}"></label></div>`});
   secs.push({id:"photo",l:"Foto",v:L.photo,b:`<div class="filters">${PHOTO_F.map(([k,l])=>chip("photo",k,l)).join("")}</div>`});
   const sa=spAttrs(F);
   const rows=secs.concat([{head:"Da espécie"+(fk?" · "+fk.l.toLowerCase():"")}],sa.map(a=>({id:"sp:"+a.k,l:a.l,v:L["sp:"+a.k],b:`<div class="filters">${a.o.map((l,i)=>`<button data-act="spset" data-a="${a.k}" data-v="${i}" aria-pressed="${(F.sp[a.k]||[]).includes(i)}">${l}</button>`).join("")}</div>`}))).map(x=>{
@@ -1105,7 +1113,7 @@ function drawFS(){ const h=$("#fshost"); if(!h||!S.fsOpen) return; const view=S.
   const c=cn.count; const txt=c===0?"Nenhum resultado":WV?`Ver ${c} na Wishlist`:`Ver ${c} habitante${c===1?"":"s"}`;
   h.innerHTML=`<div class="fs-ov" data-act="fsbg"><div class="fs-sheet" role="dialog" aria-modal="true" aria-label="Filtros"><div class="fs-head"><span class="fs-grab" aria-hidden="true"></span><div class="fs-t"><h2>Filtros</h2><button type="button" class="btn ghost sm" data-act="fclear" ${n?"":"disabled"}>Limpar</button></div></div>
     <div class="fs-body">${rows}</div><div class="fs-foot"><button type="button" class="btn primary" data-act="fsclose">${txt}</button></div></div></div>`;
-  const nb=h.querySelector(".fs-body"); if(nb) nb.scrollTop=sc; }
+  const nb=h.querySelector(".fs-body"); if(nb) nb.scrollTop=sc; if(aid){ const el=$("#"+aid); if(el){ el.focus(); try{ el.setSelectionRange(apos,apos); }catch(e){} } } }
 function habSrc(){ return S.view==="wishlist"?(S.wish||[]):S.corals; }
 function catBar(){
   const F=S.F[S.view==="wishlist"?"wishlist":"habitantes"]; const src=habSrc(); const cnt=k=>src.filter(c=>catOf(c)===k).length;
@@ -1188,7 +1196,7 @@ function wishCard0(c){ const K=catOf(c), pr=c.priority||"media", mx=wishMax(c);
     <span class="wtags"><span class="chip prio-${pr}">Prioridade ${esc(PRIO[pr]||"Média").toLowerCase()}</span>${c.species&&c.species.replace(/ \(.*\)$/,"")!==c.name?` <span class="chip neutral">${esc(c.species.replace(/ \(.*\)$/,""))}</span>`:""}${legChip(legOf(c))}</span></div>${farolHTML(c)}</a>`; }
 function vHabitantes(){
   const W=S.view==="wishlist"; const F=S.F[W?"wishlist":"habitantes"]; const fk=F.cat?catByKey(F.cat):null;
-  const all=habSrc().map(c=>{ const t=totals(c); return {c,polyps:hasPolyps(c)?t.polyps:-1,added:c.addedAt||"",price:W?wishMax(c):coralPrice(c)}; });
+  const all=habSrc().map(c=>{ const t=totals(c); return {c,polyps:hasPolyps(c)?t.polyps:-1,added:c.addedAt||"",price:W?wishMax(c):coralPrice(c),prices:W?(wishMax(c)!=null?[wishMax(c)]:[]):coralPrices(c)}; });
   const list=applyF(all,F); const inCat=fk?all.filter(it=>catOf(it.c)===fk).length:all.length;
   const cards=W?list.map(({c})=>wishCard(c)).join(""):list.map(({c})=>{const t=totals(c);
     return `<a class="ccard" href="#h/${esc(c.id)}" data-act="open" data-id="${esc(c.id)}">${photoBox(c,S.light,"",null,true)}
@@ -2400,6 +2408,7 @@ const A = {
   farol(el){ farolOpen(el); },
   fset(el){ const F=S.F[S.view]; if(!F) return; const k=el.dataset.k, v=el.dataset.v; if(v==="") F[k]=[]; else { if(k==="group"){ const fk=F.cat?catByKey(F.cat):null; F.group=fa(F,"group").filter(g=>!fk||GROUP_CAT[g]===fk); } const a=fa(F,k).slice(), i=a.indexOf(v); if(i>=0) a.splice(i,1); else a.push(v); F[k]=a; } saveF(); render(); },
   spset(el){ const F=S.F[S.view]; if(!F) return; const k=el.dataset.a, v=+el.dataset.v, a=(F.sp[k]||[]).slice(), i=a.indexOf(v); if(i>=0) a.splice(i,1); else a.push(v); if(a.length) F.sp[k]=a; else delete F.sp[k]; saveF(); render(); },
+  pclr(){ const F=S.F[S.view]; if(!F) return; F.pmin=""; F.pmax=""; saveF(); render(); },
   spclr(el){ const F=S.F[S.view]; if(!F) return; delete F.sp[el.dataset.a]; saveF(); render(); },
   rsflt(el){ const c=S.allCorals.find(x=>x.id===S.rsId); if(!c||c.gone) return; const view=c.wish?"wishlist":"habitantes", F=S.F[view];
     Object.assign(F,{q:"",sort:"name",group:[],photo:[],store:[],prio:[],comp:[],cat:catOf(c).k,sp:{[el.dataset.a]:el.dataset.v.split(",").map(Number)}}); S.fOpen=false; S.spOpen=null; saveF(); closeModalNow();
@@ -2409,7 +2418,7 @@ const A = {
     const l=spLabel(sp); S.draft.name=l.pop?l.pop.charAt(0).toUpperCase()+l.pop.slice(1):l.sci;
     renderModal(); saveCoral(); setTimeout(()=>{ const n=$("#cf-name"); if(n){ n.focus(); n.setSelectionRange(n.value.length,n.value.length); } },60); },
   fcat(el){ const F=S.F[S.view==="wishlist"?"wishlist":"habitantes"]; F.cat=el.dataset.v; if(F.cat){ const fk=catByKey(F.cat); F.group=fa(F,"group").filter(g=>GROUP_CAT[g]===fk); } saveF(); render(); },
-  fclear(){ const F=S.F[S.view]; if(!F) return; Object.assign(F,{sort:"name",group:[],photo:[],store:[],prio:[],comp:[],sp:{}}); saveF(); render(); },
+  fclear(){ const F=S.F[S.view]; if(!F) return; Object.assign(F,{sort:"name",group:[],photo:[],store:[],prio:[],comp:[],sp:{},pmin:"",pmax:""}); saveF(); render(); },
   open(el){ if(S.swSup&&Date.now()-S.swSup<350) return; if(el.closest&&el.closest(".wsw.open")){ swClose(); return; } openResumo(el.dataset.id); },
   wedit(el){ wmenuClose(); swClose(); openCoral(el.dataset.id); },
   wmenu(el){ wmenuOpen(el); },
@@ -2504,6 +2513,7 @@ document.addEventListener("input", e=>{
   const t=e.target;
   if(t.closest&&t.closest("#testform")){ S.testDirty=true; return; }
   if(t.dataset.tg&&S.tg){ S.tg[t.dataset.tg]=t.value; tgSync(); return; }
+  if((t.id==="pmin"||t.id==="pmax")&&S.F[S.view]){ S.F[S.view][t.id]=t.value; saveF(); render(); return; }
   if(t.id==="q"){ if(S.F[S.view]){ S.F[S.view].q=t.value; render(); } return; }
   if(t.dataset.nc && S.nc && t.tagName!=="SELECT"){ S.nc[t.dataset.nc]=t.value; return; }
   if(t.dataset.tk && S.tk){ S.tk[t.dataset.tk]=t.value; tkLiveUpdate(); return; }
