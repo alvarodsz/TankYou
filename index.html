@@ -221,6 +221,7 @@ a.ccard{color:inherit;text-decoration:none}
 .k-invert{background:linear-gradient(140deg,#fb923c,#9f1239)}
 .k-anem{background:linear-gradient(140deg,#ff4fa3,#7a1450)}
 .k-alga{background:linear-gradient(140deg,#a3e635,#065f46)}
+.about summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:32px}.about summary::-webkit-details-marker{display:none}.about summary::after{content:"▾";color:var(--muted);transition:transform .2s}.about[open] summary::after{transform:rotate(180deg)}.about summary h3{margin:0}.about p{margin:8px 0 0}.about a{color:var(--accent)}
 .ph.empty>svg.cico{width:44%;height:auto;max-width:150px;color:#fff;opacity:.95;filter:drop-shadow(0 2px 6px rgba(0,0,0,.28))}
 .mgth.k-corais,.mgth.k-peixes,.mgth.k-invert,.mgth.k-anem,.mgth.k-alga{color:#fff}.mgth svg.cico{width:62%;height:auto}
 .cats{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:0 -2px;padding:2px}
@@ -534,7 +535,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.73";
+const APP_VERSION="v1.74";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -971,7 +972,11 @@ function vConta(){
     <div class="card"><h3>Log de alterações</h3>
       <div class="row"><a class="btn" href="#log">Ver log</a></div>
       <span class="small muted">Tudo o que foi criado, editado ou apagado nos aquários, habitantes e testes, com data e hora.</span></div>
-    <div class="card"><div class="row"><button class="btn danger" data-act="signout">Sair do aplicativo</button><span class="small muted" style="margin-left:auto">Tank You ${APP_VERSION}</span></div><p class="small muted" style="margin:8px 0 0">Ícones de habitantes: <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> (CC BY 3.0).</p></div>
+    <details class="card about"><summary><h3>Sobre</h3></summary>
+      <p class="small muted">Tank You <span class="num">${APP_VERSION}</span></p>
+      <p class="small muted">Ícones de habitantes: <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a>, de Lorc, Delapouite e colaboradores, sob licença <a href="https://creativecommons.org/licenses/by/3.0/deed.pt_BR" target="_blank" rel="noopener">CC BY 3.0</a>. Ícone de anêmona criado para o Tank You.</p>
+    </details>
+    <div class="card"><div class="row"><button class="btn danger" data-act="signout">Sair do aplicativo</button></div></div>
   </section>`;
 }
 /* ---------- log de alterações (tabela audit_log, gravada por triggers no banco) ---------- */
