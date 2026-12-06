@@ -237,11 +237,15 @@ button.farol{cursor:pointer}
 .wsw .wacts button{width:64px;border:0;display:grid;align-content:center;justify-items:center;gap:3px;color:#fff;font-size:11px;font-weight:700;font-family:inherit;line-height:1.1;cursor:pointer;padding:0}
 .wsw .wacts{transition:visibility 0s linear .2s}.wsw:not(.open):not(.drag) .wacts{visibility:hidden}.wsw.open .wacts,.wsw.drag .wacts{visibility:visible;transition:none}
 .wsw .wacts .a-ed{background:#0e7490}.wsw .wacts .a-buy{background:#16a34a}.wsw .wacts .a-del{background:#dc2626}
-.wbtns{display:none;gap:8px;margin-top:6px}
-.wbtns .mb{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:inline-grid;place-items:center;padding:0;cursor:pointer}
-.wbtns .mb:hover{border-color:var(--accent)}
-.wbtns .mb.buy{color:#16a34a;border-color:#16a34a66}.wbtns .mb.del{color:#dc2626;border-color:#dc262666}
-@media (hover:hover) and (pointer:fine){.wsw .wacts{display:none}.wsw>.wcard{transform:none !important}.wbtns{display:flex}}
+@media (hover:hover) and (pointer:fine){.wsw .wacts{display:none}.wsw>.wcard{transform:none !important}}
+/* ações da Wishlist no celular (v1.93): botão ⋮ fixo + espiadinha na 1ª abertura */
+.wdots{position:absolute;top:4px;right:4px;width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:var(--muted);display:grid;place-items:center;padding:0;z-index:2;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wdots.on{background:rgba(127,127,127,.16);color:var(--ink)}
+.wsw.open .wdots,.wsw.drag .wdots,.wsw.peek .wdots{opacity:0;pointer-events:none}
+.wsw.peek .wacts{visibility:visible;transition:none}
+.wmenu{position:fixed;z-index:60;min-width:176px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.28);padding:6px;display:grid}
+.wmenu button{display:flex;align-items:center;gap:10px;height:44px;padding:0 12px;border:0;background:none;border-radius:9px;font:600 15px/1 inherit;font-family:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.wmenu button:active{background:rgba(127,127,127,.14)}.wmenu .b{color:#16a34a}.wmenu .d{color:#dc2626}.wmenu .hr{height:1px;background:var(--line);margin:3px 6px}
 .farol-leg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:2px 0 10px}
 .farol-leg .farol{display:inline-grid;grid-template-rows:none;width:auto;margin:0 0 0 4px}.farol-leg .farol i{width:10px;height:10px}
 .chip.prio-alta{background:var(--bad-bg,#fde2e2);color:var(--bad,#a12a2a)}
@@ -603,7 +607,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.92";
+const APP_VERSION="v1.94";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1023,6 +1027,18 @@ function farolHTML(c){ const f=farolOf(c); const [k,l]=f.s<0?["none","Sem dados"
 function askSheet(title,body,btns,onPick){ const host=$("#askhost"); if(!host||host.innerHTML) return;
   host.innerHTML=`<div class="overlay ask-ov sheet-ov" data-ask="bg"><div class="modal narrow sheet" role="alertdialog" aria-modal="true" aria-label="${esc(title)}"><div class="mhead"><h2>${esc(title)}</h2></div><div class="mbody">${body}<div class="toolbar" style="flex-wrap:wrap">${btns}</div></div></div></div>`;
   S.askOpen=true; host.querySelector('[data-ask="bg"]').addEventListener("click",e=>{ e.stopPropagation(); const a=e.target.closest("[data-ask]"); if(!a) return; if(a.dataset.ask==="bg"&&e.target!==a) return; const k=a.dataset.ask; askClose(); if(k!=="bg"&&k!=="no") onPick(k); }); }
+function wmenuClose(){ const m=document.getElementById("wmenu"); if(m) m.remove(); document.querySelectorAll(".wdots.on").forEach(b=>b.classList.remove("on")); }
+function wmenuOpen(btn){ const id=btn.dataset.id; if(btn.classList.contains("on")){ wmenuClose(); return; } wmenuClose(); swClose(); btn.classList.add("on");
+  const m=document.createElement("div"); m.id="wmenu"; m.className="wmenu"; m.setAttribute("role","menu");
+  m.innerHTML=`<button type="button" role="menuitem" data-act="wedit" data-id="${id}">${IC_PEN}Editar</button><button type="button" role="menuitem" class="b" data-act="wbuy" data-id="${id}">${IC_CART}Comprei</button><div class="hr"></div><button type="button" role="menuitem" class="d" data-act="wdel" data-id="${id}">${IC_X}Remover</button>`;
+  document.body.appendChild(m); const r=btn.getBoundingClientRect(), h=m.offsetHeight;
+  m.style.right=Math.max(8,innerWidth-r.right)+"px"; m.style.top=(r.bottom+4+h>innerHeight-8?Math.max(8,r.top-4-h):r.bottom+4)+"px"; }
+document.addEventListener("pointerdown",e=>{ if(document.getElementById("wmenu")&&!(e.target.closest&&e.target.closest("#wmenu,.wdots.on"))) wmenuClose(); },true);
+window.addEventListener("scroll",()=>wmenuClose(),{passive:true,capture:true}); window.addEventListener("resize",wmenuClose); window.addEventListener("hashchange",wmenuClose);
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") wmenuClose(); });
+function wishPeek(){ try{ if(S.view!=="wishlist"||!matchMedia("(hover:none)").matches||localStorage.getItem("ty-peek")) return; const w=document.querySelector(".wsw"); if(!w) return; localStorage.setItem("ty-peek","1");
+  setTimeout(()=>{ if(!w.isConnected||w.classList.contains("open")||w.classList.contains("drag")) return; w.classList.add("peek"); requestAnimationFrame(()=>w.style.setProperty("--sx","-22px"));
+    setTimeout(()=>{ if(!w.classList.contains("open")) w.style.removeProperty("--sx"); },650); setTimeout(()=>w.classList.remove("peek"),950); },500); }catch(e){} }
 function swClose(except){ document.querySelectorAll(".wsw.open").forEach(w=>{ if(w!==except){ w.classList.remove("open"); w.style.removeProperty("--sx"); } }); }
 (function(){ let st=null; const W=192;
   document.addEventListener("pointerdown",e=>{ const w=e.target.closest&&e.target.closest(".wsw"); if(!w||e.pointerType==="mouse"||e.target.closest(".wacts")){ if(!(e.target.closest&&e.target.closest(".wsw"))) swClose(); return; } swClose(w); st={w,x:e.clientX,y:e.clientY,base:w.classList.contains("open")?-W:0,on:false,id:e.pointerId}; },true);
@@ -1056,15 +1072,16 @@ document.addEventListener("click",e=>{ if(S.fpopId&&!e.target.closest("#fpop,.fa
 window.addEventListener("scroll",e=>{ if(S.fpopId&&!(e.target&&e.target.id==="fpop")) farolClose(); },true);
 function wthumb(c){ const p=coverFor(c,S.light)||coverFor(c,S.light==="blue"?"white":"blue"); const k=catOf(c).k;
   return `<span class="wthumb ${p?"":"k-"+k}">${p?`<img src="${esc(imgURL(p.id))}" alt="" loading="lazy">`:catIcon(k)}</span>`; }
+const IC_DOTS='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
 const IC_PEN='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
 const IC_CART='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.4 12h11l2-8H6"/></svg>';
 const IC_X='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-function wishCard(c){ const id=esc(c.id); return `<div class="wsw" data-id="${id}"><div class="wacts"><button type="button" class="a-ed" data-act="wedit" data-id="${id}" aria-label="Editar ${esc(c.name)}">${IC_PEN}Editar</button><button type="button" class="a-buy" data-act="wbuy" data-id="${id}" aria-label="Comprei ${esc(c.name)}">${IC_CART}Comprei</button><button type="button" class="a-del" data-act="wdel" data-id="${id}" aria-label="Remover ${esc(c.name)} da Wishlist">${IC_X}Remover</button></div>${wishCard0(c)}</div>`; }
+function wishCard(c){ const id=esc(c.id); return `<div class="wsw" data-id="${id}"><div class="wacts"><button type="button" class="a-ed" data-act="wedit" data-id="${id}" aria-label="Editar ${esc(c.name)}">${IC_PEN}Editar</button><button type="button" class="a-buy" data-act="wbuy" data-id="${id}" aria-label="Comprei ${esc(c.name)}">${IC_CART}Comprei</button><button type="button" class="a-del" data-act="wdel" data-id="${id}" aria-label="Remover ${esc(c.name)} da Wishlist">${IC_X}Remover</button></div>${wishCard0(c)}<button type="button" class="wdots" data-act="wmenu" data-id="${id}" aria-label="Ações de ${esc(c.name)}" aria-haspopup="menu">${IC_DOTS}</button></div>`; }
 function wishCard0(c){ const K=catOf(c), pr=c.priority||"media", mx=wishMax(c);
   const bits=[esc(K.l)+(K.groups.length>1&&GROUP_SHORT[c.group]?" · "+esc(GROUP_SHORT[c.group]):""), mx?`até R$ ${esc(fmt(mx,0))}`:""].filter(Boolean).join(" · ");
   return `<a class="ccard wcard" href="#h/${esc(c.id)}" data-act="open" data-id="${esc(c.id)}">${wthumb(c)}<div class="info"><span class="name">${esc(c.name)}</span>
     <span class="stats">${bits}</span>
-    <span class="wtags"><span class="chip prio-${pr}">Prioridade ${esc(PRIO[pr]||"Média").toLowerCase()}</span>${c.species&&c.species.replace(/ \(.*\)$/,"")!==c.name?` <span class="chip neutral">${esc(c.species.replace(/ \(.*\)$/,""))}</span>`:""}${legChip(legOf(c))}</span><span class="wbtns"><button type="button" class="mb" data-act="wedit" data-id="${esc(c.id)}" aria-label="Editar ${esc(c.name)}" title="Editar">${IC_PEN}</button><button type="button" class="mb buy" data-act="wbuy" data-id="${esc(c.id)}" aria-label="Comprei ${esc(c.name)}" title="Comprei">${IC_CART}</button><button type="button" class="mb del" data-act="wdel" data-id="${esc(c.id)}" aria-label="Remover ${esc(c.name)} da Wishlist" title="Remover da Wishlist">${IC_X}</button></span></div>${farolHTML(c)}</a>`; }
+    <span class="wtags"><span class="chip prio-${pr}">Prioridade ${esc(PRIO[pr]||"Média").toLowerCase()}</span>${c.species&&c.species.replace(/ \(.*\)$/,"")!==c.name?` <span class="chip neutral">${esc(c.species.replace(/ \(.*\)$/,""))}</span>`:""}${legChip(legOf(c))}</span></div>${farolHTML(c)}</a>`; }
 function vHabitantes(){
   const W=S.view==="wishlist"; const F=S.F[W?"wishlist":"habitantes"]; const fk=F.cat?catByKey(F.cat):null;
   const all=habSrc().map(c=>{ const t=totals(c); return {c,polyps:hasPolyps(c)?t.polyps:-1,added:c.addedAt||"",price:W?wishMax(c):coralPrice(c)}; });
@@ -1239,7 +1256,7 @@ function render(){ if(window.farolClose&&S.fpopId) farolClose();
   const v=S.view; document.querySelectorAll("nav a").forEach(a=>a.toggleAttribute("aria-current",false)||a.setAttribute("aria-current",a.dataset.v===(v==="log"||v==="ex"?"conta":v)?"page":"false"));
   const html = (S.tanksLoaded&&!S.tanks.length&&v!=="conta"&&v!=="log"&&v!=="ex")?vNoTank(): v==="parametros"?vParametros(): v==="habitantes"?vHabitantes(): v==="wishlist"?vHabitantes(): v==="conta"?vConta(): v==="log"?vLog(): v==="ex"?vEx(): vPainel();
   const view=$("#view"); const hadQ=document.activeElement&&document.activeElement.id==="q"; const pos=hadQ?document.activeElement.selectionStart:0;
-  view.innerHTML=html;
+  view.innerHTML=html; wishPeek();
   if(hadQ){ const q=$("#q"); if(q){ q.focus(); try{q.setSelectionRange(pos,pos);}catch(e){} } }
 }
 
@@ -2159,9 +2176,10 @@ const A = {
   fcat(el){ const F=S.F[S.view==="wishlist"?"wishlist":"habitantes"]; F.cat=el.dataset.v; if(F.cat){ const fk=catByKey(F.cat); F.group=fa(F,"group").filter(g=>GROUP_CAT[g]===fk); } saveF(); render(); },
   fclear(){ const F=S.F[S.view]; if(!F) return; Object.assign(F,{sort:"name",group:[],photo:[],store:[],prio:[],comp:[],sp:{}}); saveF(); render(); },
   open(el){ if(S.swSup&&Date.now()-S.swSup<350) return; if(el.closest&&el.closest(".wsw.open")){ swClose(); return; } openResumo(el.dataset.id); },
-  wedit(el){ swClose(); openCoral(el.dataset.id); },
-  wbuy(el){ swClose(); wishBuy(el.dataset.id); },
-  wdel(el){ swClose(); wishDel(el.dataset.id); },
+  wedit(el){ wmenuClose(); swClose(); openCoral(el.dataset.id); },
+  wmenu(el){ wmenuOpen(el); },
+  wbuy(el){ wmenuClose(); swClose(); wishBuy(el.dataset.id); },
+  wdel(el){ wmenuClose(); swClose(); wishDel(el.dataset.id); },
   rsedit(){ const id=S.rsId; closeRsMap(); openCoral(id); },
   rsphadd(){ const id=S.rsId; closeRsMap(); openCoral(id); photoAskFlow(); },
   phadd(){ photoAskFlow(); },
