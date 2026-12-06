@@ -357,6 +357,7 @@ span.price{color:var(--sec);font-weight:700}
 .tiles.list .tile .val{grid-column:2;grid-row:1 / span 2;text-align:right;font-size:20px}
 .tiles.list .tile .meta{grid-column:1}
 .mfoot{position:sticky;bottom:0;z-index:2;background:var(--bg);border-top:1px solid var(--line);padding:12px 18px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap;border-radius:0 0 16px 16px}
+.mfoot.mgfoot{position:static}
 .mfoot .st{margin-right:auto;font-size:13px;color:var(--muted)}
 .mfoot.dirty .st{color:var(--warn);font-weight:500}
 .mfoot.ask{background:linear-gradient(var(--warn-bg),var(--warn-bg)),var(--bg);box-shadow:0 -6px 18px rgba(0,0,0,.18)}
@@ -438,7 +439,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.58";
+const APP_VERSION="v1.59";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1044,7 +1045,7 @@ document.addEventListener("keydown",e=>{ if(!S.vw) return; if(e.key==="Escape"){
 /* ficha aberta ocupa uma entrada no histórico: o gesto/botão voltar fecha a ficha em vez de trocar de aba */
 function modalHistSync(){ const want=S.modalKind==="coral"; if(want&&!S.histModal){ try{ history.pushState({ty:"ficha"},"",location.href); S.histModal=true; }catch(e){} } else if(!want&&S.histModal){ S.histModal=false; S.ignorePop=true; history.back(); } }
 window.addEventListener("popstate",()=>{ if(S.ignorePop){ S.ignorePop=false; return; } if(S.vw){ S.vw.hist=false; closeViewer(); return; } if(!S.histModal) return; S.histModal=false;
-  if(S.modalKind!=="coral") return; if(S.dirty&&!S.isNew){ S.confirmClose=true; renderModal(); toast("Há alterações não salvas. Salve ou descarte antes de sair.",true); return; } closeModal(); if(S.modalKind==="coral") renderModal(); });
+  if(S.modalKind!=="coral") return; if(S.dirty&&!S.isNew&&!S.merge){ S.confirmClose=true; renderModal(); toast("Há alterações não salvas. Salve ou descarte antes de sair.",true); return; } closeModal(); if(S.modalKind==="coral") renderModal(); });
 function openCoral(id){ const c=S.allCorals.find(x=>x.id===id); if(!c) return; S.merge=null; S.moveTo=null; S.moveToday=false; S.draft=clone(c); S.isNew=false; S.pendingDeletes=[]; S.dirty=false; S.confirmClose=false; S.newUploads=[]; S.webOpen=false; S.webBlob=null; S.spOther=false; S.orOther=false; S.dipTouched=false; S.galleryPick=null; S.modalKind="coral"; renderModal(); }
 function gallerySorted(c){ return (c.gallery||[]).slice().sort((a,b)=>a.d<b.d?1:-1); }
 function growthSVG(h){
@@ -1193,10 +1194,10 @@ function mergeSheet(){ const c0=S.draft; if(!c0) return; if(S.dirty){ toast("Sal
       if(a==="next"&&sel.size){ const others=cands.filter(x=>sel.has(x.id)).sort(olderFirst); close();
         S.draft=Object.assign({id:me.id},buildMerge([me,...others])); S.merge={ids:others.map(x=>x.id),names:others.map(x=>x.name||"Sem nome")};
         S.dirty=true; S.confirmClose=false; renderModal(); const ov=$(".overlay"); if(ov) ov.scrollTop=0;
-        toast("Prévia: confira e toque em Confirmar ou Desfazer."); } })); };
+        toast("Prévia: confira e, no fim da ficha, toque em Confirmar ou Desfazer."); } })); };
   draw(); }
 function mergeBar(){ const n=S.merge.ids.length;
-  return `<div class="mfoot dirty edit" id="savebar"><span class="st">${S.saving?"Aglutinando…":`Prévia: ${n+1} em 1. Ação irreversível.`}</span>
+  return `<div class="mfoot mgfoot dirty edit" id="savebar"><span class="st">${S.saving?"Aglutinando…":`Prévia: ${n+1} em 1. Ação irreversível.`}</span>
     <button class="btn ghost" data-act="mergeundo" ${S.saving?"disabled":""}>Desfazer</button>
     <button class="btn primary danger-bg" data-act="savecoral" ${S.saving?"disabled":""}>Confirmar</button></div>`; }
 function mergeUndo(){ S.merge=null; const fresh=S.draft&&S.allCorals.find(c=>c.id===S.draft.id); if(fresh) S.draft=clone(fresh); S.dirty=false; S.confirmClose=false; renderModal(); toast("Aglutinação desfeita. Nada foi alterado."); }
@@ -1287,6 +1288,7 @@ function renderModal(){
   setupCarousel(); modalHistSync();
 }
 function closeModal(){
+  if(S.merge&&S.modalKind==="coral"){ if(S.saving) return; S.merge=null; S.dirty=false; S.confirmClose=false; closeModalNow(); toast("Aglutinação desfeita. Nada foi alterado."); return; }
   if(S.modalKind==="tank"){ if(tkDirty()&&!armConfirm("tkclose")){ renderModal(); return; } closeTankForm(); return; }
   if(S.modalKind==="tanks"){ if(orderDirty()&&!armConfirm("tkorder")){ renderModal(); return; } S.tkOrder=null; closeModalNow(); return; }
   if(S.modalKind==="coral" && S.isNew && !String(S.draft.name||"").trim() && !(S.newUploads||[]).length){ S.dirty=false; closeModalNow(); return; }
