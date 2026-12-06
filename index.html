@@ -985,7 +985,7 @@ const IC_GRID='<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true
 const IC_LIST='<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="1.5" y="2" width="3.5" height="3.5" rx="1" fill="currentColor"/><rect x="6.5" y="2.75" width="8" height="2" rx="1" fill="currentColor"/><rect x="1.5" y="6.25" width="3.5" height="3.5" rx="1" fill="currentColor"/><rect x="6.5" y="7" width="8" height="2" rx="1" fill="currentColor"/><rect x="1.5" y="10.5" width="3.5" height="3.5" rx="1" fill="currentColor"/><rect x="6.5" y="11.25" width="8" height="2" rx="1" fill="currentColor"/></svg>';
 function laySeg(v){ const m=lay(v); return `<div class="seg lay" role="group" aria-label="Modo de exibição"><button data-act="layout" data-m="grid" aria-pressed="${m==="grid"}" aria-label="Galeria" title="Galeria">${IC_GRID}</button><button data-act="layout" data-m="list" aria-pressed="${m==="list"}" aria-label="Lista" title="Lista">${IC_LIST}</button></div>`; }
 const SORTS=[["name","Nome (A–Z)"],["polyps","Pólipos/bocas (mais → menos)"],["added_asc","Entrada no tanque (mais antigo primeiro)"],["added_desc","Entrada no tanque (mais recente primeiro)"],["price_asc","Preço (menor → maior)"],["price_desc","Preço (maior → menor)"]];
-const SORTS_W=[["name","Nome (A–Z)"],["prio_desc","Prioridade (alta → baixa)"],["prio_asc","Prioridade (baixa → alta)"],["price_asc","Preço máximo (menor → maior)"],["price_desc","Preço máximo (maior → menor)"]];
+const SORTS_W=[["name","Nome (A–Z)"],["prio_desc","Prioridade (alta → baixa)"],["prio_asc","Prioridade (baixa → alta)"],["price_asc","Preço (menor → maior)"],["price_desc","Preço (maior → menor)"]];
 const PRIO_N={alta:3,media:2,baixa:1};
 const PHOTO_F=[["","Todas"],["blue","Com foto azul"],["white","Com foto branca"],["none","Sem foto"]];
 const F_DEFAULT={q:"",sort:"name",group:"",photo:"",cat:"",pmin:"",pmax:""};
@@ -1103,7 +1103,7 @@ function drawFS(){ const h=$("#fshost"); if(!h||!S.fsOpen) return; const view=S.
   if(WV) secs.push({id:"prio",l:"Prioridade",v:L.prio,b:`<div class="filters">${chip("prio","","Todas")}${["alta","media","baixa"].map(k=>chip("prio",k,PRIO[k])).join("")}</div>`});
   if(WV) secs.push({id:"comp",l:"Compatibilidade",v:L.comp,b:`<div class="filters">${chip("comp","","Todas")}${["ok","warn","bad","none"].map(k=>chip("comp",k,COMP_L[k])).join("")}</div>`});
   if(!WV){ const o=origSelect(F,habSrc(),chip); if(o) secs.push({id:"store",l:"Origem",v:L.store,b:o.replace('<span class="flabel">Origem</span>',"")}); }
-  secs.push({id:"price",l:WV?"Preço máximo":"Preço pago",v:L.price,b:`<div class="fs-price"><label>Mínimo (R$)<input id="pmin" inputmode="decimal" placeholder="0" value="${esc(F.pmin||"")}"></label><label>Máximo (R$)<input id="pmax" inputmode="decimal" placeholder="sem limite" value="${esc(F.pmax||"")}"></label></div>`});
+  secs.push({id:"price",l:"Preço",v:L.price,b:`<div class="fs-price"><label>Mínimo (R$)<input id="pmin" inputmode="decimal" placeholder="0" value="${esc(F.pmin||"")}"></label><label>Máximo (R$)<input id="pmax" inputmode="decimal" placeholder="sem limite" value="${esc(F.pmax||"")}"></label></div>`});
   secs.push({id:"photo",l:"Foto",v:L.photo,b:`<div class="filters">${PHOTO_F.map(([k,l])=>chip("photo",k,l)).join("")}</div>`});
   const sa=spAttrs(F);
   const rows=secs.concat([{head:"Da espécie"+(fk?" · "+fk.l.toLowerCase():"")}],sa.map(a=>({id:"sp:"+a.k,l:a.l,v:L["sp:"+a.k],b:`<div class="filters">${a.o.map((l,i)=>`<button data-act="spset" data-a="${a.k}" data-v="${i}" aria-pressed="${(F.sp[a.k]||[]).includes(i)}">${l}</button>`).join("")}</div>`}))).map(x=>{
@@ -1241,7 +1241,7 @@ function vConta(){
 }
 /* ---------- log de alterações (tabela audit_log, gravada por triggers no banco) ---------- */
 const LOG_PAGE=60;
-const LOG_F={name:"Nome",group:"Grupo",species:"Espécie",origin:"Origem",source:"Nome da origem",addedAt:"Entrada no aquário",dippedAt:"Último dip",zone:"Zona de iluminação",notes:"Observações",quarantine:"Quarentena",qty:"Quantidade",wish:"Wishlist",priority:"Prioridade",maxPrice:"Preço máximo",check:"Conferido","cover.blue":"Capa (luz azul)","cover.white":"Capa (luz branca)",date:"Data",time:"Hora",obs:"Observações",liters:"Litros",startedAt:"Início",photo:"Foto",emoji:"Emoji","dims.l":"Comprimento (cm)","dims.w":"Largura (cm)","dims.h":"Altura (cm)",tank:"Aquário","gone.reason":"Motivo da saída","gone.at":"Data da saída"};
+const LOG_F={name:"Nome",group:"Grupo",species:"Espécie",origin:"Origem",source:"Nome da origem",addedAt:"Entrada no aquário",dippedAt:"Último dip",zone:"Zona de iluminação",notes:"Observações",quarantine:"Quarentena",qty:"Quantidade",wish:"Wishlist",priority:"Prioridade",maxPrice:"Preço",check:"Conferido","cover.blue":"Capa (luz azul)","cover.white":"Capa (luz branca)",date:"Data",time:"Hora",obs:"Observações",liters:"Litros",startedAt:"Início",photo:"Foto",emoji:"Emoji","dims.l":"Comprimento (cm)","dims.w":"Largura (cm)","dims.h":"Altura (cm)",tank:"Aquário","gone.reason":"Motivo da saída","gone.at":"Data da saída"};
 const LOG_FRAG={label:"Nome",polyps:"Pólipos",status:"Status",price:"Preço","photos.blue":"Foto luz azul","photos.white":"Foto luz branca",photoDate:"Data da foto"};
 const LOG_ACT={create:["Novo","ok"],update:["Edição","acc"],move:["Mudou de aquário","neutral"],remove:["Removido do aquário","warn"],restore:["Voltou ao aquário","ok"],delete:["Apagado","bad"]};
 function logLabel(k){ if(LOG_F[k]) return LOG_F[k]; const p=PARAMS.find(x=>x.k===k); if(p) return p.l; if(k.startsWith("qual.")){ const q=PARAMS.find(x=>x.k===k.slice(5)); return (q?q.l:k.slice(5))+" (sinal)"; } return k; }
@@ -1899,7 +1899,7 @@ ${photoCol(c,gal,carMain(c,gal))}
         ${K.groups.length>1?`<div class="field"><label for="cf-group">Grupo</label><select id="cf-group" data-cf="group">${groupsSorted(K).map(g=>`<option value="${g}" ${c.group===g?"selected":""}>${GROUP_LABEL[g]}</option>`).join("")}</select></div>`:""}
         ${speciesField("cf","data-cf",c.group,c.species||"",S.spOther)}
         <div class="field"><label for="cf-prio">Prioridade</label><select id="cf-prio" data-cf="priority">${Object.entries(PRIO).map(([k,l])=>`<option value="${k}" ${(c.priority||"media")===k?"selected":""}>${l}</option>`).join("")}</select></div>
-        <div class="field"><label for="cf-max">Preço máximo (R$)</label><input id="cf-max" data-cf="maxPrice" inputmode="decimal" placeholder="Ex.: 150" value="${esc(c.maxPrice||"")}"></div>
+        <div class="field"><label for="cf-max">Preço (R$)</label><input id="cf-max" data-cf="maxPrice" inputmode="decimal" placeholder="Ex.: 150" value="${esc(c.maxPrice||"")}"></div>
         
         <div class="field wide"><label for="cf-notes">Observações</label><textarea id="cf-notes" data-cf="notes" placeholder="Onde encontrar, cor desejada, cuidados…">${esc(c.notes||"")}</textarea></div>
       </div>
