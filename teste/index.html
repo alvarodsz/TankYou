@@ -704,6 +704,13 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 #view>.sec+.sec{margin-top:34px}
 #view>.sec>h2,#view>.sec>.sechead{line-height:1.15}
 #view>.sec>.sechead{gap:6px 10px}
+/* TPA e último teste (v1.114) */
+.pn-two{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important}
+.pn-lc{display:grid;gap:2px;padding:14px 16px;text-decoration:none;color:var(--ink);align-content:start}
+.pn-lk{font-size:13px;color:var(--muted);font-weight:600}
+.pn-lv{font-size:26px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
+.pn-lc.t-ok .pn-lv{color:var(--ok)}.pn-lc.t-warn .pn-lv{color:var(--warn)}.pn-lc.t-bad .pn-lv{color:var(--bad)}
+.tpa-f{display:grid;gap:8px}.tpa-ck{display:flex;align-items:center;gap:10px;font-weight:600;min-height:40px}.tpa-ck input{width:20px;height:20px}
 </style>
 <link rel="stylesheet" href="visual-foco.css?v=3430724533">
 </head>
@@ -743,7 +750,7 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.113-teste";
+const APP_VERSION="v1.114-teste";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -979,10 +986,22 @@ function lightSeg(){ return `<div class="seg" role="group" aria-label="Luz da fo
 
 /* ---------- views ---------- */
 function sortedTests(){ return S.tests.slice().sort((a,b)=>tkey(a)<tkey(b)?-1:1); }
+function hasParams(t){ return PARAMS.some(p=>t[p.k]!=null); }
+function lastTestRec(){ const ts=sortedTests().filter(hasParams); return ts[ts.length-1]||null; }
+function lastTpaRec(){ const ts=sortedTests().filter(t=>t.tpa); return ts[ts.length-1]||null; }
 function latestFor(p){ const ts=sortedTests(); for(let i=ts.length-1;i>=0;i--){ if(ts[i][p.k]!=null) return ts[i]; } return null; }
 
+function lastCards(){
+  const t=lastTestRec(), a=lastTpaRec();
+  const n=t?daysSince(t.date):null; const tone=n==null?"":n<=7?"ok":n<=14?"warn":"bad";
+  const big=n==null?"—":n<=0?"hoje":n===1?"ontem":n+" dias";
+  const c1=`<a class="card pn-lc ${tone?"t-"+tone:""}" href="#parametros"><span class="pn-lk">Último teste</span><span class="pn-lv">${big}</span><span class="pn-ls small muted">${t?fmtDate(t.date):"Nenhum teste registrado"}</span></a>`;
+  const m=a?daysSince(a.date):null;
+  const c2=`<a class="card pn-lc" href="#parametros"><span class="pn-lk">Última TPA</span><span class="pn-lv num">${a?esc(String(a.tpaL).replace(".",","))+" L":"—"}</span><span class="pn-ls small muted">${a?fmtDate(a.date)+(m>0?" · há "+m+(m===1?" dia":" dias"):" · hoje"):"Nenhuma TPA registrada"}</span></a>`;
+  return c1+c2;
+}
 function vPainel(){
-  const ts = sortedTests(); const last = ts[ts.length-1];
+  const ts = sortedTests(); const last = lastTestRec();
   /* Só o que pede atenção: parâmetros fora do alvo na última leitura (v1.110) */
   const alerts = PE().map(p=>{ const t=latestFor(p); const st=t?status(p,t[p.k],(t.qual||{})[p.k]):"none"; return {p,t,st}; }).filter(x=>x.st==="warn"||x.st==="bad");
   const dir=(p,v)=> v>p.ok[1]?"acima do alvo":v<p.ok[0]?"abaixo do alvo":"";
@@ -998,9 +1017,10 @@ function vPainel(){
   const notes = ts.slice(-3).reverse().filter(t=>t.obs).map(t=>`<div class="card note"><span class="small muted">${fmtDate(t.date)}${t.time?" · "+esc(t.time):""}${dayN(t.date)!=null?" · dia "+dayN(t.date):""}</span><span>${esc(t.obs)}</span></div>`).join("");
   return `
   <section class="sec">
-    <div class="sechead"><h2>Painel</h2><div class="toolbar"><button class="btn primary edit" data-act="newtest">Registrar teste</button></div></div>
+    <div class="sechead"><h2>Painel</h2><div class="toolbar"><button class="btn primary edit" data-act="newtest">Registrar teste ou TPA</button></div></div>
     ${dayN(today())!=null?`<p class="small muted" style="margin:-4px 0 0">Dia ${dayN(today())} desde a ciclagem</p>`:""}
   </section>
+  <section class="sec pn-two">${lastCards()}</section>
   <section class="sec"><h2>${alerts.length?"Precisa de atenção":"Parâmetros"}</h2>${alertHTML}</section>
   <section class="sec">
     <div class="sechead"><h2>Habitantes</h2><span class="pn-tot num">${tot}</span></div>
@@ -1050,11 +1070,11 @@ function vParametros(){
   const rows = ts.slice().reverse().map(t=>`<tr>
      <td class="n">${fmtDate(t.date)}${dayN(t.date)!=null?`<div class="muted small">dia ${dayN(t.date)}</div>`:""}</td><td class="n">${esc(t.time||"")}</td>
      ${order.map(p=>{const st=status(p,t[p.k],(t.qual||{})[p.k]); return `<td class="n ${st!=="none"?"c-"+st:""}">${t[p.k]!=null?esc(fmtV(p,t)):""}</td>`;}).join("")}
-     <td class="obs">${esc(t.obs||"")}</td>
+     <td class="obs">${t.tpa?`<span class="chip neutral">TPA · ${esc(String(t.tpaL).replace(".",","))} L</span> `:""}${esc(t.obs||"")}</td>
      <td class="edit"><button class="btn sm ghost" data-act="edittest" data-id="${esc(t.id)}">Editar</button></td></tr>`).join("");
   return `
   <section class="sec">
-    <div class="sechead"><h2>Parâmetros</h2><div class="toolbar">${laySeg("parametros")}<button class="btn primary edit" data-act="newtest">Registrar teste</button></div></div>
+    <div class="sechead"><h2>Parâmetros</h2><div class="toolbar">${laySeg("parametros")}<button class="btn primary edit" data-act="newtest">Registrar teste ou TPA</button></div></div>
     <div class="tgbar"><p class="small muted" style="margin:0">Faixa azul = alvo. Ponto cheio = última medição, colorido pelo status.</p>
       <button class="btn sm" data-act="tgpresets" aria-label="Alvos do aquário: ${esc(tgName(curTank()))}">Alvos: ${esc(tgName(curTank()))} ›</button></div>
     <div class="charts ${lay("parametros")}">${charts}</div>
@@ -1328,7 +1348,7 @@ function vConta(){
 }
 /* ---------- log de alterações (tabela audit_log, gravada por triggers no banco) ---------- */
 const LOG_PAGE=60;
-const LOG_F={name:"Nome",group:"Grupo",species:"Espécie",origin:"Origem",source:"Nome da origem",addedAt:"Entrada no aquário",dippedAt:"Último dip",zone:"Zona de iluminação",notes:"Observações",quarantine:"Quarentena",qty:"Quantidade",wish:"Wishlist",priority:"Prioridade",maxPrice:"Preço",check:"Conferido","cover.blue":"Capa (luz azul)","cover.white":"Capa (luz branca)",date:"Data",time:"Hora",obs:"Observações",liters:"Litros",startedAt:"Início",photo:"Foto",emoji:"Emoji","dims.l":"Comprimento (cm)","dims.w":"Largura (cm)","dims.h":"Altura (cm)",tank:"Aquário","gone.reason":"Motivo da saída","gone.at":"Data da saída"};
+const LOG_F={name:"Nome",group:"Grupo",species:"Espécie",origin:"Origem",source:"Nome da origem",addedAt:"Entrada no aquário",dippedAt:"Último dip",zone:"Zona de iluminação",notes:"Observações",quarantine:"Quarentena",qty:"Quantidade",wish:"Wishlist",priority:"Prioridade",maxPrice:"Preço",check:"Conferido","cover.blue":"Capa (luz azul)","cover.white":"Capa (luz branca)",date:"Data",time:"Hora",tpa:"TPA",tpaL:"TPA (litros)",obs:"Observações",liters:"Litros",startedAt:"Início",photo:"Foto",emoji:"Emoji","dims.l":"Comprimento (cm)","dims.w":"Largura (cm)","dims.h":"Altura (cm)",tank:"Aquário","gone.reason":"Motivo da saída","gone.at":"Data da saída"};
 const LOG_FRAG={label:"Nome",polyps:"Pólipos",status:"Status",price:"Preço","photos.blue":"Foto luz azul","photos.white":"Foto luz branca",photoDate:"Data da foto"};
 const LOG_ACT={create:["Novo","ok"],update:["Edição","acc"],move:["Mudou de aquário","neutral"],remove:["Removido do aquário","warn"],restore:["Voltou ao aquário","ok"],delete:["Apagado","bad"]};
 function logLabel(k){ if(LOG_F[k]) return LOG_F[k]; const p=PARAMS.find(x=>x.k===k); if(p) return p.l; if(k.startsWith("qual.")){ const q=PARAMS.find(x=>x.k===k.slice(5)); return (q?q.l:k.slice(5))+" (sinal)"; } return k; }
@@ -2092,18 +2112,20 @@ const tgEnd=()=>{ S.tgDrag=null; }; document.addEventListener("pointerup",tgEnd)
 function modalTest(){
   const t=S.editTest||{date:today(),time:"",qual:{}}; const isNew=!t.id;
   return `<div class="overlay" data-act="bgclose"><div class="modal narrow" role="dialog" aria-modal="true" aria-label="Teste de água">
-    <div class="mhead"><h2>${isNew?"Registrar teste":"Editar teste"}</h2><button class="btn" data-act="close">Fechar</button></div>
+    <div class="mhead"><h2>${isNew?"Registrar teste ou TPA":"Editar registro"}</h2><button class="btn" data-act="close">Fechar</button></div>
     <form class="mbody" id="testform">
       <div class="form">
         <div class="field"><label for="t-date">Data</label><input id="t-date" name="date" type="date" required value="${esc(t.date)}"></div>
         <div class="field"><label for="t-time">Hora</label><input id="t-time" name="time" placeholder="~20h30" value="${esc(t.time||"")}"></div>
         ${PE().map(p=>`<div class="field"><label for="t-${p.k}">${p.l}${p.u?` (${p.u})`:""}</label><input id="t-${p.k}" name="${p.k}" inputmode="decimal" autocomplete="off" value="${t[p.k]!=null?esc(((t.qual||{})[p.k]||"")+String(t[p.k]).replace(".",",")):""}"><span class="hint">alvo ${p.alvo}</span></div>`).join("")}
+        <div class="field wide tpa-f"><label class="tpa-ck"><input type="checkbox" id="t-tpa" name="tpa" ${t.tpa?"checked":""} onchange="document.getElementById('t-tpal-f').hidden=!this.checked"> Fiz TPA</label>
+          <div id="t-tpal-f" ${t.tpa?"":"hidden"}><label for="t-tpal">Litros trocados</label><input id="t-tpal" name="tpal" inputmode="decimal" autocomplete="off" placeholder="ex.: 20" value="${t.tpaL!=null?esc(String(t.tpaL).replace(".",",")):""}"></div></div>
         <div class="field wide"><label for="t-obs">Observações</label><textarea id="t-obs" name="obs" placeholder="TPA, dosagens, novos corais, comportamento…">${esc(t.obs||"")}</textarea></div>
       </div>
-      <span class="small muted">Use vírgula ou ponto. Para leituras abaixo da escala do kit, digite “&lt;0,01”. Campos vazios ficam sem medição.</span>
+      <span class="small muted">Use vírgula ou ponto. Para leituras abaixo da escala do kit, digite “&lt;0,01”. Campos vazios ficam sem medição. Para registrar só a TPA, marque “Fiz TPA” e deixe os parâmetros vazios.</span>
       <div class="toolbar" style="justify-content:space-between">
         ${isNew?"<span></span>":`<button type="button" class="btn ghost danger" data-act="deltest">${S.confirm.test?"Toque de novo para apagar":"Apagar teste"}</button>`}
-        <button type="submit" class="btn primary">Salvar teste</button></div>
+        <button type="submit" class="btn primary">Salvar</button></div>
     </form></div></div>`;
 }
 function ncThumb(light){
@@ -2665,6 +2687,9 @@ document.addEventListener("submit", async e=>{
     const out={date:fd.get("date"), time:String(fd.get("time")||"").trim(), obs:String(fd.get("obs")||"").trim(), qual:{}};
     for(const p of PARAMS){ const r=parseNum(fd.get(p.k)); if(r.bad){ toast(`Valor inválido em ${p.l}.`,true); return; } if(r.v!=null){ out[p.k]=r.v; if(r.q) out.qual[p.k]=r.q; } }
     if(!out.date){ toast("Informe a data.",true); return; }
+    const hasP=PARAMS.some(p=>out[p.k]!=null);
+    if(fd.get("tpa")){ const r=parseNum(fd.get("tpal")); if(r.bad||r.v==null||!(r.v>0)){ toast("Informe os litros da TPA.",true); return; } out.tpa=true; out.tpaL=r.v; }
+    else if(!hasP){ toast("Informe ao menos um parâmetro ou marque TPA.",true); return; }
     const id=(S.editTest&&S.editTest.id)||rid("t"); out.updatedAt=new Date().toISOString();
     try{ await S.db.doc("tests/"+id).set(out); toast("Teste salvo"); closeModalNow(); }catch(err){ toast(errMsg(err),true); }
   }
