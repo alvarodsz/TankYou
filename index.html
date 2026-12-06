@@ -633,7 +633,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.98";
+const APP_VERSION="v1.99";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -990,8 +990,8 @@ const SPF_ALL=["coral","anem","fish","inv","alga"];
 const SPF=[
  {k:"care",l:"Cuidado",kinds:SPF_ALL,common:1,o:["Iniciante","Moderado","Avançado"],g:d=>d.care},
  {k:"growth",l:"Crescimento",kinds:["coral","alga"],o:["Lento","Moderado","Rápido"],g:d=>d.growth},
- {k:"flow",l:"Fluxo",kinds:["coral","anem"],o:["Baixo","Médio","Alto"],g:d=>rng(d.flow)},
- {k:"light",l:"Luz",kinds:["coral","anem","alga"],o:["Baixa","Média","Alta"],g:d=>rng(d.light)},
+ {k:"flow",l:"Fluxo",kinds:["coral","anem"],common:1,o:["Baixo","Médio","Alto"],g:d=>rng(d.flow)},
+ {k:"light",l:"Luz",kinds:["coral","anem","alga"],common:1,o:["Baixa","Média","Alta"],g:d=>rng(d.light)},
  {k:"temper",l:"Temperamento",kinds:["coral","anem","fish"],common:1,o:["Pacífico","Semi-agressivo","Agressivo"],g:d=>d.t==="anem"?d.aggr:Math.min(2,d.temper|0)},
  {k:"size",l:"Tamanho adulto",kinds:SPF_ALL,common:1,o:["até 10 cm","10 a 30 cm","mais de 30 cm"],g:d=>d.adult>0?(d.adult<=10?0:d.adult<=30?1:2):null},
  {k:"minL",l:"Litragem mínima",kinds:SPF_ALL,common:1,o:["até 100 L","100 a 300 L","mais de 300 L"],g:d=>d.minL>0?(d.minL<=100?0:d.minL<=300?1:2):null},
