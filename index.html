@@ -364,6 +364,9 @@ html,body{overscroll-behavior-y:contain;overscroll-behavior-x:none}
 .rs-name{display:none}
 .rs-headm{display:grid;gap:2px}
 .rs-headm .rs-name{display:block;font-size:22px;line-height:1.15}
+.rs-leg{display:flex;flex-direction:column;gap:3px;margin:8px 0 0;padding:11px 12px;border-radius:14px;font-size:13px;line-height:1.4;border:1px solid transparent}
+.rs-leg.proibido{background:var(--bad-bg);color:var(--bad)}.rs-leg.licenca{background:var(--warn-bg);color:var(--warn)}.rs-leg b{font-size:13.5px}
+.sugg .chip{margin-left:6px;flex:none}
 .rs-tip{display:flex;gap:10px;padding:12px;border-radius:14px;background:var(--band);font-size:13.5px;line-height:1.45}
 .rs-tip .rs-ic{color:var(--accent);margin-top:2px}
 .rs-sec{display:grid;gap:8px}
@@ -595,12 +598,12 @@ span.price{color:var(--sec);font-weight:700}
 <div class="ptr" id="ptr" role="status" aria-live="polite" aria-label=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><g class="arc" style="transform-origin:12px 12px"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></g></svg></div>
 
 <script src="supabase.js"></script>
-<script src="especies.js?v=11"></script>
+<script src="especies.js?v=12"></script>
 <script>
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.90";
+const APP_VERSION="v1.91";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1061,7 +1064,7 @@ function wishCard0(c){ const K=catOf(c), pr=c.priority||"media", mx=wishMax(c);
   const bits=[esc(K.l)+(K.groups.length>1&&GROUP_SHORT[c.group]?" · "+esc(GROUP_SHORT[c.group]):""), mx?`até R$ ${esc(fmt(mx,0))}`:""].filter(Boolean).join(" · ");
   return `<a class="ccard wcard" href="#h/${esc(c.id)}" data-act="open" data-id="${esc(c.id)}">${wthumb(c)}<div class="info"><span class="name">${esc(c.name)}</span>
     <span class="stats">${bits}</span>
-    <span class="wtags"><span class="chip prio-${pr}">Prioridade ${esc(PRIO[pr]||"Média").toLowerCase()}</span>${c.species&&c.species.replace(/ \(.*\)$/,"")!==c.name?` <span class="chip neutral">${esc(c.species.replace(/ \(.*\)$/,""))}</span>`:""}</span><span class="wbtns"><button type="button" class="mb" data-act="wedit" data-id="${esc(c.id)}" aria-label="Editar ${esc(c.name)}" title="Editar">${IC_PEN}</button><button type="button" class="mb buy" data-act="wbuy" data-id="${esc(c.id)}" aria-label="Comprei ${esc(c.name)}" title="Comprei">${IC_CART}</button><button type="button" class="mb del" data-act="wdel" data-id="${esc(c.id)}" aria-label="Remover ${esc(c.name)} da Wishlist" title="Remover da Wishlist">${IC_X}</button></span></div>${farolHTML(c)}</a>`; }
+    <span class="wtags"><span class="chip prio-${pr}">Prioridade ${esc(PRIO[pr]||"Média").toLowerCase()}</span>${c.species&&c.species.replace(/ \(.*\)$/,"")!==c.name?` <span class="chip neutral">${esc(c.species.replace(/ \(.*\)$/,""))}</span>`:""}${legChip(legOf(c))}</span><span class="wbtns"><button type="button" class="mb" data-act="wedit" data-id="${esc(c.id)}" aria-label="Editar ${esc(c.name)}" title="Editar">${IC_PEN}</button><button type="button" class="mb buy" data-act="wbuy" data-id="${esc(c.id)}" aria-label="Comprei ${esc(c.name)}" title="Comprei">${IC_CART}</button><button type="button" class="mb del" data-act="wdel" data-id="${esc(c.id)}" aria-label="Remover ${esc(c.name)} da Wishlist" title="Remover da Wishlist">${IC_X}</button></span></div>${farolHTML(c)}</a>`; }
 function vHabitantes(){
   const W=S.view==="wishlist"; const F=S.F[W?"wishlist":"habitantes"]; const fk=F.cat?catByKey(F.cat):null;
   const all=habSrc().map(c=>{ const t=totals(c); return {c,polyps:hasPolyps(c)?t.polyps:-1,added:c.addedAt||"",price:W?wishMax(c):coralPrice(c)}; });
@@ -1069,7 +1072,7 @@ function vHabitantes(){
   const cards=W?list.map(({c})=>wishCard(c)).join(""):list.map(({c})=>{const t=totals(c); const avail=t.avail?`<span class="tag tagr">${t.avail} à venda</span>`:"";
     return `<a class="ccard" href="#h/${esc(c.id)}" data-act="open" data-id="${esc(c.id)}">${photoBox(c,S.light,avail,null,true)}
       <div class="info"><span class="name">${esc(c.name)}</span><span class="stats num">${statsLine(c,t)}</span>
-      <span><span class="chip neutral">${esc(c.species?c.species.replace(/ \(.*\)$/,""):(GROUP_SHORT[c.group]||"—"))}</span></span></div></a>`;}).join("");
+      <span><span class="chip neutral">${esc(c.species?c.species.replace(/ \(.*\)$/,""):(GROUP_SHORT[c.group]||"—"))}</span>${legChip(legOf(c))}</span></div></a>`;}).join("");
   return `<section class="sec">
     <div class="sechead"><h2>${W?"Wishlist":"Habitantes"}</h2><div class="toolbar">${W?"":lightSeg()+laySeg("habitantes")}<button class="btn primary edit" data-act="${W?"newwish":"newcoral"}">${W?"Adicionar à Wishlist":"Adicionar"}</button></div></div>
     ${catBar()}
@@ -1343,6 +1346,10 @@ function spInfo(c){ const I=window.SPINFO; if(!I||!c) return null; const idx=spI
   if(ws[0]&&idx[ws[0]]) return {d:idx[ws[0]],lvl:"gen",g:ws[0]};
   const byG=I.byGroup[c.group]; if(byG&&idx[spKeyNorm(byG)]) return {d:idx[spKeyNorm(byG)],lvl:"grupo"};
   return null; }
+/* alerta legal (v1.91): d.leg={k:"proibido"|"licenca",t:texto}; vale para a espécie ou o gênero, nunca por nome ou grupo */
+function legOf(c){ const i=spInfo(c); return i&&i.d&&i.d.leg&&(i.lvl==="sp"||i.lvl==="gen")?i.d.leg:null; }
+function legChip(l){ return l?`<span class="chip ${l.k==="proibido"?"bad":"warn"}" title="${esc(l.t)}">${l.k==="proibido"?"Proibido no BR":"Exige licença"}</span>`:""; }
+function legBox(l){ return l?`<div class="rs-leg ${l.k}"><b>${l.k==="proibido"?"Proibido no Brasil":"Só com licença"}</b><span>${esc(l.t)}</span></div>`:""; }
 function rsKind(c,d){ if(d) return d.t; const k=catOf(c).k; return k==="peixes"?"fish":k==="anem"?"anem":k==="corais"?"coral":k==="alga"?"alga":"inv"; }
 const HARD=new Set(["lps","sps","nps"]);
 function rsPair(a,ad,b,bd){
@@ -1502,7 +1509,7 @@ function modalResumo(){ const c=S.allCorals.find(x=>x.id===S.rsId); if(!c) retur
     <div class="mhead"><div style="min-width:0"><h2>${esc(c.name||"Sem nome")}</h2><span class="small muted">Resumo</span></div>
       <div class="toolbar">${G?"":`<button class="btn primary rs-pen" data-act="rsedit" aria-label="Editar ficha" title="Editar ficha">${rsI("pen")}<span>Editar</span></button>`}<button class="btn" data-act="close">Fechar</button></div></div>
     <div class="mbody"><div class="cols">
-      <div class="photo">${main}<div class="toolbar">${lightSeg()}</div><div class="rs-headm">${head}</div>${info&&info.d.tip?`<div class="rs-tip">${rsI("temp")}<span>${esc(info.d.tip)}</span></div>`:""}</div>
+      <div class="photo">${main}<div class="toolbar">${lightSeg()}</div><div class="rs-headm">${head}</div>${info&&info.d.tip?`<div class="rs-tip">${rsI("temp")}<span>${esc(info.d.tip)}</span></div>`:""}${legBox(legOf(c))}</div>
       <div style="display:grid;gap:16px;align-content:start">
         ${G?exBox(c):""}
         ${info?`<div class="rs-sec"><h3 class="rs-h">Resumo da espécie</h3>${lvl}${rsBody(c,info)}</div>${G?"":rsCompatHTML(c,info,cp)}`:`<div class="card rs-empty"><b>Resumo ainda não pesquisado</b><p class="small muted">${c.species?`A espécie “${esc(c.species)}” ainda não está na base.`:"Este habitante não tem espécie cadastrada."} Toque em Editar para conferir a espécie. Espécies novas entram na base nas próximas versões.</p></div>`}
@@ -1864,7 +1871,7 @@ function suggHTML(q){ const n=normTxt(q).trim(); if(n.length<3) return "";
   for(let k=tk.length;!all.length&&k>0;k--){ const ws=tk.slice(0,k).filter(w=>w.length>=3||k===1); if(!ws.length) continue; m=ws.join(" "); all=SP_INDEX.filter(x=>ws.every(w=>x.n.includes(w))); }
   const hits=all.slice(0,12); if(!hits.length) return "";
   return hits.map(x=>{ const l=spLabel(x.sp), K=GROUP_CAT[x.g]; const ws=m.split(" "); const al=ws.every(w=>x.b.includes(w))?"":(x.x.find(t=>ws.some(w=>normTxt(t).includes(w)))||"");
-    return `<button type="button" class="sugg" data-act="sugpick" data-g="${esc(x.g)}" data-sp="${esc(x.sp)}"><span>${esc(l.pop?l.pop.charAt(0).toUpperCase()+l.pop.slice(1):l.sci)}${al?` <span class="muted">· ${esc(al)}</span>`:""}</span><span class="small muted">${l.pop?`<i>${esc(l.sci)}</i> · `:""}${esc(K.l)}${K.groups.length>1?" · "+esc(GROUP_SHORT[x.g]):""}</span></button>`; }).join("")+(all.length>hits.length?`<div class="small muted" style="padding:8px 12px">Mais ${all.length-hits.length} resultado${all.length-hits.length===1?"":"s"}: continue digitando</div>`:""); }
+    return `<button type="button" class="sugg" data-act="sugpick" data-g="${esc(x.g)}" data-sp="${esc(x.sp)}"><span>${esc(l.pop?l.pop.charAt(0).toUpperCase()+l.pop.slice(1):l.sci)}${al?` <span class="muted">· ${esc(al)}</span>`:""}</span><span class="small muted">${l.pop?`<i>${esc(l.sci)}</i> · `:""}${esc(K.l)}${K.groups.length>1?" · "+esc(GROUP_SHORT[x.g]):""}</span>${legChip(legOf({species:x.sp,group:x.g}))}</button>`; }).join("")+(all.length>hits.length?`<div class="small muted" style="padding:8px 12px">Mais ${all.length-hits.length} resultado${all.length-hits.length===1?"":"s"}: continue digitando</div>`:""); }
 function updateSugg(q){ const b=$("#cf-sugg"); if(!b) return; const h=suggHTML(q); b.innerHTML=h; b.hidden=!h; if(h) requestAnimationFrame(()=>{ const ov=b.closest(".overlay"), bar=$("#savebar"); if(!ov) return; const r=b.getBoundingClientRect(), lim=(bar?bar.getBoundingClientRect().top:innerHeight)-8; if(r.bottom>lim) ov.scrollTop+=Math.min(r.bottom-lim, r.top-80); }); }
 function saveCoral(){ if(!S.draft) return; S.dirty=true; S.confirmClose=false; updateSaveBar(); }
 function saveBar(){
