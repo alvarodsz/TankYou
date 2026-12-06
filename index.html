@@ -589,7 +589,7 @@ span.price{color:var(--sec);font-weight:700}
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.81";
+const APP_VERSION="v1.82";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1411,13 +1411,12 @@ function rsBody(c,info){ const d=info.d, k=d.t, tk=curTank(), L=tk&&+tk.liters>0
   const adult={i:"size",l:"Adulto",v:d.adult?d.adult:"espalha",u:d.adult?"cm":""};
   const C3=["ok","warn","bad"]; let t="";
   if(k==="coral"){ const sc=[rsScale("care","Cuidado",["Iniciante","Moderado","Avançado"],d.care,d.care,C3[d.care]),
-      rsScale("sun","Luz",["Baixa","Média","Alta"],d.light[0],d.light[1],"acc"), rsScale("flow","Fluxo",["Baixo","Médio","Alto"],d.flow[0],d.flow[1],"acc"),
       rsScale("grow","Crescimento",["Lento","Moderado","Rápido"],d.growth,d.growth,"acc"),
-      rsScale("temp","Temperamento",["Pacífico","Semi-agressivo","Agressivo"],d.temper,d.temper,C3[d.temper],d.tnote,true)];
-    t=sc.join("")+(d.par?rsPar(d.par):"")+`<div class="span2">${rsNums([{i:"dist",l:"Distância",v:d.dist,u:"cm"},lit,adult])}</div>`+rsPos(d.pos); }
-  else if(k==="anem"){ t=[rsScale("care","Cuidado",["Iniciante","Moderado","Avançado"],d.care,d.care,C3[d.care]),rsScale("sun","Luz",["Baixa","Média","Alta"],d.light[0],d.light[1],"acc"),
-      rsScale("flow","Fluxo",["Baixo","Médio","Alto"],d.flow[0],d.flow[1],"acc"),rsScale("temp","Agressividade",["Baixa","Média","Alta"],d.aggr,d.aggr,C3[d.aggr]),
-      rsScale("jump","Anda pelo aquário",["Pouco","Às vezes","Muito"],d.moves,d.moves,C3[d.moves],"",true)].join("")+(d.par?rsPar(d.par):"")+
+      rsScale("flow","Fluxo",["Baixo","Médio","Alto"],d.flow[0],d.flow[1],"acc"), rsScale("sun","Luz",["Baixa","Média","Alta"],d.light[0],d.light[1],"acc")];
+    t=sc.join("")+(d.par?rsPar(d.par):"")+rsScale("temp","Temperamento",["Pacífico","Semi-agressivo","Agressivo"],d.temper,d.temper,C3[d.temper],d.tnote,true)+`<div class="span2">${rsNums([{i:"dist",l:"Distância",v:d.dist,u:"cm"},lit,adult])}</div>`+rsPos(d.pos); }
+  else if(k==="anem"){ t=[rsScale("care","Cuidado",["Iniciante","Moderado","Avançado"],d.care,d.care,C3[d.care]),rsScale("temp","Agressividade",["Baixa","Média","Alta"],d.aggr,d.aggr,C3[d.aggr]),
+      rsScale("flow","Fluxo",["Baixo","Médio","Alto"],d.flow[0],d.flow[1],"acc"),rsScale("sun","Luz",["Baixa","Média","Alta"],d.light[0],d.light[1],"acc")].join("")+(d.par?rsPar(d.par):"")+
+      rsScale("jump","Anda pelo aquário",["Pouco","Às vezes","Muito"],d.moves,d.moves,C3[d.moves],"",true)+
       `<div class="span2">${rsNums([{i:"dist",l:"Distância",v:d.dist,u:"cm"},lit,adult])}</div>`+rsPos(d.pos); }
   else if(k==="fish"){ const T=["Pacífico","Semiagressivo","Agressivo"], tm=Math.min(2,d.temper|0);
     t=[rsScale("care","Cuidado",["Iniciante","Moderado","Avançado"],d.care,d.care,C3[d.care]),rsScale("temp","Temperamento",T,tm,tm,C3[tm],d.tnote).replace(/<\/div>$/,d.terr?`<div class="rs-chips"><span class="chip warn">Territorial: ${esc(d.terr)}</span></div></div>`:"</div>"),
