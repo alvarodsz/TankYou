@@ -371,7 +371,7 @@ html,body{overscroll-behavior-y:contain;overscroll-behavior-x:none}
 /* favoritar (v1.123): coração à direita do nome; contorno = não favorito, cheio = favorito */
 .rs-nrow{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .rs-nrow .rs-name{min-width:0;flex:1;overflow-wrap:anywhere}
-.favbtn{flex:none;width:44px;height:44px;margin:-8px 0 -8px 0;display:grid;place-items:center;border:0;background:none;color:var(--muted);border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .15s,background .15s}
+.favbtn{flex:none;width:44px;height:44px;margin:-8px 8px -8px 0;display:grid;place-items:center;border:0;background:none;color:var(--muted);border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .15s,background .15s}
 .favbtn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;transition:fill .15s}
 .favbtn:hover{background:var(--band)}
 .favbtn[aria-pressed=true]{color:#e8456b}.favbtn[aria-pressed=true] svg{fill:currentColor}
@@ -770,7 +770,7 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.156";
+const APP_VERSION="v1.157";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
