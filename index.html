@@ -770,7 +770,7 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.157";
+const APP_VERSION="v1.158";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -2705,6 +2705,15 @@ document.addEventListener("change", e=>{
     saveCoral(200); }
   if(t.dataset.ff==="polyps"||t.dataset.cf==="qty"){ renderModal(); }
   if(t.dataset.ff==="status"){ const f=fragById(t.dataset.frag); if(f){ f.status=t.value; snapHistory(S.draft); renderModal(); saveCoral(200);} }
+});
+/* v1.157: Enter num campo da ficha do habitante = botão principal (Salvar alterações / Adicionar). Não vale em textarea, select, botão, IME, ou com o botão desabilitado. */
+document.addEventListener("keydown", e=>{
+  if(e.key!=="Enter"||e.isComposing||e.keyCode===229||e.shiftKey||e.ctrlKey||e.metaKey||e.altKey||e.repeat) return;
+  const t=e.target; if(!t||t.tagName!=="INPUT"||!(t.dataset.cf||t.dataset.ff)) return;
+  if(/^(checkbox|radio|file|button|submit|range)$/.test(t.type)) return;
+  if(S.modalKind!=="coral"||!S.draft||S.merge||S.saving) return;
+  const b=document.querySelector('#savebar [data-act="savecoral"]'); if(!b||b.disabled) return;
+  e.preventDefault(); b.click();
 });
 document.addEventListener("submit", async e=>{
   e.preventDefault(); const fm=e.target; const fd=new FormData(fm);
