@@ -770,7 +770,7 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.158";
+const APP_VERSION="v1.159";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -2283,7 +2283,7 @@ function saveBar(){
     <button class="btn ghost" data-act="close" ${S.saving?"disabled":""}>Cancelar</button>
     <button class="btn primary" data-act="savecoral" ${S.saving?"disabled":""}>${w?"Adicionar à Wishlist":"Adicionar habitante"}</button></div>`; }
   return `<div class="mfoot ${S.dirty?"dirty":""} edit" id="savebar"><span class="st">${S.saving?"Salvando…":S.dirty?"Alterações não salvas":"Tudo salvo"}</span>
-    <button class="btn ghost" data-act="discard" ${S.dirty&&!S.saving?"":"disabled"}>Descartar</button>
+    <button class="btn ghost" data-act="discard" data-close="1" ${S.dirty&&!S.saving?"":"disabled"}>Descartar</button>
     <button class="btn primary" data-act="savecoral" ${S.dirty&&!S.saving?"":"disabled"}>Salvar alterações</button></div>`;
 }
 function updateSaveBar(){ const b=$("#savebar"); if(b) b.outerHTML=saveBar(); }
