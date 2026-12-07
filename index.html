@@ -769,7 +769,7 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.154";
+const APP_VERSION="v1.155";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1120,7 +1120,7 @@ S.F=(()=>{ let saved={}; try{ saved=JSON.parse(localStorage.getItem("ty-filters"
   const mk=k=>{ const o=Object.assign({},F_DEFAULT,saved[k]||{},{q:""}); o.sp=Object.assign({},(saved[k]||{}).sp); return o; }; return {habitantes:mk("habitantes"),wishlist:mk("wishlist")}; })();
 if(S.layout&&!S.layout.habitantes&&S.layout.corais) S.layout.habitantes=S.layout.corais;
 function saveF(){ try{ const o={}; for(const k of ["habitantes","wishlist"]){ const {q,...rest}=S.F[k]; o[k]=rest; } localStorage.setItem("ty-filters",JSON.stringify(o)); }catch(e){} }
-function paidOf(c){ const p=parseNum(String(c.paid||"")).v; return p>0?p:null; }
+function paidOf(c){ if(c.wish) return null; if(catOf(c).frags){ const t=(c.frags||[]).reduce((a,f)=>a+(+f.price>0?+f.price:0),0); if(t>0) return Math.round(t*100)/100; } const p=parseNum(String(c.paid||"")).v; return p>0?p:null; }
 function coralPrices(c){ const p=paidOf(c); return p!=null?[p]:[]; }
 function priceRng(F){ const a=parseNum(String(F.pmin||"")).v, b=parseNum(String(F.pmax||"")).v; return {a:a>0?a:null,b:b>0?b:null}; }
 const brl=n=>"R$ "+(+n).toLocaleString("pt-BR",{minimumFractionDigits:Number.isInteger(+n)?0:2,maximumFractionDigits:2});
@@ -1252,7 +1252,7 @@ function catBar(){
   return `<div class="cats" role="group" aria-label="Categoria">${b("","Todos",src.length)}${CATS.map(k=>b(k.k,k.l,cnt(k))).join("")}</div>`;
 }
 const PRIO={alta:"Alta",media:"Média",baixa:"Baixa"};
-function priceRow(c){ const w=!!c.wish, p=parseNum(String(w?c.maxPrice||"":c.paid||"")).v; if(!(p>0)) return "";
+function priceRow(c){ const w=!!c.wish, p=w?parseNum(String(c.maxPrice||"")).v:paidOf(c); if(!(p>0)) return "";
   return `<div class="pcC ${w?"plan":"paid"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.2c-.6-.8-1.5-1.1-2.5-1.1-1.4 0-2.4.7-2.4 1.8 0 2.6 5 1.2 5 3.9 0 1.1-1.1 1.9-2.6 1.9-1.1 0-2.1-.4-2.7-1.2M12 6.5v1.6M12 15.8v1.7"/></svg><span class="pc-lab">${w?"Valor previsto":"Valor pago"}</span><span class="pc-v">${brl(p)}</span></div>`; }
 function wishMax(c){ const p=parseNum(String(c.maxPrice||"")); return p.v>0?p.v:null; }
 const FAROL=[["ok","Compatível"],["warn","Atenção"],["bad","Não compatível"]];
@@ -1896,7 +1896,7 @@ function modalCoral(){
           ${PK?`<span class="stepper"><button class="edit" data-act="pol" data-frag="${esc(f.id)}" data-d="-1" aria-label="Menos um pólipo">−</button><label class="polw"><input class="num polin" data-ff="polyps" data-frag="${esc(f.id)}" type="number" inputmode="numeric" min="0" step="1" value="${+f.polyps||0}" aria-label="Pólipos/bocas de ${esc(f.label||"")}"><span>pól.</span></label><button class="edit" data-act="pol" data-frag="${esc(f.id)}" data-d="1" aria-label="Mais um pólipo">+</button></span>`:""}</div>
         <div class="row">
           <select data-ff="status" data-frag="${esc(f.id)}" aria-label="Status da muda">${Object.entries(STATUS).filter(([k])=>k!=="disponivel").sort((a,b)=>abc(a[1],b[1])).map(([k,l])=>`<option value="${k}" ${(f.status==="disponivel"?"crescendo":f.status)===k?"selected":""}>${l}</option>`).join("")}</select>
-          <input class="price num" data-ff="price" data-frag="${esc(f.id)}" inputmode="decimal" placeholder="R$ preço" value="${f.price!=null?esc(String(f.price).replace(".",",")):""}" aria-label="Preço">
+          <input class="price num" data-ff="price" data-frag="${esc(f.id)}" inputmode="decimal" placeholder="R$ pago" value="${f.price!=null?esc(String(f.price).replace(".",",")):""}" aria-label="Valor pago (R$)">
           <button class="btn sm ghost edit" data-act="fragphoto" data-frag="${esc(f.id)}" data-l="blue"><span class="dot blue"></span>Foto</button>
           <button class="btn sm ghost edit" data-act="fragphoto" data-frag="${esc(f.id)}" data-l="white"><span class="dot white"></span>Foto</button>
           <button class="btn sm ghost danger edit" data-act="delfrag" data-frag="${esc(f.id)}">${S.confirm["f"+f.id]?"Confirmar":"Remover"}</button>
@@ -1921,7 +1921,7 @@ function modalCoral(){
             ${K.qty?`<div class="field"><label for="cf-qty">Quantidade</label><span class="stepper"><button type="button" class="edit" data-act="qty" data-d="-1" aria-label="Menos uma unidade">−</button><label class="polw"><input id="cf-qty" class="num polin" data-cf="qty" type="number" inputmode="numeric" min="1" step="1" value="${qtyOf(c)}"><span>un.</span></label><button type="button" class="edit" data-act="qty" data-d="1" aria-label="Mais uma unidade">+</button></span></div>`:""}
             
             ${originField(c,S.orOther)}
-            <div class="field"><label for="cf-paid">Valor pago (R$)</label><input id="cf-paid" data-cf="paid" inputmode="decimal" placeholder="Ex.: 180" value="${esc(c.paid||"")}"></div>
+            ${K.frags?"":`<div class="field"><label for="cf-paid">Valor pago (R$)</label><input id="cf-paid" data-cf="paid" inputmode="decimal" placeholder="Ex.: 180" value="${esc(c.paid||"")}"></div>`}
             <div class="field"><label for="cf-added">Entrada no aquário</label><input id="cf-added" type="date" data-cf="addedAt" value="${esc(c.addedAt||"")}"></div>
             <div class="field"><label for="cf-quar">Quarentena</label><select id="cf-quar" data-cf="quarantine">${Object.entries(QUAR).sort((a,b)=>(a[0]?1:0)-(b[0]?1:0)||abc(a[1],b[1])).map(([k,l])=>`<option value="${k}" ${(c.quarantine||"")===k?"selected":""}>${l}</option>`).join("")}</select></div>
             ${K.dip?`<div class="field"><label for="cf-dip">Último dip</label><input id="cf-dip" type="date" data-cf="dippedAt" value="${esc(c.dippedAt||"")}"></div>`:""}
@@ -1951,7 +1951,7 @@ function moveBox(c){ const W=!!c.wish; const cur=curTank(); const sorted=S.tanks
     ${to?`<span class="small">${msg}</span>
     ${W||to.id==="__wish"?"":`<label class="small chk"><input type="checkbox" id="cf-movetoday" ${S.moveToday?"checked":""}> Atualizar a entrada no aquário para hoje</label>`}
     <div class="toolbar"><button class="btn primary sm" data-act="domove">Mover para ${esc(to.name)}</button><button class="btn ghost sm" data-act="cancelmove">Cancelar</button></div>`:""}</div>`; }
-function wishToHab(c){ const K=catOf(c); delete c.wish; delete c.priority; if(c.maxPrice&&!c.paid) c.paid=c.maxPrice; delete c.maxPrice; c.addedAt=today(); if(K.dip&&!c.dippedAt) c.dippedAt=today(); c.origin=c.origin||""; newFrags(c); snapHistory(c); return c; }
+function wishToHab(c){ const K=catOf(c); delete c.wish; delete c.priority; const mp=c.maxPrice; delete c.maxPrice; c.addedAt=today(); if(K.dip&&!c.dippedAt) c.dippedAt=today(); c.origin=c.origin||""; newFrags(c); { const v=parseNum(String(mp||"")).v; if(v>0){ if(K.frags&&c.frags&&c.frags[0]) c.frags[0].price=v; else if(!c.paid) c.paid=mp; } } snapHistory(c); return c; }
 /* ---------- aglutinar duplicados (v1.52) ---------- */
 function genusOf(c){ const s=normTxt(String(c.species||"").replace(/\(.*$/,"")).trim(); if(s&&!/^outr/.test(s)) return s.split(/\s+/)[0]; return normTxt(String(c.name||"")).trim().split(/\s+/)[0]||""; }
 function spKey(c){ return normTxt(String(c.species||"").replace(/\(.*$/,"")).trim(); }
