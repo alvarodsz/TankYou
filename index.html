@@ -814,7 +814,7 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.169";
+const APP_VERSION="v1.170";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -2724,7 +2724,15 @@ function pickFragPhoto(f){ return new Promise(res=>{ const host=$("#cropper"); l
     if(conf!==id){ conf=id; draw(); return; } conf=null; A.gdel({dataset:{id}}); draw(); })); };
   draw();
 }); }
-async function photoAskFlow(fid){
+/* v1.170: habitante sem foto pergunta antes de onde vem a foto: do aparelho ou link da internet */
+function photoSrcAsk(go){
+  if(!S.sb||!S.session){ toast("Entre na sua conta para enviar fotos.",true); return; }
+  askSheet("Adicionar foto",`<p class="small muted" style="margin:0">Envie uma foto do celular ou do computador, ou use o link de uma imagem da internet. Foto da internet fica marcada como <b>referência</b>.</p>`,
+    `<button class="btn" type="button" data-ask="dev">Foto do aparelho</button><button class="btn" type="button" data-ask="web">Link da internet</button><button class="btn ghost" type="button" data-ask="no">Cancelar</button>`, k=>go(k));
+}
+function photoGo(k,fid){ if(k==="dev") photoDevFlow(fid); else if(k==="web") photoWebFlow(fid); }
+function photoAskFlow(fid){ if(!S.draft) return; photoSrcAsk(k=>photoGo(k,fid)); }
+async function photoDevFlow(fid){
   if(!S.draft) return;
   if(!S.sb||!S.session){ toast("Entre na sua conta para enviar fotos.",true); return; }
   const f=await pickFile(); if(!f) return;
@@ -2733,6 +2741,49 @@ async function photoAskFlow(fid){
   const l=await askLight(); if(!l) return;
   const id=await uploadCanvas(cv); if(!id||!S.draft) return;
   if(fid) addFragPhoto(l,fid,id); else addCover(l,id);
+}
+/* link da internet: mesmo download do "Buscar na internet" (fetch-image), depois recorte, luz e envio; entra como referência */
+function photoWebAsk(c){ return new Promise(res=>{ const host=$("#cropper"); let blob=null, srcUrl="", seq=0, prevURL="", t=null, closed=false;
+  const q=((c&&c.name)||"")+" "+((c&&catOf(c).web)||""); const g="https://www.google.com/search?tbm=isch&q="+encodeURIComponent(q.trim());
+  host.innerHTML=`<div class="overlay crop-ov sheet-ov" data-pw="bg"><div class="modal narrow sheet" role="dialog" aria-modal="true" aria-label="Foto da internet">
+    <div class="mhead"><h2>Foto da internet</h2><button class="btn" type="button" data-pw="no">Cancelar</button></div>
+    <div class="mbody">
+      <ol class="small muted" style="margin:0;padding-left:18px;display:grid;gap:2px"><li>Abra o Google Imagens (já pesquisando o nome).</li><li>Toque e segure a foto escolhida → <b>Copiar endereço da imagem</b> ou <b>Copiar imagem</b>.</li><li>Volte aqui e cole abaixo.</li></ol>
+      <a class="btn" href="${esc(g)}" target="_blank" rel="noopener">Abrir Google Imagens: “${esc(q.trim())}”</a>
+      <div class="field"><label for="pw-url">Link da imagem (ou toque e segure no campo para colar)</label>
+        <input id="pw-url" type="url" inputmode="url" placeholder="https://…" autocomplete="off"></div>
+      <div class="small muted" id="pw-st" role="status">Cole o link: a imagem é baixada sozinha.</div>
+      <img id="pw-prev" alt="" style="display:none;max-width:120px;max-height:120px;border-radius:10px">
+      <div class="toolbar"><button class="btn primary" type="button" data-pw="ok" disabled>Continuar</button></div>
+      <span class="small muted">Fotos da internet ficam marcadas como <b>referência</b> e não substituem a foto real da muda.</span>
+    </div></div></div>`;
+  const inp=host.querySelector("#pw-url"), st=host.querySelector("#pw-st"), im=host.querySelector("#pw-prev"), ok=host.querySelector('[data-pw="ok"]');
+  const say=(m,err)=>{ st.textContent=m; st.style.color=err?"var(--bad)":""; };
+  const setBlob=(b,u)=>{ blob=b; srcUrl=u||""; try{ if(prevURL) URL.revokeObjectURL(prevURL); prevURL=b?URL.createObjectURL(b):""; }catch(_){ prevURL=""; } im.style.display=prevURL?"block":"none"; if(prevURL) im.src=prevURL; ok.disabled=!b; };
+  const done=v=>{ if(closed) return; closed=true; clearTimeout(t); seq++; document.removeEventListener("keydown",onKey,true); host.innerHTML=""; try{ if(prevURL) URL.revokeObjectURL(prevURL); }catch(_){} res(v); };
+  const onKey=e=>{ if(e.key==="Escape"){ e.stopImmediatePropagation(); done(null); } else if(e.key==="Enter"&&e.target===inp&&blob){ e.preventDefault(); done({blob,src:srcUrl}); } };
+  document.addEventListener("keydown",onKey,true);
+  const load=async url=>{ const my=++seq; setBlob(null);
+    if(!/^https?:\/\/\S+$/i.test(url)){ say(url?"Esse não parece um link (precisa começar com http).":"Cole o link: a imagem é baixada sozinha.",!!url); return; }
+    say("Baixando imagem…");
+    try{ const b=await fetchRemote(url); if(my!==seq) return; setBlob(b,url); say("Imagem pronta. Toque em Continuar para recortar."); }
+    catch(err){ if(my!==seq) return; say((err.message||"Não consegui baixar a imagem.")+" Se não der, toque e segure a foto no Google, escolha Copiar imagem e cole no campo.",true); } };
+  inp.addEventListener("input",()=>{ clearTimeout(t); t=setTimeout(()=>load(inp.value.trim()),500); });
+  inp.addEventListener("paste",e=>{ const items=[...((e.clipboardData&&e.clipboardData.items)||[])]; const it=items.find(i=>i.type&&i.type.startsWith("image/"));
+    if(it){ e.preventDefault(); clearTimeout(t); seq++; setBlob(it.getAsFile(),""); say("Imagem pronta. Toque em Continuar para recortar."); } });
+  host.querySelector('[data-pw="bg"]').addEventListener("click",e=>{ e.stopPropagation(); const a=e.target.closest("[data-pw]"); if(!a) return; const k=a.dataset.pw;
+    if(k==="bg"&&e.target!==a) return; if(k==="ok"){ if(blob) done({blob,src:srcUrl}); return; } done(null); });
+  setTimeout(()=>{ try{ inp.focus({preventScroll:true}); }catch(_){} },50);
+}); }
+async function photoWebFlow(fid){
+  const c=S.draft; if(!c) return;
+  const r=await photoWebAsk(c); if(!r||!S.draft) return;
+  let src; try{ src=await loadImage(r.blob); }catch(e){ toast("Formato de imagem não suportado.",true); return; }
+  const cv=await openCropper(src); if(!cv) return;
+  const l=await askLight(); if(!l) return;
+  const id=await uploadCanvas(cv); if(!id||!S.draft) return;
+  const ex={ref:true,src:r.src||""};
+  if(fid) A._addfrag(l,fid,id,ex); else A._addcover(l,id,ex);
 }
 async function uploadCanvas(cv){
   toast("Enviando foto…");
@@ -2845,7 +2896,7 @@ const A = {
   wbuy(el){ wmenuClose(); swClose(); wishBuy(el.dataset.id); },
   wdel(el){ wmenuClose(); swClose(); wishDel(el.dataset.id); },
   rsedit(){ const id=S.rsId; closeRsMap(); edUnderMove(id); S.edIn=true; openCoral(id,true); },
-  rsphadd(){ const id=S.rsId; closeRsMap(); edUnderMove(id); S.edIn=true; openCoral(id,true); photoAskFlow(); },
+  rsphadd(){ const id=S.rsId; photoSrcAsk(k=>{ if(S.rsId!==id||S.modalKind!=="resumo") return; closeRsMap(); edUnderMove(id); S.edIn=true; openCoral(id,true); photoGo(k); }); },
   phadd(){ photoAskFlow(); },
   rsmap(){ openRsMap(); },
   rsall(){ S.rsAll=true; renderModal(); },
@@ -2913,9 +2964,9 @@ const A = {
     const g=gallerySorted(S.draft).find(x=>x.id===r); if(!g) return; const o=g.light==="blue"?"white":"blue"; const ph=Object.assign({},f.photos,{[g.light]:g.id});
     if(ph[o]&&ph[o]!==g.id&&!(S.draft.gallery||[]).some(x=>x.id===ph[o])) delete ph[o];
     f.photos=ph; f.photoDate=g.d||today(); S.light=g.light; renderModal(); saveCoral(0); toast(`Foto escolhida para ${f.label||"a muda"}. Toque em Salvar alterações.`); },
-  _addcover(l,id){ (S.newUploads=S.newUploads||[]).push(id); const c=S.draft; c.cover=Object.assign({},c.cover,{[l]:id}); c.gallery=c.gallery||[]; c.gallery.push({id,light:l,d:today()}); S.light=l; S.galleryPick=null; renderModal(); saveCoral(0); toast("Foto adicionada. Toque em Salvar alterações."); },
-  _addfrag(l,fid,id){ (S.newUploads=S.newUploads||[]).push(id); const f=fragById(fid); if(!f) return;
-    f.photos=Object.assign({},f.photos,{[l]:id}); f.photoDate=today(); const c=S.draft; c.gallery=c.gallery||[]; c.gallery.push({id,light:l,d:today(),frag:fid}); S.light=l; renderModal(); saveCoral(0); toast("Foto adicionada. Toque em Salvar alterações."); },
+  _addcover(l,id,ex){ (S.newUploads=S.newUploads||[]).push(id); const c=S.draft; c.cover=Object.assign({},c.cover,{[l]:id}); c.gallery=c.gallery||[]; c.gallery.push(Object.assign({id,light:l,d:today()},ex||{})); S.light=l; S.galleryPick=null; renderModal(); saveCoral(0); toast((ex&&ex.ref?"Foto de referência adicionada.":"Foto adicionada.")+" Toque em Salvar alterações."); },
+  _addfrag(l,fid,id,ex){ (S.newUploads=S.newUploads||[]).push(id); const f=fragById(fid); if(!f) return;
+    f.photos=Object.assign({},f.photos,{[l]:id}); f.photoDate=today(); const c=S.draft; c.gallery=c.gallery||[]; c.gallery.push(Object.assign({id,light:l,d:today(),frag:fid},ex||{})); S.light=l; renderModal(); saveCoral(0); toast((ex&&ex.ref?"Foto de referência adicionada.":"Foto adicionada.")+" Toque em Salvar alterações."); },
   removecoral(){ goneSheet(); },
   exf(el){ S.exF=el.dataset.f||""; render(); },
   async fav(el){ const id=el.dataset.id; const c0=S.allCorals.find(x=>x.id===id); if(!c0||c0.gone||c0.wish||el._busy) return; el._busy=true;
