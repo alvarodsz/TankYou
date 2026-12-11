@@ -245,7 +245,7 @@ button.farol{cursor:pointer}
 .farol.f-warn i{background:#facc15}
 .farol.f-bad i{background:#ef4444}
 .farol.f-none i{background:transparent;border:2px dashed var(--muted)}
-.farol.f-warn b,.farol.f-bad b{text-decoration:underline dotted;text-underline-offset:2px}
+button.farol b{text-decoration:underline dotted;text-underline-offset:2px} /* v1.165: todo farol que abre detalhes, verde incluído, aparece sublinhado */
 #fpop{position:fixed;z-index:80;width:min(300px,calc(100vw - 24px));background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35);padding:12px 14px;font-size:13px;line-height:1.35}
 #fpop{max-height:min(60vh,360px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #fpop h4{margin:-12px 0 0;font-size:13px;display:flex;align-items:center;gap:7px;position:sticky;top:-12px;background:var(--surface);padding:12px 0 10px;z-index:1}
@@ -798,7 +798,7 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.164";
+const APP_VERSION="v1.165";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1411,7 +1411,7 @@ function farolOpen(el){ const id=el.dataset.id; if(S.fpopId===id){ farolClose();
   const rowsOf=its=>{ const G=new Map(); its.forEach(it=>{ const key=it.sev+"|"+it.txt; if(!G.has(key)) G.set(key,{sev:it.sev,txt:it.txt,names:[]}); if(it.name) G.get(key).names.push(it.name); });
     return [...G.values()].sort((a,b)=>(b.sev-a.sev)||abc(a.txt,b.txt)).map(g=>`<li><b><i style="background:${g.sev===2?"#ef4444":"#facc15"}"></i>${esc(sub(g.txt))}${g.names.length?":":""}</b>${g.names.length?`<ul>${[...new Set(g.names)].sort(abc).map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:""}</li>`).join(""); };
   const hab=f.items.filter(it=>!it.w), wl=f.items.filter(it=>it.w);
-  const box=document.createElement("div"); box.id="fpop"; box.setAttribute("role","dialog"); box.innerHTML=`<h4><i style="background:${DOT[k]}"></i>${esc(lv[1])} · ${esc(c.name)}</h4>${hab.length?`<ul class="fg">${rowsOf(hab)}</ul>`:`<p class="fp-note">Sem conflitos com os habitantes.</p>`}${wl.length?`<p class="fp-sub">Com outros itens da Wishlist (não muda a cor):</p><ul class="fg">${rowsOf(wl)}</ul>`:""}`;
+  const box=document.createElement("div"); box.id="fpop"; box.setAttribute("role","dialog"); box.innerHTML=`<h4><i style="background:${DOT[k]}"></i>${esc(lv[1])} · ${esc(c.name)}</h4>${hab.length?`<ul class="fg">${rowsOf(hab)}</ul>`:`<p class="fp-note">Sem conflitos com os habitantes.</p>`}${wl.length?`<p class="fp-sub">Com outros itens da Wishlist:</p><ul class="fg">${rowsOf(wl)}</ul>`:""}`;
   document.body.appendChild(box); S.fpopId=id; const r=el.getBoundingClientRect(), w=box.offsetWidth, h=box.offsetHeight, vw=window.innerWidth, vh=window.innerHeight;
   let left=Math.min(Math.max(8,r.right-w),vw-w-8); let top=r.bottom+6; if(top+h>vh-8) top=Math.max(8,r.top-h-6); box.style.left=left+"px"; box.style.top=top+"px"; }
 document.addEventListener("click",e=>{ if(S.fpopId&&!e.target.closest("#fpop,.farol")) farolClose(); },true);
