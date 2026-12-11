@@ -1645,8 +1645,8 @@ function vConta(){
       aRow({ic:"share",tone:"teal",t:"Compartilhamentos",s:"Links para outras pessoas verem",badge:nSh?plural(nSh,"ativo","ativos"):"",href:"#compartilhar",dis:off})+
       aRow({ic:"ex",tone:"teal",t:"Ex-habitantes",s:esc(gTxt),v:nG||"",href:"#ex"}))}
     ${aSec("Seus dados",
-      aRow({ic:"backup",tone:"blue",t:"Backup",s:"Automático aos domingos · exportar uma cópia",href:"#backup"})+
-      aRow({ic:"trash",tone:"blue",t:"Lixeira de fotos",s:`Fotos removidas voltam em até ${TRASH_DAYS} dias`,v:nTr||"",href:"#lixeira",dis:off})+
+      aRow({ic:"backup",tone:"blue",t:"Backup",s:"Automático aos domingos",href:"#backup"})+
+      aRow({ic:"trash",tone:"blue",t:"Lixeira de fotos",s:`Fotos voltam em até ${TRASH_DAYS} dias`,v:nTr||"",href:"#lixeira",dis:off})+
       aRow({ic:"history",tone:"blue",t:"Histórico de alterações",s:"Tudo o que mudou, com data e hora",href:"#log",dis:off}))}
     ${aSec("Preferências",`<div class="ac-r ac-col"><div class="ac-rowtop"><span class="ac-ic t-purple">${aIco("theme")}</span><span class="ac-tx"><span class="ac-t">Aparência</span><span class="ac-s">"Sistema" segue o modo claro ou escuro do celular</span></span></div>
       <div class="seg ac-seg" role="group" aria-label="Modo de exibição">${opt("system","Sistema")}${opt("light","Claro")}${opt("dark","Escuro")}</div></div>`)}
