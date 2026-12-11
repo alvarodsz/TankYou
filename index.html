@@ -812,7 +812,7 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.167";
+const APP_VERSION="v1.168";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1461,10 +1461,10 @@ function farolClose(){ const e=document.getElementById("fpop"); if(e) e.remove()
 function farolOpen(el){ const id=el.dataset.id; if(S.fpopId===id){ farolClose(); return; } farolClose(); const c=(S.wish||[]).find(x=>x.id===id); if(!c) return;
   const f=farolOf(c); if(f.s<0) return; const k=FAROL_K[f.s]; const lv=FAROL[f.s]; const DOT={ok:"#22c55e",warn:"#facc15",bad:"#ef4444"};
   const sub=t=>farolFrase(t,c.name||"Este animal");
-  const rowsOf=its=>{ const G=new Map(); its.forEach(it=>{ const txt=sub(it.txt); if(!G.has(txt)) G.set(txt,{sev:it.sev,txt,names:[]}); const g=G.get(txt); g.sev=Math.max(g.sev,it.sev); if(it.name) g.names.push(it.name); });
-    return [...G.values()].sort((a,b)=>(b.sev-a.sev)||abc(a.txt,b.txt)).map(g=>`<li><b><i style="background:${g.sev===2?"#ef4444":"#facc15"}"></i>${esc(g.txt)}${g.names.length?":":""}</b>${g.names.length?`<ul>${[...new Set(g.names)].sort(abc).map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:""}</li>`).join(""); };
-  const hab=f.items.filter(it=>!it.w), wl=f.items.filter(it=>it.w);
-  const box=document.createElement("div"); box.id="fpop"; box.setAttribute("role","dialog"); box.innerHTML=`<h4><i style="background:${DOT[k]}"></i>${esc(lv[1])} · ${esc(c.name)}</h4>${hab.length?`<ul class="fg">${rowsOf(hab)}</ul>`:`<p class="fp-note">Sem conflitos com os habitantes.</p>`}${wl.length?`<p class="fp-sub">Com outros itens da Wishlist:</p><ul class="fg">${rowsOf(wl)}</ul>`:""}`;
+  /* v1.168: um grupo por motivo, com habitantes e itens da Wishlist juntos (estes com "(Wishlist)" ao lado) */
+  const G=new Map(); f.items.forEach(it=>{ const txt=sub(it.txt); if(!G.has(txt)) G.set(txt,{sev:it.sev,txt,hab:false,names:[]}); const g=G.get(txt); g.sev=Math.max(g.sev,it.sev); if(!it.w) g.hab=true; if(it.name&&!g.names.some(x=>x.n===it.name)) g.names.push({n:it.name,w:!!it.w}); });
+  const rows=[...G.values()].sort((a,b)=>(b.hab-a.hab)||(b.sev-a.sev)||abc(a.txt,b.txt)).map(g=>`<li><b><i style="background:${g.sev===2?"#ef4444":"#facc15"}"></i>${esc(g.txt)}${g.names.length?":":""}</b>${g.names.length?`<ul>${g.names.sort((a,b)=>(a.w-b.w)||abc(a.n,b.n)).map(x=>`<li>${esc(x.n)}</li>`).join("")}</ul>`:""}</li>`).join("");
+  const box=document.createElement("div"); box.id="fpop"; box.setAttribute("role","dialog"); box.innerHTML=`<h4><i style="background:${DOT[k]}"></i>${esc(lv[1])} · ${esc(c.name)}</h4><ul class="fg">${rows}</ul>`;
   document.body.appendChild(box); S.fpopId=id; const r=el.getBoundingClientRect(), w=box.offsetWidth, h=box.offsetHeight, vw=window.innerWidth, vh=window.innerHeight;
   let left=Math.min(Math.max(8,r.right-w),vw-w-8); let top=r.bottom+6; if(top+h>vh-8) top=Math.max(8,r.top-h-6); box.style.left=left+"px"; box.style.top=top+"px"; }
 document.addEventListener("click",e=>{ if(S.fpopId&&!e.target.closest("#fpop,.farol")) farolClose(); },true);
