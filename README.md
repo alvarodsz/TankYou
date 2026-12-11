@@ -11,3 +11,10 @@ Controle de aquário marinho (display, nano ou mudário): parâmetros da água c
 - Foto removida de um habitante ou aquário vai para a **Lixeira de fotos** (Conta → Lixeira de fotos) e pode ser restaurada por 30 dias. O arquivo não é apagado na hora; a tabela `photo_trash` guarda de onde ele saiu.
 - Todo domingo às 03:00 (Brasília) a Edge Function `weekly-backup` salva o banco em `backups/db/AAAA-MM-DD.json` (últimas 12 semanas), copia toda foto nova para `backups/photos/` (essa cópia nunca é apagada) e só então tira do bucket `photos` o que está na lixeira há mais de 30 dias.
 - Código: `supabase/weekly-backup.ts`; SQL: `supabase/photo_trash_backup.sql`. Nenhum segredo no repositório.
+
+## Modo offline (desde v1.164)
+- Com internet, o app guarda no aparelho (IndexedDB `tankyou-off:<pasta>`) uma cópia dos aquários, habitantes, testes e das fotos em uso, reduzidas a 640 px. A cópia é atualizada ao abrir o app e depois de cada Salvar. Fotos da lixeira não entram.
+- Sem internet, o app abre essa cópia só para leitura, com o aviso "Sem conexão · dados de … · só leitura". Botões de editar ficam escondidos e gravações são recusadas. Quando a internet volta, os dados do banco substituem a cópia sozinhos.
+- A cópia é apagada ao sair da conta ou se outra conta entrar no mesmo aparelho. O link de visitante (`?s=`) não grava cópia.
+- O `sw.js` busca o `index.html` na rede primeiro e usa a cópia guardada se a rede falhar ou demorar mais de 4 s.
+- Nada mudou no banco. Edição offline (fila de gravações) ainda não existe.
