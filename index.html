@@ -797,6 +797,60 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 .pn-lv{font-size:26px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
 .pn-lc.t-ok .pn-lv{color:var(--ok)}.pn-lc.t-warn .pn-lv{color:var(--warn-num)}.pn-lc.t-bad .pn-lv{color:var(--bad)}
 .tpa-f{display:grid;gap:8px}.tpa-ck{display:flex;align-items:center;gap:10px;font-weight:600;min-height:40px}.tpa-ck input{width:20px;height:20px}
+/* v1.176: tela Conta */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ac{gap:18px}
+.ac .ac-prof{padding:18px;display:grid;gap:16px}
+.ac-top{display:flex;align-items:center;gap:14px;min-width:0}
+.ac-av{flex:none;width:56px;height:56px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:24px;font-weight:700}
+.ac-who{min-width:0;display:grid;gap:2px}
+.ac-mail{font-size:17px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ac-stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);padding-top:14px}
+.ac-stats div{display:grid;justify-items:center;gap:2px;text-align:center}
+.ac-stats div+div{border-left:1px solid var(--line)}
+.ac-stats b{font-size:20px;color:var(--ink);font-weight:700}
+.ac-stats span{font-size:12.5px;color:var(--muted)}
+.ac-sec{display:grid;gap:6px}
+.ac-sh{margin:0 4px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.ac-grp{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.ac-r{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:10px 14px;border:0;background:transparent;color:var(--ink);text-decoration:none;text-align:left;font:inherit;cursor:default;box-sizing:border-box}
+a.ac-r,button.ac-r{cursor:pointer}
+a.ac-r:hover,button.ac-r:hover{background:var(--band)}
+a.ac-r:focus-visible,button.ac-r:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ac-r+.ac-r{border-top:1px solid var(--line)}
+.ac-r.dis{opacity:.55}
+.ac-ic{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center}
+.ac-ic svg{width:19px;height:19px}
+.ac-tx{flex:1;min-width:0;display:grid;gap:1px}
+.ac-t{font-size:15px;font-weight:600}
+.ac-s{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.ac-v{flex:none;font-size:14px;color:var(--muted)}
+.ac-b{flex:none;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;color:var(--ok);background:var(--ok-bg);white-space:nowrap}
+.ac-cv{flex:none;color:var(--muted);display:grid}.ac-cv svg{width:16px;height:16px}
+.ac-col{display:grid;gap:10px}
+.ac-rowtop{display:flex;align-items:center;gap:12px}
+.ac-seg{display:flex;width:100%}.ac-seg button{flex:1;justify-content:center;min-height:38px}
+.ac-out{display:grid;gap:8px;justify-items:center;text-align:center;margin-top:4px}
+.ac-signout{width:100%;min-height:48px;justify-content:center;display:flex;align-items:center;gap:8px}
+.ac-signout svg{width:19px;height:19px}
+.ac-del{border:0;background:transparent;color:var(--bad);font:inherit;font-size:14px;font-weight:600;padding:10px 12px;cursor:pointer}
+.ac-delnote{background:var(--bad-bg);color:var(--ink);border-radius:12px;padding:10px 12px;text-align:left}
+.t-teal{background:rgba(11,127,149,.12);color:#0b7f95}
+.t-blue{background:rgba(42,111,224,.12);color:#2a6fe0}
+.t-purple{background:rgba(123,63,228,.12);color:#6b33d1}
+.t-gray{background:rgba(78,100,120,.12);color:#4e6478}
+:root[data-theme="dark"] .ac-av{color:#03202a}
+:root[data-theme="dark"] .t-teal{background:rgba(34,211,238,.14);color:#22d3ee}
+:root[data-theme="dark"] .t-blue{background:rgba(59,184,255,.14);color:#3bb8ff}
+:root[data-theme="dark"] .t-purple{background:rgba(155,92,255,.18);color:#b48cff}
+:root[data-theme="dark"] .t-gray{background:rgba(143,166,191,.14);color:#8fa6bf}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .ac-av{color:#03202a}
+  :root:not([data-theme="light"]) .t-teal{background:rgba(34,211,238,.14);color:#22d3ee}
+  :root:not([data-theme="light"]) .t-blue{background:rgba(59,184,255,.14);color:#3bb8ff}
+  :root:not([data-theme="light"]) .t-purple{background:rgba(155,92,255,.18);color:#b48cff}
+  :root:not([data-theme="light"]) .t-gray{background:rgba(143,166,191,.14);color:#8fa6bf}
+}
 </style>
 </head>
 <body>
@@ -838,7 +892,7 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.176";
+const APP_VERSION="v1.177";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1537,34 +1591,100 @@ function vHabitantes(){
 
 function themePref(){ try{ return localStorage.getItem("ty-theme")||"system"; }catch(e){ return "system"; } }
 function applyTheme(t){ const r=document.documentElement; if(t==="light"||t==="dark") r.setAttribute("data-theme",t); else r.removeAttribute("data-theme"); try{ if(t==="system") localStorage.removeItem("ty-theme"); else localStorage.setItem("ty-theme",t); }catch(e){} }
+/* v1.176: tela Conta em lista agrupada (perfil no topo, seções, Sair neutro, Excluir conta só com aviso) */
+const AIC={tank:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 11c3 1.5 6-1.5 9 0s6 1.5 9 0"/>',
+  share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
+  ex:'<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/>',
+  backup:'<path d="M7 18a4.5 4.5 0 1 1 .9-8.9A6 6 0 0 1 19 11a3.5 3.5 0 0 1-1 7"/><path d="M12 12v8M9 15l3-3 3 3"/>',
+  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
+  history:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
+  theme:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+  doc:'<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  logout:'<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/>',
+  chev:'<path d="M9 6l6 6-6 6"/>'};
+function aIco(k){ return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${AIC[k]||""}</svg>`; }
+/* uma linha da lista: link (href), botão (act) ou só informação; dis = precisa de internet */
+function aRow(o){ const dis=!!o.dis, go=!dis&&(o.href||o.act);
+  const inner=`<span class="ac-ic t-${o.tone||"gray"}">${aIco(o.ic)}</span><span class="ac-tx"><span class="ac-t">${o.t}</span>${dis?`<span class="ac-s">Precisa de internet</span>`:o.s?`<span class="ac-s">${o.s}</span>`:""}</span>${!dis&&o.badge?`<span class="ac-b">${o.badge}</span>`:""}${!dis&&o.v!=null&&o.v!==""?`<span class="ac-v num">${o.v}</span>`:""}${go?`<span class="ac-cv">${aIco("chev")}</span>`:""}`;
+  if(dis) return `<div class="ac-r dis" aria-disabled="true">${inner}</div>`;
+  if(o.href) return `<a class="ac-r" href="${o.href}">${inner}</a>`;
+  if(o.act) return `<button type="button" class="ac-r" data-act="${o.act}">${inner}</button>`;
+  return `<div class="ac-r">${inner}</div>`; }
+function aSec(title,rows){ return `<div class="ac-sec"><h3 class="ac-sh">${title}</h3><div class="ac-grp">${rows}</div></div>`; }
+function acctSince(){ const c=S.session&&S.session.user&&S.session.user.created_at; if(!c) return ""; const d=new Date(c); if(isNaN(d)) return "";
+  return "Conta desde "+d.toLocaleDateString("pt-BR",{month:"short",year:"numeric"}).replace(" de "," "); }
+function habCount(){ return (S.allCorals||[]).filter(c=>!c.wish&&!c.gone).reduce((a,c)=>a+(catOf(c).qty?qtyOf(c):1),0); }
 function vConta(){
   const email=(S.session&&S.session.user&&S.session.user.email)||"";
-  const th=themePref();
+  const th=themePref(), off=!!S.off;
   const opt=(k,l)=>`<button data-act="theme" data-t="${k}" aria-pressed="${th===k}">${l}</button>`;
+  const nT=(S.tanks||[]).length, nH=habCount(), nX=(S.allTests||[]).length;
+  const plural=(n,a,b)=>`${n.toLocaleString("pt-BR")} ${n===1?a:b}`;
+  /* contagens que vêm do servidor: lixeira e links ativos, carregadas uma vez ao abrir a Conta */
+  let nTr=null, nSh=null;
+  if(!off){ const T=S.trash||(S.trash={rows:[]}); if(!T.loaded&&!T.busy) setTimeout(()=>trashLoad(T),0); nTr=T.loaded&&!T.err?T.rows.length:null;
+    if(!S.shr||S.shr.list==null){ if(!S.shr||!S.shr.loading) setTimeout(loadShares,0); } else if(!S.shr.err) nSh=S.shr.list.length; }
+  const g=goneCounts(), nG=(S.gone||[]).length;
+  const gTxt=nG?[`${g.morreu} ${g.morreu===1?"morreu":"morreram"}`,`${g.vendido} ${g.vendido===1?"vendido":"vendidos"}`,`${g.doado} ${g.doado===1?"doado":"doados"}`].join(" · "):"Ninguém saiu do aquário ainda";
+  const since=acctSince();
+  return `<section class="sec acct ac">
+    <h2 class="sr">Minha conta</h2>
+    <div class="ac-prof card">
+      <div class="ac-top"><span class="ac-av" aria-hidden="true">${esc((email[0]||"?").toUpperCase())}</span>
+        <div class="ac-who"><div class="ac-mail">${esc(email)}</div>${since?`<div class="small muted">${esc(since)}</div>`:""}</div></div>
+      <div class="ac-stats">
+        <div><b class="num">${nT.toLocaleString("pt-BR")}</b><span>${nT===1?"aquário":"aquários"}</span></div>
+        <div><b class="num">${nH.toLocaleString("pt-BR")}</b><span>${nH===1?"habitante":"habitantes"}</span></div>
+        <div><b class="num">${nX.toLocaleString("pt-BR")}</b><span>${nX===1?"teste":"testes"}</span></div>
+      </div>
+    </div>
+    ${aSec("Meus aquários",
+      aRow({ic:"tank",tone:"teal",t:"Aquários",s:"Criar, editar e mudar a ordem",v:nT,act:"tpedit",dis:off})+
+      aRow({ic:"share",tone:"teal",t:"Compartilhamentos",s:"Links para outras pessoas verem",badge:nSh?plural(nSh,"ativo","ativos"):"",href:"#compartilhar",dis:off})+
+      aRow({ic:"ex",tone:"teal",t:"Ex-habitantes",s:esc(gTxt),v:nG||"",href:"#ex"}))}
+    ${aSec("Seus dados",
+      aRow({ic:"backup",tone:"blue",t:"Backup",s:"Automático aos domingos",href:"#backup"})+
+      aRow({ic:"trash",tone:"blue",t:"Lixeira de fotos",s:`Fotos voltam em até ${TRASH_DAYS} dias`,v:nTr||"",href:"#lixeira",dis:off})+
+      aRow({ic:"history",tone:"blue",t:"Histórico de alterações",s:"Tudo o que mudou, com data e hora",href:"#log",dis:off}))}
+    ${aSec("Preferências",`<div class="ac-r ac-col"><div class="ac-rowtop"><span class="ac-ic t-purple">${aIco("theme")}</span><span class="ac-tx"><span class="ac-t">Aparência</span><span class="ac-s">"Sistema" segue o modo claro ou escuro do celular</span></span></div>
+      <div class="seg ac-seg" role="group" aria-label="Modo de exibição">${opt("system","Sistema")}${opt("light","Claro")}${opt("dark","Escuro")}</div></div>`)}
+    ${aSec("Login e segurança",
+      aRow({ic:"mail",tone:"gray",t:"E-mail",s:esc(email)})+
+      aRow({ic:"lock",tone:"gray",t:"Alterar senha",s:"Ou receber um link por e-mail",act:"changepass",dis:off}))}
+    ${aSec("Ajuda e sobre",
+      aRow({ic:"shield",tone:"gray",t:"Política de privacidade",s:"Ainda não publicada"})+
+      aRow({ic:"doc",tone:"gray",t:"Termos de uso",s:"Ainda não publicados"})+
+      aRow({ic:"info",tone:"gray",t:"Sobre e créditos",s:"Versão, ícones e licenças",v:APP_VERSION,href:"#sobre"}))}
+    <div class="ac-out">
+      <button class="btn ac-signout" data-act="signout">${aIco("logout")}Sair da conta</button>
+      <span class="small muted">Seus dados continuam salvos na nuvem. A cópia para usar sem internet sai deste aparelho.</span>
+      <button type="button" class="ac-del" data-act="delacct" aria-expanded="${!!S.delInfo}">Excluir conta</button>
+      ${S.delInfo&&!off?`<div class="ac-delnote small" role="status">A exclusão da conta ainda não está disponível no app. Nada foi apagado. Quando existir, ela vai pedir confirmação antes de apagar aquários, habitantes, testes e fotos.</div>`:""}
+    </div>
+  </section>`;
+}
+function vBackup(){
   return `<section class="sec acct">
-    <h2>Minha conta</h2>
-    <div class="card"><h3>Conectado como</h3><span class="num small">${esc(email)}</span></div>
-    ${exCard()}
-    <div class="card"><h3>Aparência</h3>
-      <div class="seg" role="group" aria-label="Modo de exibição">${opt("system","Sistema")}${opt("light","Claro")}${opt("dark","Escuro")}</div>
-      <span class="small muted">"Sistema" segue o modo claro ou escuro do celular.</span></div>
-    ${S.off?`<div class="card"><h3>Sem conexão</h3><span class="small muted">Você está vendo a cópia salva neste aparelho. Senha, lixeira, log e compartilhamentos voltam quando a internet voltar.</span></div>`:`<div class="card"><h3>Senha</h3>
-      <div class="row"><button class="btn" data-act="changepass">Alterar senha</button><button class="btn ghost" data-act="sendreset">Enviar link de redefinição por e-mail</button></div></div>`}
-    <div class="card"><h3>Backup</h3>
+    <div class="lg-top"><a class="btn sm ghost" href="#conta" aria-label="Voltar para Conta">←</a><h2>Backup</h2></div>
+    <div class="card"><h3>Backup automático</h3>
+      <span class="small muted">O app faz um backup automático do banco e das fotos todo domingo de madrugada.</span></div>
+    <div class="card"><h3>Exportar uma cópia</h3>
       <div class="row"><button class="btn" data-act="exportar">Exportar backup (JSON)</button></div>
-      <span class="small muted">O app faz um backup automático do banco e das fotos todo domingo de madrugada. Este botão baixa uma cópia dos dados para o seu celular.</span><span class="small muted">O app também guarda neste aparelho uma cópia para consulta sem internet (dados e fotos reduzidas). Ela é atualizada ao abrir e a cada Salvar, e é apagada ao sair da conta.</span></div>
-    ${S.off?"":trashCard()}
-    ${S.off?"":`<div class="card"><h3>Log de alterações</h3>
-      <div class="row"><a class="btn" href="#log">Ver log</a></div>
-      <span class="small muted">Tudo o que foi criado, editado ou apagado nos aquários, habitantes e testes, com data e hora.</span></div>
-    <div class="card"><h3>Compartilhamentos</h3>
-      <div class="row"><a class="btn" href="#compartilhar">Compartilhar aquário</a></div>
-      <span class="small muted">Crie um link para outras pessoas verem seu aquário sem login e sem poder alterar nada. Aqui também ficam os links ativos e até quando valem.</span></div>`}
-    <details class="card about"><summary><h3>Sobre</h3></summary>
-      <p class="small muted">Tank You <span class="num">${APP_VERSION}</span></p>
-      <p class="small muted">Ícones de habitantes: <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a>, de Lorc, Delapouite e colaboradores, sob licença <a href="https://creativecommons.org/licenses/by/3.0/deed.pt_BR" target="_blank" rel="noopener">CC BY 3.0</a>. Ícone de anêmona criado para o Tank You.</p>
-    </details>
-    <div class="card"><div class="row"><button class="btn danger" data-act="signout">Sair do aplicativo</button></div></div>
+      <span class="small muted">Baixa uma cópia dos dados (aquários, habitantes e testes) para o seu aparelho.</span></div>
+    <div class="card"><h3>Cópia para usar sem internet</h3>
+      <span class="small muted">O app também guarda neste aparelho uma cópia para consulta sem internet (dados e fotos reduzidas). Ela é atualizada ao abrir e a cada Salvar, e é apagada ao sair da conta.</span></div>
+  </section>`;
+}
+function vSobre(){
+  return `<section class="sec acct">
+    <div class="lg-top"><a class="btn sm ghost" href="#conta" aria-label="Voltar para Conta">←</a><h2>Sobre e créditos</h2></div>
+    <div class="card"><h3>Tank You</h3><span class="small muted">Versão <span class="num">${APP_VERSION}</span></span></div>
+    <div class="card"><h3>Créditos e licenças</h3>
+      <p class="small muted">Ícones de habitantes: <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a>, de Lorc, Delapouite e colaboradores, sob licença <a href="https://creativecommons.org/licenses/by/3.0/deed.pt_BR" target="_blank" rel="noopener">CC BY 3.0</a>. Ícone de anêmona criado para o Tank You.</p></div>
   </section>`;
 }
 /* ---------- lixeira de fotos (tabela photo_trash) ----------
@@ -1645,7 +1765,7 @@ async function loadShares(){ if(S.ro||!S.sb||!S.session) return; S.shr=S.shr||{p
   try{ const {data,error}=await S.sb.from("shares").select("id,token,tank_id,scope,pages,expires_at,created_at").order("created_at",{ascending:false}); if(error) throw error;
     const now=Date.now(); S.shr.list=data.filter(r=>!r.expires_at||new Date(r.expires_at).getTime()>now); }
   catch(e){ S.shr.list=S.shr.list||[]; S.shr.err=errMsg(e); }
-  S.shr.loading=false; if(S.view==="compartilhar") safeRender(); }
+  S.shr.loading=false; if(S.view==="compartilhar"||S.view==="conta") safeRender(); }
 function vShare(){ const H=S.shr=S.shr||{pages:["parametros","habitantes"],dur:"perm",date:"",tank:""};
   if(!H.tank||!S.tanks.some(t=>t.id===H.tank)) H.tank=S.tank||(S.tanks[0]&&S.tanks[0].id)||"";
   if(!H.list&&!H.loading) setTimeout(loadShares,0);
@@ -1779,7 +1899,7 @@ function vNewPass(){
     <div class="field"><label for="n-pass">Nova senha</label><input id="n-pass" name="password" type="password" minlength="8" autocomplete="new-password" required></div>
     <div class="field"><label for="n-pass2">Repita a nova senha</label><input id="n-pass2" name="password2" type="password" minlength="8" autocomplete="new-password" required></div>
     <button class="btn primary" type="submit">Salvar nova senha</button>
-    ${S.recoveryForced?"":`<button class="btn ghost sm" type="button" data-act="cancelpass">Cancelar</button>`}
+    ${S.recoveryForced?"":`<button class="btn ghost sm" type="button" data-act="sendreset">Prefiro receber um link por e-mail</button><button class="btn ghost sm" type="button" data-act="cancelpass">Cancelar</button>`}
   </form>`;
 }
 function render(){ if(window.farolClose&&S.fpopId) farolClose(); renderOffbar();
@@ -1789,8 +1909,8 @@ function render(){ if(window.farolClose&&S.fpopId) farolClose(); renderOffbar();
     if(!S.share){ $("#nav").hidden=true; $("#tankpick").hidden=true; return; } }
   if(S.authReady && !S.session){ $("#view").innerHTML=vLogin(); $("#nav").hidden=true; $("#tankpick").hidden=true; return; }
   $("#nav").hidden=false; renderTankPick();
-  const v=S.view; document.querySelectorAll("nav a").forEach(a=>a.toggleAttribute("aria-current",false)||a.setAttribute("aria-current",a.dataset.v===(v==="log"||v==="ex"||v==="lixeira"||v==="compartilhar"?"conta":v)?"page":"false"));
-  const html = (S.tanksLoaded&&!S.tanks.length&&v!=="conta"&&v!=="log"&&v!=="ex"&&v!=="lixeira"&&v!=="compartilhar")?vNoTank(): v==="parametros"?vParametros(): v==="habitantes"?vHabitantes(): v==="wishlist"?vHabitantes(): v==="conta"?vConta(): v==="log"?vLog(): v==="lixeira"?vLixeira(): v==="ex"?vEx(): v==="compartilhar"?vShare(): vPainel();
+  const v=S.view; document.querySelectorAll("nav a").forEach(a=>a.toggleAttribute("aria-current",false)||a.setAttribute("aria-current",a.dataset.v===(v==="log"||v==="ex"||v==="lixeira"||v==="compartilhar"||v==="backup"||v==="sobre"?"conta":v)?"page":"false"));
+  const html = (S.tanksLoaded&&!S.tanks.length&&v!=="conta"&&v!=="log"&&v!=="ex"&&v!=="lixeira"&&v!=="compartilhar"&&v!=="backup"&&v!=="sobre")?vNoTank(): v==="parametros"?vParametros(): v==="habitantes"?vHabitantes(): v==="wishlist"?vHabitantes(): v==="conta"?vConta(): v==="log"?vLog(): v==="lixeira"?vLixeira(): v==="ex"?vEx(): v==="compartilhar"?vShare(): v==="backup"?vBackup(): v==="sobre"?vSobre(): vPainel();
   const view=$("#view"); const hadQ=document.activeElement&&document.activeElement.id==="q"; const pos=hadQ?document.activeElement.selectionStart:0;
   view.innerHTML=html; wishPeek();
   if(hadQ){ const q=$("#q"); if(q){ q.focus(); try{q.setSelectionRange(pos,pos);}catch(e){} } }
@@ -2918,7 +3038,7 @@ const A = {
   authmode(el){ S.authMode=el.dataset.m||"login"; render(); },
   changepass(){ S.recovery=true; S.recoveryForced=false; render(); },
   theme(el){ applyTheme(el.dataset.t); render(); },
-  async sendreset(){ const email=S.session&&S.session.user&&S.session.user.email; if(!email) return; const {error}=await S.sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname}); if(error) toast(error.message,true); else toast("Link enviado para o seu e-mail"); },
+  async sendreset(){ const email=S.session&&S.session.user&&S.session.user.email; if(!email) return; const {error}=await S.sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname}); if(error) toast(error.message,true); else { toast("Link enviado para o seu e-mail"); if(S.recovery&&!S.recoveryForced){ S.recovery=false; render(); } } },
   async savecoral(el){ await saveCoralNow(); if(!S.dirty && S.modalKind==="coral"){ closeModalNow(true); } },
   async discard(el){ await discardCoral(); if(el.dataset.close) closeModalNow(true); else renderModal(); },
   keepediting(){ S.confirmClose=false; renderModal(); },
@@ -2937,6 +3057,7 @@ const A = {
     }catch(err){ webSt(err.message||"Falha ao importar.",true); toast(err.message||"Falha ao importar.",true); }
   },
   cancelpass(){ S.recovery=false; render(); },
+  delacct(){ S.delInfo=!S.delInfo; render(); },
   light(el){ S.light=el.dataset.l; S.galleryPick=null; if(S.modalKind==="coral"||S.modalKind==="resumo") renderModal(); render(); },
   fsopen(){ fsOpen(); },
   fsclose(){ fsClose(); },
@@ -3383,7 +3504,7 @@ function tryPendingOpen(){ const id=S.pendingOpen; if(!id||!S.allCorals||!S.allC
   const t=tankOf("corals",id); if(t&&t!==S.tank) setTank(t,true); applyTank(); if(c.wish&&S.view!=="wishlist"){ history.replaceState(null,"","#wishlist"); S.view="wishlist"; } render(); openResumo(id); }
 function route(){ let h=location.hash.replace("#",""); if(h.startsWith("h/")){ S.pendingOpen=decodeURIComponent(h.slice(2)); history.replaceState(null,"","#habitantes"); h="habitantes"; setTimeout(tryPendingOpen,0); }
   if(h==="vitrine"){ history.replaceState(null,"","#wishlist"); h="wishlist"; }
-  if(h==="corais"||h==="animais"){ history.replaceState(null,"","#habitantes"); h="habitantes"; } let nv=["painel","parametros","habitantes","wishlist","conta","log","ex","lixeira","compartilhar"].includes(h)?h:"painel"; if(S.off&&(nv==="log"||nv==="lixeira"||nv==="compartilhar")){ nv="conta"; history.replaceState(null,"",location.pathname+location.search+"#conta"); }
+  if(h==="corais"||h==="animais"){ history.replaceState(null,"","#habitantes"); h="habitantes"; } let nv=["painel","parametros","habitantes","wishlist","conta","log","ex","lixeira","compartilhar","backup","sobre"].includes(h)?h:"painel"; if(S.off&&(nv==="log"||nv==="lixeira"||nv==="compartilhar")){ nv="conta"; history.replaceState(null,"",location.pathname+location.search+"#conta"); }
   if(S.ro&&!roView(nv)){ nv=roFirst(); if(S.share) history.replaceState(null,"",location.pathname+location.search+"#"+nv); }
   if(nv==="log"&&S.view!=="log"&&S.log) S.log.loaded=false; if(nv==="lixeira"&&S.view!=="lixeira"&&S.trash) S.trash.loaded=false; if(nv==="compartilhar"&&S.view!=="compartilhar") loadShares(); S.view=nv; safeRender(); }
 window.addEventListener("hashchange", route);
