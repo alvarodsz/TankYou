@@ -812,7 +812,7 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.166";
+const APP_VERSION="v1.167";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1418,12 +1418,51 @@ function wishBuy(id){ const c=(S.wish||[]).find(x=>x.id===id); if(!c) return; co
 function wishDel(id){ const c=(S.wish||[]).find(x=>x.id===id); if(!c) return;
   askSheet("Remover da Wishlist?",`<p class="small muted">${esc(c.name)} será removido da Wishlist.</p>`,`<button class="btn primary danger-bg" type="button" data-ask="go">Remover</button><button class="btn ghost" type="button" data-ask="no">Cancelar</button>`,
     async()=>{ try{ await S.db.doc("corals/"+id).delete(); toast("Removido da Wishlist"); }catch(e){ toast(errMsg(e),true); } }); }
+/* v1.167: frases do pop-up do farol sem ambiguidade: "Estes animais…" = os da lista abaixo; o animal da Wishlist aparece pelo nome */
+const FAROL_FRASES=[
+  [/^Libera terpenos que irritam corais duros$/,"Estes animais liberam terpenos que irritam corais duros"],
+  [/^Cresce por cima e cobre os vizinhos$/,"Estes animais crescem por cima e cobrem os vizinhos"],
+  [/^Tem varredores: queima quem encosta$/,"Estes animais têm varredores e queimam quem encosta"],
+  [/^Os dois soltam tentáculos: brigam se encostarem$/,"{c} e estes animais soltam tentáculos e brigam se encostarem"],
+  [/^Anêmona anda e queima corais$/,"Estas anêmonas andam e queimam corais"],
+  [/^Belisca corais$/,"Estes animais beliscam corais"],
+  [/^Pode derrubar mudas soltas$/,"Estes animais podem derrubar mudas soltas"],
+  [/^Come corais$/,"Estes animais comem corais"],
+  [/^Queima corais em que encosta$/,"{c} queima os corais em que encosta, como estes"],
+  [/^Anêmonas diferentes brigam$/,"{c} briga com estas anêmonas"],
+  [/^Pode capturar peixes pequenos à noite$/,"{c} pode capturar estes peixes pequenos à noite"],
+  [/^Disputam toca e território$/,"{c} disputa toca e território com estes animais"],
+  [/^Cirurgiões brigam entre si$/,"{c} pode brigar com estes cirurgiões"],
+  [/^Donzelas brigam entre si$/,"{c} pode brigar com estas donzelas"],
+  [/^Peixes-anjo brigam entre si$/,"{c} pode brigar com estes peixes-anjo"],
+  [/^Disputam os mesmos copépodes$/,"{c} disputa os copépodes com estes animais"],
+  [/^Predador: pode comer peixes pequenos$/,"Estes animais são predadores e podem comer {c}"],
+  [/^Agressivo: pode perseguir$/,"Estes animais são agressivos e podem perseguir {c}"],
+  [/^Territorial \((.+)\): pode perseguir$/,"Estes animais são territoriais ($1) e podem perseguir {c}"],
+  [/^A anêmona pode capturar peixes pequenos$/,"Estas anêmonas podem capturar {c}"],
+  [/^Come os copépodes da população$/,"{c} come os copépodes de que estes animais também precisam"],
+  [/^Ataca outros camarões$/,"Estes animais atacam outros camarões"],
+  [/^Come camarões pequenos$/,"Estes animais comem camarões pequenos"],
+  [/^Come invertebrados$/,"Estes animais comem invertebrados"],
+  [/^Sofre com os terpenos do \{c\}$/,"Estes animais sofrem com os terpenos de {c}"],
+  [/^\{c\} cresce por cima dele$/,"{c} cresce por cima destes animais"],
+  [/^Os varredores do \{c\} queimam este coral$/,"Os varredores de {c} queimam estes corais"],
+  [/^\{c\} pode comê-lo$/,"{c} pode comer estes animais"],
+  [/^\{c\} pode persegui-lo$/,"{c} pode perseguir estes animais"],
+  [/^\{c\} pode comer este peixe$/,"{c} pode comer estes peixes"],
+  [/^\{c\} pode derrubar esta muda se estiver solta$/,"{c} pode derrubar estas mudas se estiverem soltas"],
+  [/^\{c\} (belisca corais|come camarões pequenos|come invertebrados|come corais|ataca outros camarões)$/,"{c} $1, como estes"],
+  [/^\{o\} come camarões pequenos$/,"Estes animais comem camarões pequenos"],
+  [/^\{o\} come invertebrados$/,"Estes animais comem invertebrados"]];
+function farolFrase(t,cn){ t=String(t||""); for(const [re,to] of FAROL_FRASES){ if(re.test(t)){ t=t.replace(re,to); break; } }
+  t=t.replace(/\{c\}/g,cn).replace(/\b(d)o \{o\}/gi,"$1estes animais").replace(/\{o\}/g,"estes animais");
+  return t.charAt(0).toUpperCase()+t.slice(1); }
 function farolClose(){ const e=document.getElementById("fpop"); if(e) e.remove(); S.fpopId=null; }
 function farolOpen(el){ const id=el.dataset.id; if(S.fpopId===id){ farolClose(); return; } farolClose(); const c=(S.wish||[]).find(x=>x.id===id); if(!c) return;
   const f=farolOf(c); if(f.s<0) return; const k=FAROL_K[f.s]; const lv=FAROL[f.s]; const DOT={ok:"#22c55e",warn:"#facc15",bad:"#ef4444"};
-  const sub=t=>{ t=t.replace(/\b(d)o \{c\}/gi,"$1este animal").replace(/\b(d)a \{c\}/gi,"$1esta").replace(/\b(n)o \{c\}/gi,"$1este animal").replace(/\{c\}/g,"este animal").replace(/\b(d)o \{o\}/gi,"$1o animal da lista").replace(/\{o\}/g,"o animal da lista"); return t.charAt(0).toUpperCase()+t.slice(1); };
-  const rowsOf=its=>{ const G=new Map(); its.forEach(it=>{ const key=it.sev+"|"+it.txt; if(!G.has(key)) G.set(key,{sev:it.sev,txt:it.txt,names:[]}); if(it.name) G.get(key).names.push(it.name); });
-    return [...G.values()].sort((a,b)=>(b.sev-a.sev)||abc(a.txt,b.txt)).map(g=>`<li><b><i style="background:${g.sev===2?"#ef4444":"#facc15"}"></i>${esc(sub(g.txt))}${g.names.length?":":""}</b>${g.names.length?`<ul>${[...new Set(g.names)].sort(abc).map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:""}</li>`).join(""); };
+  const sub=t=>farolFrase(t,c.name||"Este animal");
+  const rowsOf=its=>{ const G=new Map(); its.forEach(it=>{ const txt=sub(it.txt); if(!G.has(txt)) G.set(txt,{sev:it.sev,txt,names:[]}); const g=G.get(txt); g.sev=Math.max(g.sev,it.sev); if(it.name) g.names.push(it.name); });
+    return [...G.values()].sort((a,b)=>(b.sev-a.sev)||abc(a.txt,b.txt)).map(g=>`<li><b><i style="background:${g.sev===2?"#ef4444":"#facc15"}"></i>${esc(g.txt)}${g.names.length?":":""}</b>${g.names.length?`<ul>${[...new Set(g.names)].sort(abc).map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:""}</li>`).join(""); };
   const hab=f.items.filter(it=>!it.w), wl=f.items.filter(it=>it.w);
   const box=document.createElement("div"); box.id="fpop"; box.setAttribute("role","dialog"); box.innerHTML=`<h4><i style="background:${DOT[k]}"></i>${esc(lv[1])} · ${esc(c.name)}</h4>${hab.length?`<ul class="fg">${rowsOf(hab)}</ul>`:`<p class="fp-note">Sem conflitos com os habitantes.</p>`}${wl.length?`<p class="fp-sub">Com outros itens da Wishlist:</p><ul class="fg">${rowsOf(wl)}</ul>`:""}`;
   document.body.appendChild(box); S.fpopId=id; const r=el.getBoundingClientRect(), w=box.offsetWidth, h=box.offsetHeight, vw=window.innerWidth, vh=window.innerHeight;
