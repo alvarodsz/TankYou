@@ -729,6 +729,8 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 .photo .ph{border-radius:0}
 /* v1.169: no computador a coluna da foto fica dentro da margem da ficha, com o mesmo respiro dos dois lados; a foto encostada nas bordas fica só no celular */
 @media (min-width:761px){.photo{margin:0}.photo .ph{border-radius:14px}}
+/* v1.173: no celular a foto continua de ponta a ponta, mas os botões e textos abaixo dela ganham o mesmo respiro do resto da ficha */
+@media (max-width:760px){.photo>:not(.ph):not(.carwrap):not(.dots){margin-inline:18px}}
 .field input,.field select,.field textarea{border-radius:12px;border-color:var(--line)}
 .modal{border:0}
 .grid:not(.list) .ccard:not(.wcard) .info,.grid:not(.list) .ccard:not(.wcard) .info *{color:#fff}
@@ -829,7 +831,7 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.172";
+const APP_VERSION="v1.173";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
