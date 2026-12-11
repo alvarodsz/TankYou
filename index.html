@@ -167,9 +167,9 @@ a.btn{text-decoration:none;color:inherit}
 .lg-top{display:flex;align-items:center;gap:10px}
 /* v1.161: compartilhamento por link (modo só leitura) */
 .ro .edit{display:none!important}
-.ro button[data-act]:not([data-act="light"]):not([data-act="fsopen"]):not([data-act="fsclose"]):not([data-act="fsbg"]):not([data-act="fsrow"]):not([data-act="layout"]):not([data-act="fset"]):not([data-act="spset"]):not([data-act="spclr"]):not([data-act="fcat"]):not([data-act="fclear"]):not([data-act="open"]):not([data-act="rsmap"]):not([data-act="rsmapsel"]):not([data-act="rsall"]):not([data-act="close"]):not([data-act="carprev"]):not([data-act="carnext"]):not([data-act="gocat"]):not([data-act="rsflt"]){display:none!important}
+.ro button[data-act]:not([data-act="light"]):not([data-act="fsopen"]):not([data-act="fsclose"]):not([data-act="fsbg"]):not([data-act="fsrow"]):not([data-act="layout"]):not([data-act="fset"]):not([data-act="spset"]):not([data-act="spclr"]):not([data-act="fcat"]):not([data-act="fclear"]):not([data-act="open"]):not([data-act="rsmap"]):not([data-act="rsmapsel"]):not([data-act="rsall"]):not([data-act="close"]):not([data-act="carprev"]):not([data-act="carnext"]):not([data-act="gocat"]):not([data-act="rsflt"]):not([data-act="farol"]):not([data-act="gowish"]){display:none!important}
 .ro [data-act="ptg"],.ro [data-act="edittest"]{cursor:default}
-.ro nav a[data-v="painel"],.ro nav a[data-v="wishlist"],.ro nav a[data-v="conta"],.ro.ro-p nav a[data-v="habitantes"],.ro.ro-h nav a[data-v="parametros"]{display:none}
+.ro nav a[data-v="conta"],.ro.ro-no-painel nav a[data-v="painel"],.ro.ro-no-parametros nav a[data-v="parametros"],.ro.ro-no-habitantes nav a[data-v="habitantes"],.ro.ro-no-wishlist nav a[data-v="wishlist"]{display:none}
 .robar{font-size:13px;color:var(--muted);text-align:center;padding:2px 8px}
 /* v1.162: modo offline (só leitura, cópia local) */
 .offbar{font-size:13px;text-align:center;padding:6px 10px;border-radius:10px;background:linear-gradient(var(--warn-bg),var(--warn-bg)),var(--surface);color:var(--ink)}
@@ -838,7 +838,7 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.175";
+const APP_VERSION="v1.176";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1171,33 +1171,35 @@ function vPainel(){
   /* Só o que pede atenção: parâmetros fora do alvo na última leitura (v1.110) */
   const alerts = PE().map(p=>{ const t=latestFor(p); const st=t?status(p,t[p.k],(t.qual||{})[p.k]):"none"; return {p,t,st}; }).filter(x=>x.st==="warn"||x.st==="bad");
   const dir=(p,v)=> v>p.ok[1]?"acima do alvo":v<p.ok[0]?"abaixo do alvo":"";
-  const alertHTML = alerts.length ? `<div class="pn-list">${alerts.map(({p,t,st})=>`<a class="card pn-al s-${st}" href="#parametros"><span class="pn-n">${p.l}${p.u?` <span class="muted small">(${p.u})</span>`:""}</span><span class="pn-v num">${esc(fmtV(p,t))}</span><span class="pn-m"><span class="chip ${st}">${SLAB[st]}</span> ${dir(p,t[p.k])} · alvo ${p.alvo}</span>${agoLine(t.date)}</a>`).join("")}</div>`
+  const alertHTML = alerts.length ? `<div class="pn-list">${alerts.map(({p,t,st})=>`<a class="card pn-al s-${st}"${S.ro&&!roView("parametros")?"":' href="#parametros"'}><span class="pn-n">${p.l}${p.u?` <span class="muted small">(${p.u})</span>`:""}</span><span class="pn-v num">${esc(fmtV(p,t))}</span><span class="pn-m"><span class="chip ${st}">${SLAB[st]}</span> ${dir(p,t[p.k])} · alvo ${p.alvo}</span>${agoLine(t.date)}</a>`).join("")}</div>`
     : (last ? `<div class="card pn-ok"><span class="pn-tick" aria-hidden="true">✓</span><div><b>Tudo no alvo</b><div class="small muted">Último teste ${fmtDate(last.date)}${agoTxt(last.date)?" · "+agoTxt(last.date):""}</div></div></div>`
              : `<div class="card pn-ok"><div><b>Nenhum teste registrado</b><div class="small muted">Registre o primeiro para acompanhar os parâmetros.</div></div></div>`);
   const cnt=list=>{ const o={}; CATS.forEach(k=>o[k.k]=0); list.forEach(c=>{ const k=catOf(c); o[k.k]+=k.qty?qtyOf(c):1; }); return o; };
   const ch=cnt(S.corals), cw=cnt(S.wish||[]);
   const tot=Object.values(ch).reduce((a,b)=>a+b,0), totw=Object.values(cw).reduce((a,b)=>a+b,0);
   const ico=k=>`<span class="wthumb k-${k.k}">${catIcon(k.k)}</span>`;
-  const cats = CATS.filter(k=>ch[k.k]>0).map(k=>`<button type="button" class="card pn-cat" data-act="gocat" data-v="${k.k}">${ico(k)}<span class="pn-c"><span class="pn-cn num">${ch[k.k]}</span><span class="pn-cl">${k.l}</span></span></button>`).join("");
-  const wmini = CATS.filter(k=>cw[k.k]>0).map(k=>`<button type="button" class="pn-mini" data-act="gocat" data-w="1" data-v="${k.k}" aria-label="${k.l} na Wishlist: ${cw[k.k]}">${ico(k)}<span class="num">${cw[k.k]}</span></button>`).join("");
+  const S_=S.ro, cH=!S_||roView("habitantes"), cW=!S_||roView("wishlist");
+  const cats = CATS.filter(k=>ch[k.k]>0).map(k=>{ const inner=`${ico(k)}<span class="pn-c"><span class="pn-cn num">${ch[k.k]}</span><span class="pn-cl">${k.l}</span></span>`; return cH?`<button type="button" class="card pn-cat" data-act="gocat" data-v="${k.k}">${inner}</button>`:`<div class="card pn-cat">${inner}</div>`; }).join("");
+  const wmini = CATS.filter(k=>cw[k.k]>0).map(k=>cW?`<button type="button" class="pn-mini" data-act="gocat" data-w="1" data-v="${k.k}" aria-label="${k.l} na Wishlist: ${cw[k.k]}">${ico(k)}<span class="num">${cw[k.k]}</span></button>`:`<span class="pn-mini" aria-label="${k.l} na Wishlist: ${cw[k.k]}">${ico(k)}<span class="num">${cw[k.k]}</span></span>`).join("");
   const notes = ts.slice(-3).reverse().filter(t=>t.obs).map(t=>`<div class="card note"><span class="small muted">${fmtDate(t.date)}${t.time?" · "+esc(t.time):""}${dayN(t.date)!=null?" · dia "+dayN(t.date):""}</span><span>${esc(t.obs)}</span></div>`).join("");
-  const sc=S.ro&&S.share?S.share.scope:"all", showP=sc!=="inhabitants", showH=sc!=="params";
+  /* v1.176: no link compartilhado o Painel mostra o resumo inteiro; só leva às páginas que o link também mostra */
+  const goP=!S.ro||roView("parametros"), goH=!S.ro||roView("habitantes"), goW=!S.ro||roView("wishlist");
   return `
   <section class="sec">
     <div class="sechead"><h2>Painel</h2><div class="toolbar"><button class="btn primary edit" data-act="newtest">Registrar teste ou TPA</button></div></div>
     ${dayN(today())!=null?`<p class="small muted" style="margin:-4px 0 0">Dia ${dayN(today())} desde a ciclagem</p>`:""}
   </section>
-  ${showP?`<section class="sec pn-two">${lastCards()}</section>
-  <section class="sec"><h2>${alerts.length?"Precisa de atenção":"Parâmetros"}</h2>${alertHTML}</section>`:""}
-  ${showH?`<section class="sec">
+  <section class="sec pn-two">${lastCards()}</section>
+  <section class="sec"><h2>${alerts.length?"Precisa de atenção":"Parâmetros"}</h2>${alertHTML}</section>
+  <section class="sec">
     <div class="sechead"><h2>Habitantes</h2><span class="pn-tot num">${tot}</span></div>
     ${tot?`<div class="pn-cats">${cats}</div>`:`<div class="card empty-state">Nenhum habitante cadastrado ainda.</div>`}
-  </section>`:""}
-  ${S.ro?"":`<section class="sec">
+  </section>
+  <section class="sec">
     <div class="sechead"><h2>Wishlist</h2><span class="pn-tot num">${totw}</span></div>
-    ${totw?`<div class="card pn-wish"><div class="pn-minis">${wmini}</div><button type="button" class="pn-go" data-act="gowish">Ver Wishlist ›</button></div>`:`<div class="card empty-state">A Wishlist está vazia.</div>`}
-  </section>`}
-  ${notes&&showP?`<section class="sec"><h2>Notas recentes</h2><div class="notes">${notes}</div></section>`:""}`;
+    ${totw?`<div class="card pn-wish"><div class="pn-minis">${wmini}</div>${goW?`<button type="button" class="pn-go" data-act="gowish">Ver Wishlist ›</button>`:""}</div>`:`<div class="card empty-state">A Wishlist está vazia.</div>`}
+  </section>
+  ${notes?`<section class="sec"><h2>Notas recentes</h2><div class="notes">${notes}</div></section>`:""}`;
 }
 
 function chartSVG(p, pts){
@@ -1317,7 +1319,7 @@ function applyF(items,F){
   if(fa(F,"fav").length) out=out.filter(it=>it.c.fav);
   const ov=fixOrigF(F); if(ov.length) out=out.filter(it=>matchOrig(it.c,ov));
   const pr=fa(F,"prio"); if(pr.length) out=out.filter(it=>pr.includes(it.c.priority||"media"));
-  const cm=fa(F,"comp"); if(cm.length) out=out.filter(it=>cm.includes(farolKey(it.c)));
+  const cm=roHab()?fa(F,"comp"):[]; if(cm.length) out=out.filter(it=>cm.includes(farolKey(it.c)));
   const ph=fa(F,"photo"); if(ph.length) out=out.filter(it=>ph.some(v=>v==="none"?(!hasPhoto(it.c,it.f,"blue")&&!hasPhoto(it.c,it.f,"white")):hasPhoto(it.c,it.f,v)));
   if(F.noprice) out=out.filter(it=>!(it.prices||[]).length);
   const pr2=priceRng(F); if(!F.noprice&&(pr2.a!=null||pr2.b!=null)) out=out.filter(it=>(it.prices||[]).some(p=>(pr2.a==null||p>=pr2.a)&&(pr2.b==null||p<=pr2.b)));
@@ -1380,7 +1382,7 @@ function drawFS(){ const h=$("#fshost"); if(!h||!S.fsOpen) return; const view=S.
   secs.push({id:"sort",l:"Ordenar por",v:(SO.find(x=>x[0]===F.sort)||SO[0])[1],on:F.sort!=="name",b:`<select id="f-sort" data-fk="sort" aria-label="Ordenar por">${SO.map(([k,l])=>`<option value="${k}" ${F.sort===k?"selected":""}>${l}</option>`).join("")}</select>`});
   if(used.length>1) secs.push({id:"group",l:"Grupo",v:L.group,b:`<div class="filters">${chip("group","","Todos")}${used.map(g=>chip("group",g,GROUP_SHORT[g])).join("")}</div>`});
   if(WV) secs.push({id:"prio",l:"Prioridade",v:L.prio,b:`<div class="filters">${chip("prio","","Todas")}${["alta","media","baixa"].map(k=>chip("prio",k,PRIO[k])).join("")}</div>`});
-  if(WV) secs.push({id:"comp",l:"Compatibilidade",v:L.comp,b:`<div class="filters">${chip("comp","","Todas")}${["ok","warn","bad","none"].map(k=>chip("comp",k,COMP_L[k])).join("")}</div>`});
+  if(WV&&roHab()) secs.push({id:"comp",l:"Compatibilidade",v:L.comp,b:`<div class="filters">${chip("comp","","Todas")}${["ok","warn","bad","none"].map(k=>chip("comp",k,COMP_L[k])).join("")}</div>`});
   if(!WV) secs.push({id:"fav",l:"Favoritos",v:L.fav,b:`<div class="filters">${chip("fav","","Todos")}${chip("fav","1","Só favoritos")}</div>`});
   if(!WV){ const o=origSelect(F,habSrc(),chip); if(o) secs.push({id:"store",l:"Origem",v:L.store,b:o.replace('<span class="flabel">Origem</span>',"")}); }
   if(!S.ro) secs.push({id:"price",l:"Preço",v:L.price,b:`<div class="filters" style="margin-bottom:8px"><button data-act="fnop" aria-pressed="${!!F.noprice}">Só sem preço</button></div><div class="fs-price"><label>Mínimo (R$)<input id="pmin" inputmode="decimal" placeholder="0" value="${esc(F.pmin||"")}"></label><label>Máximo (R$)<input id="pmax" inputmode="decimal" placeholder="sem limite" value="${esc(F.pmax||"")}"></label></div>`});
@@ -1416,7 +1418,7 @@ function farolOf(c){ const info=spInfo(c); if(!info) return {s:-1,why:["Espécie
   return {s:sv,why,items,wn}; }
 const FAROL_K=["ok","warn","bad"];
 function farolKey(c){ const f=farolOf(c); return f.s<0?"none":FAROL_K[f.s]; }
-function farolHTML(c){ const f=farolOf(c); const [k,l]=f.s<0?["none","Sem dados"]:FAROL[f.s]; const tap=f.s>=1||f.wn>0;
+function farolHTML(c){ if(!roHab()) return ""; const f=farolOf(c); const [k,l]=f.s<0?["none","Sem dados"]:FAROL[f.s]; const tap=f.s>=1||f.wn>0;
   return `<${tap?"button type=\"button\" data-act=\"farol\" data-id=\""+esc(c.id)+"\"":"span"} class="farol f-${k}" aria-label="Compatibilidade: ${esc(l)}${tap?". Toque para ver o motivo":""}"><i></i><b>${esc(l)}</b></${tap?"button":"span"}>`; }
 /* ações rápidas da Wishlist (v1.81): deslizar no celular, ícones no computador */
 function askSheet(title,body,btns,onPick){ const host=$("#askhost"); if(!host||host.innerHTML) return;
@@ -1431,12 +1433,12 @@ function wmenuOpen(btn){ const id=btn.dataset.id; if(btn.classList.contains("on"
 document.addEventListener("pointerdown",e=>{ if(document.getElementById("wmenu")&&!(e.target.closest&&e.target.closest("#wmenu,.wdots.on"))) wmenuClose(); },true);
 window.addEventListener("scroll",()=>wmenuClose(),{passive:true,capture:true}); window.addEventListener("resize",wmenuClose); window.addEventListener("hashchange",wmenuClose);
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ wmenuClose(); if(S.fsOpen&&!S.askOpen) fsClose(); } });
-function wishPeek(){ try{ if(S.view!=="wishlist"||!matchMedia("(hover:none)").matches||localStorage.getItem("ty-peek")) return; const w=document.querySelector(".wsw"); if(!w) return; localStorage.setItem("ty-peek","1");
+function wishPeek(){ try{ if(S.ro||S.view!=="wishlist"||!matchMedia("(hover:none)").matches||localStorage.getItem("ty-peek")) return; const w=document.querySelector(".wsw"); if(!w) return; localStorage.setItem("ty-peek","1");
   setTimeout(()=>{ if(!w.isConnected||w.classList.contains("open")||w.classList.contains("drag")) return; w.classList.add("peek"); requestAnimationFrame(()=>w.style.setProperty("--sx","-22px"));
     setTimeout(()=>{ if(!w.classList.contains("open")) w.style.removeProperty("--sx"); },650); setTimeout(()=>w.classList.remove("peek"),950); },500); }catch(e){} }
 function swClose(except){ document.querySelectorAll(".wsw.open").forEach(w=>{ if(w!==except){ w.classList.remove("open"); w.style.removeProperty("--sx"); } }); }
 (function(){ let st=null; const W=192;
-  document.addEventListener("pointerdown",e=>{ const w=e.target.closest&&e.target.closest(".wsw"); if(!w||e.pointerType==="mouse"||e.target.closest(".wacts")){ if(!(e.target.closest&&e.target.closest(".wsw"))) swClose(); return; } swClose(w); st={w,x:e.clientX,y:e.clientY,base:w.classList.contains("open")?-W:0,on:false,id:e.pointerId}; },true);
+  document.addEventListener("pointerdown",e=>{ if(S.ro) return; const w=e.target.closest&&e.target.closest(".wsw"); if(!w||e.pointerType==="mouse"||e.target.closest(".wacts")){ if(!(e.target.closest&&e.target.closest(".wsw"))) swClose(); return; } swClose(w); st={w,x:e.clientX,y:e.clientY,base:w.classList.contains("open")?-W:0,on:false,id:e.pointerId}; },true);
   document.addEventListener("pointermove",e=>{ if(!st||e.pointerId!==st.id) return; const dx=e.clientX-st.x, dy=e.clientY-st.y;
     if(!st.on){ if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy)*1.2){ if(Math.abs(dy)>12) st=null; return; } st.on=true; st.w.classList.add("drag"); }
     st.w.style.setProperty("--sx",Math.max(-W,Math.min(0,st.base+dx))+"px"); },true);
@@ -1510,7 +1512,7 @@ const IC_DOTS='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColo
 const IC_PEN='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
 const IC_CART='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.4 12h11l2-8H6"/></svg>';
 const IC_X='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-function wishCard(c){ const id=esc(c.id); return `<div class="wsw" data-id="${id}"><div class="wacts"><button type="button" class="a-ed" data-act="wedit" data-id="${id}" aria-label="Editar ${esc(c.name)}">${IC_PEN}Editar</button><button type="button" class="a-buy" data-act="wbuy" data-id="${id}" aria-label="Comprei ${esc(c.name)}">${IC_CART}Comprei</button><button type="button" class="a-del" data-act="wdel" data-id="${id}" aria-label="Remover ${esc(c.name)} da Wishlist">${IC_X}Remover</button></div>${wishCard0(c)}<button type="button" class="wdots" data-act="wmenu" data-id="${id}" aria-label="Ações de ${esc(c.name)}" aria-haspopup="menu">${IC_DOTS}</button></div>`; }
+function wishCard(c){ if(S.ro) return `<div class="wsw ro-w">${wishCard0(c)}</div>`; const id=esc(c.id); return `<div class="wsw" data-id="${id}"><div class="wacts"><button type="button" class="a-ed" data-act="wedit" data-id="${id}" aria-label="Editar ${esc(c.name)}">${IC_PEN}Editar</button><button type="button" class="a-buy" data-act="wbuy" data-id="${id}" aria-label="Comprei ${esc(c.name)}">${IC_CART}Comprei</button><button type="button" class="a-del" data-act="wdel" data-id="${id}" aria-label="Remover ${esc(c.name)} da Wishlist">${IC_X}Remover</button></div>${wishCard0(c)}<button type="button" class="wdots" data-act="wmenu" data-id="${id}" aria-label="Ações de ${esc(c.name)}" aria-haspopup="menu">${IC_DOTS}</button></div>`; }
 function wishCard0(c){ const K=catOf(c), pr=c.priority||"media", mx=wishMax(c);
   const bits=[esc(K.l)+(K.groups.length>1&&GROUP_SHORT[c.group]?" · "+esc(GROUP_SHORT[c.group]):""), mx?`até R$ ${esc(fmt(mx,0))}`:""].filter(Boolean).join(" · ");
   return `<a class="ccard wcard" href="#h/${esc(c.id)}" data-act="open" data-id="${esc(c.id)}">${wthumb(c)}<div class="info"><span class="name">${esc(c.name)}</span>
@@ -1528,7 +1530,7 @@ function vHabitantes(){
     <div class="sechead"><h2>${W?"Wishlist":"Habitantes"}</h2><div class="toolbar">${W?"":lightSeg()+laySeg("habitantes")}<button class="btn primary edit" data-act="${W?"newwish":"newcoral"}">${W?"Adicionar à Wishlist":"Adicionar"}</button></div></div>
     ${catBar()}
     ${filterBar(W?"wishlist":"habitantes",list.length,inCat)}
-    ${W&&all.length?`<div class="farol-leg small muted"><span class="farol f-ok"><i></i></span>Compatível <span class="farol f-warn"><i></i></span>Atenção <span class="farol f-bad"><i></i></span>Não compatível <span class="muted">· com os habitantes</span></div>`:""}
+    ${W&&all.length&&roHab()?`<div class="farol-leg small muted"><span class="farol f-ok"><i></i></span>Compatível <span class="farol f-warn"><i></i></span>Atenção <span class="farol f-bad"><i></i></span>Não compatível <span class="muted">· com os habitantes</span></div>`:""}
     ${cards?`<div class="grid ${W?"list wlist":lay("habitantes")}">${cards}</div>`:`<div class="card empty-state">${W&&!inCat?(fk?`Nenhum${fk.fem?"a":""} ${esc(fk.one)} na Wishlist.`:"A Wishlist está vazia. Toque em Adicionar à Wishlist para guardar um animal que você pretende comprar."):inCat?"Nada com esses filtros.":fk?`Nenhum${fk.fem?"a":""} ${esc(fk.one)} cadastrad${fk.fem?"a":"o"} ainda.`:"Nada cadastrado ainda."}</div>`}
   </section>`;
 }
@@ -1621,24 +1623,30 @@ async function trashRestore(path){ const T=S.trash; const r=T&&T.rows.find(x=>x.
     T.rows=T.rows.filter(x=>x.path!==path); T.busyP=null; T.loaded=false; render(); toast(msg);
   }catch(e){ T.busyP=null; render(); toast(errMsg(e),true); } }
 /* ---------- compartilhamento por link (v1.161) ----------
-   Dono: tabela shares (RLS só do dono). Visitante: função share_view(token) devolve só o aquário escolhido, sem valores pagos, Wishlist e ex-habitantes. */
+   Dono: tabela shares (RLS só do dono). Visitante: função share_view(token) devolve só o aquário escolhido e as páginas marcadas (v1.176), sem valores pagos, preços e ex-habitantes. */
 const OFF_OK=new Set(["light","fsopen","fsclose","fsbg","fsrow","layout","fset","spset","spclr","fcat","fclear","open","rsmap","rsmapsel","rsall","close","carprev","carnext","gocat","rsflt","theme","exportar","signout","tptoggle","tpselect","gowish","exf","bgclose"]);
-const RO_OK=new Set(["light","fsopen","fsclose","fsbg","fsrow","layout","fset","spset","spclr","fcat","fclear","open","rsmap","rsmapsel","rsall","close","bgclose","carprev","carnext","gocat","rsflt"]);
-/* v1.175: visitante não vê o Painel, só Parâmetros e Habitantes (conforme o escopo); cai na primeira aba do escopo */
-function roFirst(){ return S.share&&S.share.scope==="inhabitants"?"habitantes":"parametros"; }
-function roView(v){ const sc=S.share&&S.share.scope; if(v==="parametros") return sc!=="inhabitants"; if(v==="habitantes") return sc!=="params"; return false; }
+const RO_OK=new Set(["light","fsopen","fsclose","fsbg","fsrow","layout","fset","spset","spclr","fcat","fclear","open","rsmap","rsmapsel","rsall","close","bgclose","carprev","carnext","gocat","rsflt","farol","gowish"]);
+/* v1.176: o dono escolhe quais páginas o link mostra (qualquer combinação de Painel, Parâmetros, Habitantes e Wishlist).
+   Links antigos sem páginas seguem o escopo: tudo = Parâmetros e Habitantes. O visitante cai na primeira página liberada. */
+const SH_PAGES=[["painel","Painel"],["parametros","Parâmetros"],["habitantes","Habitantes"],["wishlist","Wishlist"]];
+function shPagesOf(r){ const p=r&&Array.isArray(r.pages)&&r.pages.length?r.pages:(r&&r.scope==="params"?["parametros"]:r&&r.scope==="inhabitants"?["habitantes"]:["parametros","habitantes"]); return SH_PAGES.map(x=>x[0]).filter(k=>p.includes(k)); }
+function shScopeOf(pg){ const P=pg.includes("parametros"), H=pg.includes("habitantes"); return P&&!H?"params":H&&!P?"inhabitants":"all"; }
+function shPagesLabel(pg){ return pg.length===SH_PAGES.length?"Todas as páginas":SH_PAGES.filter(x=>pg.includes(x[0])).map(x=>x[1]).join(", "); }
+function roPages(){ return S.share&&S.share.pages||[]; }
+function roFirst(){ return roPages()[0]||"parametros"; }
+function roView(v){ return roPages().includes(v); }
+function roHab(){ return !S.ro||roView("habitantes"); }
 function fmtDT(iso){ const d=new Date(iso); if(isNaN(d)) return "—"; return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit",year:"2-digit"})+" às "+d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}); }
-const SH_SCOPE={all:"Tudo",params:"Só parâmetros",inhabitants:"Só habitantes"};
 const SH_DUR=[["perm","Permanente"],["1","1 dia"],["7","7 dias"],["30","30 dias"],["date","Até uma data"]];
 function shareURL(tok){ return location.origin+location.pathname+"?s="+encodeURIComponent(tok); }
 function vShareGone(){ return `<section class="sec"><div class="card empty-state" style="padding:24px;display:grid;gap:10px;justify-items:center;text-align:center">
   <span style="font-size:36px">🐠</span><h2>Link indisponível</h2><span class="small muted">Este link expirou ou foi encerrado. Peça um link novo a quem compartilhou o aquário.</span></div></section>`; }
-async function loadShares(){ if(S.ro||!S.sb||!S.session) return; S.shr=S.shr||{scope:"all",dur:"perm",date:"",tank:""}; if(S.shr.loading) return; S.shr.err=""; S.shr.loading=true;
-  try{ const {data,error}=await S.sb.from("shares").select("id,token,tank_id,scope,expires_at,created_at").order("created_at",{ascending:false}); if(error) throw error;
+async function loadShares(){ if(S.ro||!S.sb||!S.session) return; S.shr=S.shr||{pages:["parametros","habitantes"],dur:"perm",date:"",tank:""}; if(S.shr.loading) return; S.shr.err=""; S.shr.loading=true;
+  try{ const {data,error}=await S.sb.from("shares").select("id,token,tank_id,scope,pages,expires_at,created_at").order("created_at",{ascending:false}); if(error) throw error;
     const now=Date.now(); S.shr.list=data.filter(r=>!r.expires_at||new Date(r.expires_at).getTime()>now); }
   catch(e){ S.shr.list=S.shr.list||[]; S.shr.err=errMsg(e); }
   S.shr.loading=false; if(S.view==="compartilhar") safeRender(); }
-function vShare(){ const H=S.shr=S.shr||{scope:"all",dur:"perm",date:"",tank:""};
+function vShare(){ const H=S.shr=S.shr||{pages:["parametros","habitantes"],dur:"perm",date:"",tank:""};
   if(!H.tank||!S.tanks.some(t=>t.id===H.tank)) H.tank=S.tank||(S.tanks[0]&&S.tanks[0].id)||"";
   if(!H.list&&!H.loading) setTimeout(loadShares,0);
   const tmw=new Date(Date.now()+864e5); const minD=`${tmw.getFullYear()}-${String(tmw.getMonth()+1).padStart(2,"0")}-${String(tmw.getDate()).padStart(2,"0")}`;
@@ -1646,16 +1654,16 @@ function vShare(){ const H=S.shr=S.shr||{scope:"all",dur:"perm",date:"",tank:""}
   const tname=id=>{ const t=S.tanks.find(x=>x.id===id); return t?t.name:"Aquário"; };
   const L=H.list;
   const rows=!L?`<span class="small muted">Carregando…</span>`:!L.length?`<div class="empty-state small muted">Nenhum link ativo.</div>`:L.map(r=>{ const u=shareURL(r.token), arm=S.confirm["sh"+r.id];
-    const head=`<div><b>${esc(tname(r.tank_id))}</b> · ${esc(SH_SCOPE[r.scope]||r.scope)}<div class="small muted">${r.expires_at?"Até "+fmtDT(r.expires_at):"Permanente"}</div><div class="shurl num">${esc(u)}</div></div>`;
+    const head=`<div><b>${esc(tname(r.tank_id))}</b> · ${esc(shPagesLabel(shPagesOf(r)))}<div class="small muted">${r.expires_at?"Até "+fmtDT(r.expires_at):"Permanente"}</div><div class="shurl num">${esc(u)}</div></div>`;
     if(H.ed&&H.ed.id===r.id) return `<div class="shrow sh-ed">${head}${shEditBox(r,minD,chip)}</div>`;
     return `<div class="shrow">${head}
       <div class="row"><button type="button" class="btn sm" data-act="shcopy" data-t="${esc(r.token)}">Copiar link</button>${navigator.share?`<button type="button" class="btn sm ghost" data-act="shsend" data-t="${esc(r.token)}">Enviar</button>`:""}<button type="button" class="btn sm ghost" data-act="shedit" data-id="${esc(r.id)}">Editar</button><button type="button" class="btn sm ghost danger" data-act="shend" data-id="${esc(r.id)}">${arm?"Toque de novo para encerrar":"Encerrar"}</button></div></div>`; }).join("");
   return `<section class="sec acct">
     <div class="lg-top"><a class="btn sm ghost" href="#conta" aria-label="Voltar para Conta">←</a><h2>Compartilhamentos</h2></div>
     <div class="card"><h3>Novo link</h3>
-      <span class="small muted">Quem abrir o link vê o aquário sem login, só para ver. Valores pagos, preços, Wishlist e ex-habitantes não aparecem.</span>
+      <span class="small muted">Quem abrir o link vê o aquário sem login, só para ver. Valores pagos, preços e ex-habitantes não aparecem.</span>
       ${S.tanks.length>1?`<div class="field"><label for="sh-tank">Aquário</label><select id="sh-tank" data-shr="tank">${S.tanks.map(t=>`<option value="${esc(t.id)}"${t.id===H.tank?" selected":""}>${esc(t.name)}</option>`).join("")}</select></div>`:""}
-      <div class="field"><label>O que mostrar</label><div class="filters" role="group" aria-label="O que mostrar">${chip("shscope","all","Tudo",H.scope==="all")}${chip("shscope","params","Só parâmetros",H.scope==="params")}${chip("shscope","inhabitants","Só habitantes",H.scope==="inhabitants")}</div></div>
+      <div class="field"><label>Páginas que o link mostra</label><div class="filters" role="group" aria-label="Páginas que o link mostra">${SH_PAGES.map(([k,l])=>chip("shpg",k,l,H.pages.includes(k))).join("")}</div><span class="small muted">Escolha uma ou mais.</span></div>
       <div class="field"><label>Validade</label><div class="filters" role="group" aria-label="Validade">${SH_DUR.map(([k,l])=>chip("shdur",k,l,H.dur===k)).join("")}</div>
         ${H.dur==="date"?`<input type="date" id="sh-date" data-shr="date" min="${minD}" value="${esc(H.date||"")}" aria-label="Válido até o fim deste dia" style="margin-top:6px">`:""}
         <span class="small muted">${H.dur==="perm"?"Vale até você encerrar.":H.dur==="date"?"Vale até as 23:59 do dia escolhido. Depois para de abrir sozinho.":"Depois desse prazo o link para de abrir sozinho."}</span></div>
@@ -1670,12 +1678,13 @@ function shEditBox(r,minD,chip){ const E=S.shr.ed;
   const durs=[["keep","Manter"]].concat(SH_DUR);
   const hint=E.dur==="keep"?(r.expires_at?"Continua valendo até "+fmtDT(r.expires_at)+".":"Continua permanente."):E.dur==="perm"?"Vale até você encerrar.":E.dur==="date"?"Vale até as 23:59 do dia escolhido.":"Conta a partir de agora: vale até "+fmtDT(new Date(Date.now()+(+E.dur)*864e5).toISOString())+".";
   return `<div class="sh-edbox">
-    <div class="field"><label>O que mostrar</label><div class="filters" role="group" aria-label="O que mostrar">${chip("shescope","all","Tudo",E.scope==="all")}${chip("shescope","params","Só parâmetros",E.scope==="params")}${chip("shescope","inhabitants","Só habitantes",E.scope==="inhabitants")}</div></div>
+    <div class="field"><label>Páginas que o link mostra</label><div class="filters" role="group" aria-label="Páginas que o link mostra">${SH_PAGES.map(([k,l])=>chip("shepg",k,l,E.pages.includes(k))).join("")}</div></div>
     <div class="field"><label>Validade</label><div class="filters" role="group" aria-label="Validade">${durs.map(([k,l])=>chip("shedur",k,l,E.dur===k)).join("")}</div>
       ${E.dur==="date"?`<input type="date" id="she-date" data-she="date" min="${minD}" value="${esc(E.date||"")}" aria-label="Válido até o fim deste dia" style="margin-top:6px">`:""}
       <span class="small muted">${hint}</span></div>
     <span class="small muted">O endereço do link continua o mesmo. Quem já tem o link vê a mudança ao abrir de novo.</span>
     <div class="row"><button type="button" class="btn primary sm" data-act="shesave"${E.busy?" disabled":""}>${E.busy?"Salvando…":"Salvar"}</button><button type="button" class="btn sm ghost" data-act="shecancel"${E.busy?" disabled":""}>Cancelar</button></div></div>`; }
+function shToggle(pg,k){ const on=pg.includes(k); if(on&&pg.length===1){ toast("Deixe pelo menos uma página marcada.",true); return pg; } const n=on?pg.filter(x=>x!==k):pg.concat(k); return SH_PAGES.map(x=>x[0]).filter(x=>n.includes(x)); }
 async function shCopy(tok){ const u=shareURL(tok); try{ await navigator.clipboard.writeText(u); return true; }catch(e){ return false; } }
 /* ---------- log de alterações (tabela audit_log, gravada por triggers no banco) ---------- */
 const LOG_PAGE=60;
@@ -2065,7 +2074,7 @@ function modalResumo(){ const c=S.allCorals.find(x=>x.id===S.rsId); if(!c) retur
       <div class="photo">${main}<div class="toolbar">${lightSeg()}</div><div class="rs-headm">${head}</div>${info&&info.d.tip?`<div class="rs-tip">${rsI("temp")}<span>${esc(info.d.tip)}</span></div>`:""}${legBox(legOf(c))}</div>
       <div style="display:grid;gap:16px;align-content:start">
         ${G?exBox(c):""}
-        ${info?`<div class="rs-sec"><h3 class="rs-h">Resumo da espécie</h3>${lvl}${rsBody(c,info)}</div>${G?"":rsCompatHTML(c,info,cp)}`:`<div class="card rs-empty"><b>Resumo ainda não pesquisado</b><p class="small muted">${c.species?`A espécie “${esc(c.species)}” ainda não está na base.`:"Este habitante não tem espécie cadastrada."}${S.ro?"":" Toque em Editar para conferir a espécie."} Espécies novas entram na base nas próximas versões.</p></div>`}
+        ${info?`<div class="rs-sec"><h3 class="rs-h">Resumo da espécie</h3>${lvl}${rsBody(c,info)}</div>${G||!roHab()?"":rsCompatHTML(c,info,cp)}`:`<div class="card rs-empty"><b>Resumo ainda não pesquisado</b><p class="small muted">${c.species?`A espécie “${esc(c.species)}” ainda não está na base.`:"Este habitante não tem espécie cadastrada."}${S.ro?"":" Toque em Editar para conferir a espécie."} Espécies novas entram na base nas próximas versões.</p></div>`}
         <p class="small muted rs-src">Fonte: consenso do hobby (LiveAquaria, Reef2Reef, ReefBuilders). Valores de referência; ainda em revisão.</p>
       </div></div></div></div></div>`; }
 function openResumo(id){ const c=S.allCorals.find(x=>x.id===id); if(!c) return; closeRsMap(); S.draft=null; S.dirty=false; S.confirmClose=false; S.rsId=id; S.rsAll=false; S.modalKind="resumo"; renderModal(); }
@@ -3331,29 +3340,29 @@ Object.assign(A,{
   lgclose(){ $("#cropper").innerHTML=""; S.logC=null; },
 });
 Object.assign(A,{
-  shscope(el){ if(!S.shr) return; S.shr.scope=el.dataset.v; render(); },
+  shpg(el){ const H=S.shr; if(!H) return; H.pages=shToggle(H.pages,el.dataset.v); render(); },
   shdur(el){ if(!S.shr) return; S.shr.dur=el.dataset.v; render(); if(el.dataset.v==="date"){ const d=$("#sh-date"); if(d&&!S.shr.date) try{ d.showPicker(); }catch(_){} } },
   async shcreate(){ const H=S.shr; if(!H||H.busy) return; if(!H.tank){ toast("Cadastre um aquário primeiro.",true); return; }
     let exp=null;
     if(H.dur==="date"){ if(!H.date){ toast("Escolha a data em que o link para de valer.",true); return; } const d=new Date(H.date+"T23:59:59"); if(isNaN(d)||d.getTime()<=Date.now()){ toast("Escolha uma data a partir de amanhã.",true); return; } exp=d.toISOString(); }
     else if(H.dur!=="perm"){ exp=new Date(Date.now()+(+H.dur)*864e5).toISOString(); }
     H.busy=true; render();
-    try{ const {data,error}=await S.sb.from("shares").insert({tank_id:H.tank,scope:H.scope,expires_at:exp}).select("id,token,tank_id,scope,expires_at,created_at").single(); if(error) throw error;
+    try{ const {data,error}=await S.sb.from("shares").insert({tank_id:H.tank,scope:shScopeOf(H.pages),pages:H.pages,expires_at:exp}).select("id,token,tank_id,scope,pages,expires_at,created_at").single(); if(error) throw error;
       H.list=[data].concat((H.list||[]).filter(r=>r.id!==data.id)); H.busy=false; render();
       toast(await shCopy(data.token)?"Link criado e copiado":"Link criado. Toque em Copiar link"); }
     catch(e){ H.busy=false; render(); toast(errMsg(e),true); } },
   shedit(el){ const H=S.shr; if(!H) return; const r=(H.list||[]).find(x=>x.id===el.dataset.id); if(!r) return;
     const d=r.expires_at?new Date(r.expires_at):null; const ds=d?`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`:"";
-    H.ed={id:r.id,scope:r.scope,dur:"keep",date:ds,busy:false}; render(); },
-  shescope(el){ const E=S.shr&&S.shr.ed; if(!E) return; E.scope=el.dataset.v; render(); },
+    H.ed={id:r.id,pages:shPagesOf(r),dur:"keep",date:ds,busy:false}; render(); },
+  shepg(el){ const E=S.shr&&S.shr.ed; if(!E) return; E.pages=shToggle(E.pages,el.dataset.v); render(); },
   shedur(el){ const E=S.shr&&S.shr.ed; if(!E) return; E.dur=el.dataset.v; render(); if(E.dur==="date"){ const d=$("#she-date"); if(d&&!E.date) try{ d.showPicker(); }catch(_){} } },
   shecancel(){ if(S.shr) S.shr.ed=null; render(); },
   async shesave(){ const H=S.shr, E=H&&H.ed; if(!E||E.busy) return; const r=(H.list||[]).find(x=>x.id===E.id); if(!r){ H.ed=null; render(); return; }
-    const upd={}; if(E.scope!==r.scope) upd.scope=E.scope;
+    const upd={}; if(E.pages.join()!==shPagesOf(r).join()){ upd.pages=E.pages; upd.scope=shScopeOf(E.pages); }
     if(E.dur!=="keep"){ const x=shExp(E.dur,E.date); if(x.err){ toast(x.err,true); return; } upd.expires_at=x.exp; }
     if(!Object.keys(upd).length){ H.ed=null; render(); toast("Nada mudou"); return; }
     E.busy=true; render();
-    try{ const {data,error}=await S.sb.from("shares").update(upd).eq("id",E.id).select("id,token,tank_id,scope,expires_at,created_at"); if(error) throw error;
+    try{ const {data,error}=await S.sb.from("shares").update(upd).eq("id",E.id).select("id,token,tank_id,scope,pages,expires_at,created_at"); if(error) throw error;
       if(!data||!data.length) throw new Error("Não encontrei esse link. Ele pode ter expirado ou sido encerrado.");
       H.list=(H.list||[]).map(x=>x.id===E.id?data[0]:x); H.ed=null; render(); toast("Link atualizado. O endereço continua o mesmo"); }
     catch(e){ E.busy=false; render(); toast(e&&e.code==="22023"&&e.message?e.message:(e&&!e.code&&/^Não encontrei/.test(e.message||"")?e.message:errMsg(e)),true); if(e&&(e.code==="22023"||/^Não encontrei/.test(e.message||""))) loadShares(); } },
@@ -3416,7 +3425,7 @@ async function loadShare(sb){
   const {data,error}=await sb.rpc("share_view",{p_token:String(RO_TOKEN||"")}); if(error) throw error;
   const R=document.documentElement.classList;
   if(!data||!data.tank){ S.roDead=true; S.share=null; S.allTests=[]; S.allCorals=[]; S.tests=[]; S.corals=[]; S.modalKind=null; renderModal(); render(); return; }
-  S.roDead=false; S.share={scope:data.scope,expires:data.expires_at||null}; R.toggle("ro-p",data.scope==="params"); R.toggle("ro-h",data.scope==="inhabitants");
+  S.roDead=false; S.share={scope:data.scope,pages:shPagesOf({pages:data.pages,scope:data.scope}),expires:data.expires_at||null}; SH_PAGES.forEach(([k])=>R.toggle("ro-no-"+k,!S.share.pages.includes(k)));
   const tk=data.tank; S.tanks=[Object.assign({},tk.data||{},{id:tk.id,position:0})]; S.tank=tk.id; S.tanksLoaded=true;
   const T=data.tests||[], C=data.corals||[];
   S.rowTank.tests=new Map(T.map(r=>[r.id,tk.id])); S.rowTank.corals=new Map(C.map(r=>[r.id,tk.id]));
