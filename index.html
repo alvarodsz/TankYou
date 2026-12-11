@@ -374,6 +374,19 @@ body:has(#modal .overlay) .toast{bottom:auto;top:calc(76px + env(safe-area-inset
 /* puxar para atualizar */
 html,body{overscroll-behavior-y:contain;overscroll-behavior-x:none}
 .overlay{overscroll-behavior:contain;overflow-x:hidden}
+/* v1.166: a edição aberta pela ficha-resumo fica por cima dela; a ficha continua ao fundo e volta ao fechar */
+#modalUnder>.overlay{z-index:49;pointer-events:none}
+#modal .overlay.ed-stack{background:rgba(3,8,16,.45)}
+.overlay.ed-in>.modal{animation:edUp .22s ease-out}
+@keyframes edUp{from{transform:translateY(32px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes edBack{from{transform:none;border-radius:0}}
+@media (max-width:760px){
+  #modalUnder>.overlay{top:env(safe-area-inset-top);transform:scale(.93);transform-origin:50% 0;border-radius:14px;overflow:hidden;animation:edBack .22s ease-out}
+  #modal .overlay.ed-stack{padding:calc(env(safe-area-inset-top) + 14px) 0 0;overflow:hidden}
+  #modal .overlay.ed-stack>.modal{height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;border-radius:16px 16px 0 0;align-content:start}
+  #modal .overlay.ed-stack .mhead{top:0;padding-top:14px;border-radius:16px 16px 0 0}
+}
+@media (prefers-reduced-motion:reduce){.overlay.ed-in>.modal,#modalUnder>.overlay{animation:none}}
 /* ficha-resumo (v1.62) */
 /* ficha-resumo com fundo desfocado (v1.73): foto do próprio animal em tela cheia; cartões em vidro sem backdrop-filter (o fundo já vem borrado) */
 .overlay.rs-glass{background:rgb(var(--gl-veil));--muted:var(--gl-muted);--line:var(--gl-line);--bad:var(--gl-bad)}
@@ -785,6 +798,7 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
   <div id="view"></div>
 </main>
 <div id="modal"></div>
+<div id="modalUnder" aria-hidden="true"></div>
 <div id="cropper"></div>
 <div id="askhost"></div>
 <div id="fshost"></div>
@@ -798,7 +812,7 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.165";
+const APP_VERSION="v1.166";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1689,7 +1703,7 @@ function coralNavIds(){ const seen=new Set(); return [...document.querySelectorA
 function navTarget(dir){ const R=S.modalKind==="resumo"; if((!R&&(S.modalKind!=="coral"||!S.draft||S.isNew||S.saving))||$("#cropper").innerHTML) return {ok:false};
   const ids=coralNavIds(), i=ids.indexOf(R?S.rsId:S.draft.id); if(i<0||ids.length<2) return {ok:false};
   const j=i+dir; return {ok:true, id:(j>=0&&j<ids.length)?ids[j]:null}; }
-function navGo(id,dir){ if(S.modalKind==="resumo") openResumo(id); else openCoral(id); const ov=document.querySelector("#modal .overlay"); if(ov) ov.scrollTop=0; const m=document.querySelector("#modal .overlay .modal");
+function navGo(id,dir){ if(S.modalKind==="resumo") openResumo(id); else openCoral(id,!!S.editBack); const ov=document.querySelector("#modal .overlay"); if(ov){ ov.scrollTop=0; const md=ov.querySelector(":scope>.modal"); if(md) md.scrollTop=0; } const m=document.querySelector("#modal .overlay .modal");
   if(m){ m.classList.remove("nav-l","nav-r"); void m.offsetWidth; m.classList.add(dir>0?"nav-r":"nav-l"); } }
 function navCoral(dir){ const t=navTarget(dir); if(!t.ok) return false;
   if(!t.id){ toast(dir>0?"Este é o último habitante da lista.":"Este é o primeiro habitante da lista."); return false; }
@@ -1775,7 +1789,7 @@ function cropperBack(){ const h=$("#cropper"); if(!h||!h.innerHTML) return false
   if(S.rsMap){ closeRsMap(); return true; }
   const b=h.querySelector('#cr-cancel,[data-sd="no"],[data-act="lgclose"],[data-pk=""],[data-l=""],[data-mgo="no"],[data-gn="no"],[data-bt="no"]');
   if(b) b.click(); else h.innerHTML=""; if(S.logC&&!h.innerHTML) S.logC=null; return true; }
-function openCoral(id){ if(S.ro||S.off){ openResumo(id); return; } const c=S.allCorals.find(x=>x.id===id); if(!c) return; S.merge=null; S.moveTo=null; S.moveToday=false; S.draft=clone(c); S.isNew=false; S.pendingDeletes=[]; S.dirty=false; S.confirmClose=false; S.newUploads=[]; S.webOpen=false; S.webBlob=null;S.webUrl=""; S.spOther=false; S.orOther=false; S.dipTouched=false; S.galleryPick=null; S.modalKind="coral"; renderModal(); }
+function openCoral(id,back){ if(S.ro||S.off){ openResumo(id); return; } const c=S.allCorals.find(x=>x.id===id); if(!c) return; S.editBack=back?id:null; S.merge=null; S.moveTo=null; S.moveToday=false; S.draft=clone(c); S.isNew=false; S.pendingDeletes=[]; S.dirty=false; S.confirmClose=false; S.newUploads=[]; S.webOpen=false; S.webBlob=null;S.webUrl=""; S.spOther=false; S.orOther=false; S.dipTouched=false; S.galleryPick=null; S.modalKind="coral"; renderModal(); }
 /* ---------- ficha-resumo (v1.62): abre ao tocar no habitante; o lápis leva à ficha de edição ---------- */
 let SPIDX=null;
 function spKeyNorm(s){ return normTxt(s).replace(/\s+/g," ").trim(); }
@@ -2213,7 +2227,7 @@ function mergeSheet(){ const c0=S.draft; if(!c0) return; if(S.dirty){ toast("Sal
       if(a==="no"){ close(); return; }
       if(a==="next"&&sel.size){ const others=cands.filter(x=>sel.has(x.id)).sort(olderFirst); close();
         S.draft=Object.assign({id:me.id},buildMerge([me,...others])); S.merge={ids:others.map(x=>x.id),names:others.map(x=>x.name||"Sem nome")};
-        S.dirty=true; S.confirmClose=false; renderModal(); const ov=$(".overlay"); if(ov) ov.scrollTop=0;
+        S.dirty=true; S.confirmClose=false; renderModal(); const ov=$("#modal .overlay"); if(ov){ ov.scrollTop=0; const md=ov.querySelector(":scope>.modal"); if(md) md.scrollTop=0; }
         toast("Prévia: confira e, no fim da ficha, toque em Confirmar ou Desfazer."); } })); };
   draw(); }
 function mergeBar(){ const n=S.merge.ids.length;
@@ -2411,12 +2425,25 @@ function setupCarousel(){
 /* setas do carrossel: avançam uma foto; as cópias nas pontas fazem a volta */
 function carGo(d){ const c=$("#car"); if(!c) return; const k=carFix(c); if(k.n<2) return;
   const to=k.loop?k.i+d:(((k.i+d)%k.n)+k.n)%k.n; c.scrollTo({left:to*k.w,behavior:"smooth"}); }
+/* v1.166: ficha-resumo ao fundo enquanto a edição aberta por ela está por cima (#modalUnder, sem ids e sem toque) */
+function edUnderPut(ov,id){ const u=$("#modalUnder"); if(!u||!ov) return; const st=ov.scrollTop; const car=ov.querySelector(".car"); const cl=car?car.scrollLeft:0;
+  ov.querySelectorAll("[id]").forEach(e=>e.removeAttribute("id")); ov.removeAttribute("data-act"); ov.setAttribute("inert",""); ov.classList.remove("ed-stack","ed-in");
+  u.innerHTML=""; u.appendChild(ov); u.dataset.id=id; ov.scrollTop=st; if(car) car.scrollLeft=cl; }
+function edUnderMove(id){ const ov=$("#modal .overlay"); if(ov&&S.modalKind==="resumo"&&S.rsId===id) edUnderPut(ov,id); }
+function edUnderSync(){ const u=$("#modalUnder"); if(!u) return; const want=S.modalKind==="coral"&&S.editBack&&S.draft&&!S.isNew?S.editBack:null;
+  if(!want){ if(u.firstChild) u.innerHTML=""; delete u.dataset.id; return; }
+  if(u.dataset.id===want&&u.firstChild) return;
+  S.rsId=want; const t=document.createElement("div"); t.innerHTML=modalResumo(); const ov=t.firstElementChild; u.innerHTML=""; delete u.dataset.id; if(ov) edUnderPut(ov,want); }
 function renderModal(){
-  const m=$("#modal"); if(!S.modalKind){ m.innerHTML=""; document.body.style.overflow=""; modalHistSync(); return; }
-  const ov=m.querySelector(".overlay"); const sc=ov?ov.scrollTop:0;
+  const m=$("#modal"); const u=$("#modalUnder");
+  const usc=S.modalKind==="resumo"&&u&&u.firstElementChild&&u.dataset.id===S.rsId?u.firstElementChild.scrollTop:null;
+  edUnderSync();
+  if(!S.modalKind){ m.innerHTML=""; document.body.style.overflow=""; modalHistSync(); return; }
+  const ov=m.querySelector(".overlay"); const sc=usc!=null?usc:ov?ov.scrollTop:0; const md0=ov&&ov.querySelector(":scope>.modal"); const msc=md0?md0.scrollTop:0;
   m.innerHTML = S.modalKind==="resumo"?modalResumo(): S.modalKind==="coral"?(S.draft&&S.draft.wish?modalWish():modalCoral()): S.modalKind==="test"?modalTest(): S.modalKind==="tanks"?modalTanks(): S.modalKind==="tank"?modalTank(): S.modalKind==="targets"?modalTargets(): modalNewCoral();
-  document.body.style.overflow="hidden"; const nov=m.querySelector(".overlay"); if(nov) nov.scrollTop=sc;
-  setupCarousel(); modalHistSync();
+  document.body.style.overflow="hidden"; const nov=m.querySelector(".overlay");
+  if(nov){ if(S.modalKind==="coral"&&u&&u.firstChild){ nov.classList.add("ed-stack"); if(S.edIn) nov.classList.add("ed-in"); } nov.scrollTop=sc; const md=nov.querySelector(":scope>.modal"); if(md&&nov.classList.contains("ed-stack")) md.scrollTop=msc; }
+  S.edIn=false; setupCarousel(); modalHistSync();
 }
 /* fechar sempre responde: sem alterações fecha; com alterações pergunta uma vez (nunca salva sozinho) */
 function askDiscard(onDiscard){ const host=$("#askhost"); if(!host||host.innerHTML) return;
@@ -2432,15 +2459,16 @@ function coralChanged(){ if(S.modalKind!=="coral"||!S.draft) return false; if(!S
   if((S.newUploads||[]).length) return true; return JSON.stringify(S.draft)!==S.draftOrig; }
 function closeModal(){
   if(S.askOpen) return;
-  if(S.merge&&S.modalKind==="coral"){ if(S.saving) return; S.merge=null; S.dirty=false; S.confirmClose=false; closeModalNow(); toast("Aglutinação desfeita. Nada foi alterado."); return; }
+  if(S.merge&&S.modalKind==="coral"){ if(S.saving) return; S.merge=null; S.dirty=false; S.confirmClose=false; closeModalNow(true); toast("Aglutinação desfeita. Nada foi alterado."); return; }
   if(S.saving) return;
   if(S.modalKind==="tank"){ if(tkDirty()) askDiscard(()=>closeTankForm()); else closeTankForm(); return; }
   if(S.modalKind==="tanks"){ const go=()=>{ S.tkOrder=null; closeModalNow(); }; if(orderDirty()) askDiscard(go); else go(); return; }
   if(S.modalKind==="test"){ if(S.testDirty) askDiscard(closeModalNow); else closeModalNow(); return; }
   if(S.modalKind==="targets"){ const back=()=>{ if(S.tg&&S.tg.mode==="one"&&S.tg.from==="all"&&S.tgAll){ S.tg=S.tgAll; S.tgAll=null; renderModal(); tgShowSel(); } else closeModalNow(); }; if(tgDirty()) askDiscard(back); else back(); return; }
-  if(S.modalKind==="coral"&&coralChanged()){ askDiscard(async()=>{ if(!S.isNew) await discardCoral(); closeModalNow(); }); return; }
-  closeModalNow(); }
-function closeModalNow(){ closeRsMap(); S.merge=null; if(S.logC){ $("#cropper").innerHTML=""; S.logC=null; } S.pendingDeletes=[]; if(S.isNew&&S.newUploads&&S.newUploads.length&&S.sb){ S.sb.storage.from("photos").remove(S.newUploads).catch(()=>{}); } S.isNew=false; if(S.modalKind==="newcoral"&&S.nc&&S.nc.uploads.length&&S.sb){ S.sb.storage.from("photos").remove(S.nc.uploads).catch(()=>{}); S.nc.uploads=[]; } S.modalKind=null; S.draft=null; S.tg=null; S.tgAll=null; S.tgDrag=null; S.editTest=null; S.testDirty=false; S.confirm={}; S.dirty=false; S.confirmClose=false; S.newUploads=[]; renderModal(); }
+  if(S.modalKind==="coral"&&coralChanged()){ askDiscard(async()=>{ if(!S.isNew) await discardCoral(); closeModalNow(true); }); return; }
+  closeModalNow(true); }
+/* back=true: se a edição foi aberta pela ficha-resumo (e o habitante continua no aquário), volta para a ficha em vez de fechar tudo */
+function closeModalNow(back){ const rb=back===true&&S.modalKind==="coral"&&S.editBack&&!S.isNew&&S.allCorals.some(c=>c.id===S.editBack&&!c.gone)?S.editBack:null; closeRsMap(); S.merge=null; if(S.logC){ $("#cropper").innerHTML=""; S.logC=null; } S.pendingDeletes=[]; if(S.isNew&&S.newUploads&&S.newUploads.length&&S.sb){ S.sb.storage.from("photos").remove(S.newUploads).catch(()=>{}); } S.isNew=false; if(S.modalKind==="newcoral"&&S.nc&&S.nc.uploads.length&&S.sb){ S.sb.storage.from("photos").remove(S.nc.uploads).catch(()=>{}); S.nc.uploads=[]; } S.modalKind=null; S.draft=null; S.tg=null; S.tgAll=null; S.tgDrag=null; S.editTest=null; S.testDirty=false; S.confirm={}; S.dirty=false; S.confirmClose=false; S.newUploads=[]; S.editBack=null; if(rb){ S.rsId=rb; S.rsAll=false; S.modalKind="resumo"; } renderModal(); }
 
 /* ---------- saving ---------- */
 const saveT={}, pending={}, chains={};
@@ -2477,7 +2505,7 @@ function suggHTML(q){ const n=normTxt(q).trim(); if(n.length<3) return "";
   const hits=all.slice(0,12); if(!hits.length) return "";
   return hits.map(x=>{ const l=spLabel(x.sp), K=GROUP_CAT[x.g]; const ws=m.split(" "); const al=ws.every(w=>x.b.includes(w))?"":(x.x.find(t=>ws.some(w=>normTxt(t).includes(w)))||"");
     return `<button type="button" class="sugg" data-act="sugpick" data-g="${esc(x.g)}" data-sp="${esc(x.sp)}"><span>${esc(l.pop?l.pop.charAt(0).toUpperCase()+l.pop.slice(1):l.sci)}${al?` <span class="muted">· ${esc(al)}</span>`:""}</span><span class="small muted">${l.pop?`<i>${esc(l.sci)}</i> · `:""}${esc(K.l)}${K.groups.length>1?" · "+esc(GROUP_SHORT[x.g]):""}</span>${legChip(legOf({species:x.sp,group:x.g}))}</button>`; }).join("")+(all.length>hits.length?`<div class="small muted" style="padding:8px 12px">Mais ${all.length-hits.length} resultado${all.length-hits.length===1?"":"s"}: continue digitando</div>`:""); }
-function updateSugg(q){ const b=$("#cf-sugg"); if(!b) return; const h=suggHTML(q); b.innerHTML=h; b.hidden=!h; if(h) requestAnimationFrame(()=>{ const ov=b.closest(".overlay"), bar=$("#savebar"); if(!ov) return; const r=b.getBoundingClientRect(), lim=(bar?bar.getBoundingClientRect().top:innerHeight)-8; if(r.bottom>lim) ov.scrollTop+=Math.min(r.bottom-lim, r.top-80); }); }
+function updateSugg(q){ const b=$("#cf-sugg"); if(!b) return; const h=suggHTML(q); b.innerHTML=h; b.hidden=!h; if(h) requestAnimationFrame(()=>{ const ov=b.closest(".overlay"), bar=$("#savebar"); if(!ov) return; const r=b.getBoundingClientRect(), lim=(bar?bar.getBoundingClientRect().top:innerHeight)-8; if(r.bottom>lim){ const md=ov.classList.contains("ed-stack")&&b.closest(".modal"); const sc=md&&md.scrollHeight>md.clientHeight+1?md:ov; sc.scrollTop+=Math.min(r.bottom-lim, r.top-80); } }); }
 function saveCoral(){ if(!S.draft) return; S.dirty=true; S.confirmClose=false; updateSaveBar(); }
 function saveBar(){
   if(S.merge) return mergeBar();
@@ -2734,8 +2762,8 @@ const A = {
   changepass(){ S.recovery=true; S.recoveryForced=false; render(); },
   theme(el){ applyTheme(el.dataset.t); render(); },
   async sendreset(){ const email=S.session&&S.session.user&&S.session.user.email; if(!email) return; const {error}=await S.sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname}); if(error) toast(error.message,true); else toast("Link enviado para o seu e-mail"); },
-  async savecoral(el){ await saveCoralNow(); if(!S.dirty && S.modalKind==="coral"){ closeModalNow(); } },
-  async discard(el){ await discardCoral(); if(el.dataset.close) closeModalNow(); else renderModal(); },
+  async savecoral(el){ await saveCoralNow(); if(!S.dirty && S.modalKind==="coral"){ closeModalNow(true); } },
+  async discard(el){ await discardCoral(); if(el.dataset.close) closeModalNow(true); else renderModal(); },
   keepediting(){ S.confirmClose=false; renderModal(); },
   async ncphoto(el){ const l=el.dataset.l; const id=await uploadPhoto(); if(!id||S.modalKind!=="newcoral") return; S.nc.uploads.push(id); S.nc.cover[l]=id; S.nc.gallery.push({id,light:l,d:today()}); renderModal(); },
   webtoggle(){ S.webOpen=!S.webOpen; S.webBlob=null;S.webUrl=""; renderModal(); },
@@ -2775,8 +2803,8 @@ const A = {
   wmenu(el){ wmenuOpen(el); },
   wbuy(el){ wmenuClose(); swClose(); wishBuy(el.dataset.id); },
   wdel(el){ wmenuClose(); swClose(); wishDel(el.dataset.id); },
-  rsedit(){ const id=S.rsId; closeRsMap(); openCoral(id); },
-  rsphadd(){ const id=S.rsId; closeRsMap(); openCoral(id); photoAskFlow(); },
+  rsedit(){ const id=S.rsId; closeRsMap(); edUnderMove(id); S.edIn=true; openCoral(id,true); },
+  rsphadd(){ const id=S.rsId; closeRsMap(); edUnderMove(id); S.edIn=true; openCoral(id,true); photoAskFlow(); },
   phadd(){ photoAskFlow(); },
   rsmap(){ openRsMap(); },
   rsall(){ S.rsAll=true; renderModal(); },
