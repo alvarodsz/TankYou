@@ -687,6 +687,16 @@ span.price{color:var(--sec);font-weight:700}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#070c14;--surface:#0f1724;--line:rgba(255,255,255,.06)}}
 :root[data-theme="dark"]{--bg:#070c14;--surface:#0f1724;--line:rgba(255,255,255,.06)}
 :root[data-theme="light"]{--bg:#f5f7f8;--surface:#fff;--line:rgba(10,26,42,.07)}
+/* v1.172: a edição aberta por cima da ficha ganha um fundo cinza próprio, para não se confundir com o cabeçalho da ficha atrás */
+:root{--ed-bg:#e4e9ee;--ed-line:rgba(10,26,42,.12)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ed-bg:#1c2533;--ed-line:rgba(255,255,255,.1)}}
+:root[data-theme="dark"]{--ed-bg:#1c2533;--ed-line:rgba(255,255,255,.1)}
+:root[data-theme="light"]{--ed-bg:#e4e9ee;--ed-line:rgba(10,26,42,.12)}
+#modal .overlay.ed-stack{background:rgba(3,8,16,.6)}
+#modal .overlay.ed-stack>.modal,#modal .overlay.ed-stack .mhead,#modal .overlay.ed-stack .mfoot{background:var(--ed-bg)}
+#modal .overlay.ed-stack .mhead{border-bottom-color:var(--ed-line)}
+#modal .overlay.ed-stack .mfoot{border-top-color:var(--ed-line)}
+#modal .overlay.ed-stack>.modal{box-shadow:0 -6px 30px rgba(0,0,0,.35)}
 :root{--body:"DM Sans",system-ui,sans-serif;--display:"DM Sans",system-ui,sans-serif;--mono:"DM Sans",system-ui,sans-serif}
 
 body{font-family:var(--body)}h1,h2,h3{font-family:var(--body)}
@@ -819,7 +829,7 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.171";
+const APP_VERSION="v1.172";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
