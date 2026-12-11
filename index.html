@@ -772,10 +772,16 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 .ph .trow .tag{position:static}
 .ph .trow .tagcount{background:rgba(5,10,20,.6)}
 /* v1.171: "referência" fica no topo à direita, na mesma linha das etiquetas de luz; se não couber, desce para a linha de baixo, sempre à direita, sem sobrepor */
-.ph .trow .tagref{margin-left:auto;background:rgba(240,128,58,.92)}
-.ph .trow .tagl,.ph .trow .tagcount,.ph .trow .tagref{white-space:nowrap}
+.ph .trow .tagl,.ph .trow .tagcount{white-space:nowrap}
 .ph .trow .tag{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .grid.list .ccard .ph .trow{left:4px;top:4px;right:4px;gap:3px}
+/* v1.174: referência = botão pequeno flutuando no topo à direita, sem formar faixa */
+.ph .tag.tagref{position:absolute;top:8px;right:8px;left:auto;bottom:auto;z-index:3;display:inline-flex;align-items:center;gap:4px;font-size:10px;line-height:1.3;padding:2px 7px 2px 6px;background:rgba(5,10,20,.55);color:#fff;white-space:nowrap;width:auto;max-width:none;pointer-events:none}
+.ph .tag.tagref::before{content:"";width:6px;height:6px;border-radius:50%;background:#f0803a;flex:none}
+.ph .trow.wref{right:52px}
+.grid.list .ccard .ph .tag.tagref{top:4px;right:4px;font-size:9px;padding:1px 5px 1px 4px}
+.grid.list .ccard .ph .trow.wref{right:40px}
+.dot.ref{background:#f0803a}
 .pn-cl{white-space:normal;line-height:1.15;font-size:12.5px}
 .pn-cat{padding:10px;gap:10px}.pn-cat .wthumb{width:42px;height:42px}
 /* Espaçamento de títulos (v1.112): título mais perto do que vem abaixo */
@@ -831,7 +837,7 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.173";
+const APP_VERSION="v1.174";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1115,8 +1121,8 @@ function realFor(c,light){
 function photosFor(c,light){ const out=realFor(c,light); refIds(c).forEach(id=>{ if(!out.includes(id)) out.push(id); }); return out; }
 /* etiquetas sobre a foto: uma linha só no topo; à esquerda luz, data e contagem, à direita "referência". Quebra de linha em vez de sobrepor. */
 function ltTag(l){ return `<span class="tag tagl"><span class="dot ${l}"></span>${l==="blue"?"Azul":"Branca"}</span>`; }
-const REF_TAG=`<span class="tag tagref">referência</span>`;
-function tagRow(left,right){ return (left||right)?`<span class="trow">${left||""}${right||""}</span>`:""; }
+const REF_TAG=`<span class="tag tagref" title="Foto de referência">Ref.</span>`;
+function tagRow(left,right){ return (left?`<span class="trow${right?" wref":""}">${left}</span>`:"")+(right||""); }
 function tapPh(h,attrs){ return h.replace('<div class="ph','<div '+attrs+' role="button" class="ph tap'); }
 function photoBox(c, light, extraTag, frag, rotate){
   if(rotate&&!frag){
@@ -2151,7 +2157,7 @@ function carMain(c,gal){
   if(slides.length<1) main=tapPh(photoBox(c,S.light),`data-act="phadd" aria-label="Enviar foto"`);
   else {
     const meta=id=>gal.find(g=>g.id===id)||{};
-    const slideHTML=(id,i,cl)=>{ const m=meta(id); return `<div class="slide${cl?" clone":""}"${cl?' aria-hidden="true"':""}><div class="ph"><img data-pid="${esc(id)}" src="${esc(imgURL(id))}" alt="Foto ${i+1} de ${slides.length}" ${i>1&&!cl?'loading="lazy"':""}>${tagRow(m.d?`<span class="tag">${i===0?"Capa · ":""}${fmtDate(m.d)}${m.frag?" · "+esc((fragById(m.frag)||{}).label||"muda"):""}</span>`:(i===0?`<span class="tag">Capa</span>`:""),m.ref?REF_TAG:"")}</div></div>`; };
+    const slideHTML=(id,i,cl)=>{ const m=meta(id); return `<div class="slide${cl?" clone":""}"${cl?' aria-hidden="true"':""}><div class="ph"><img data-pid="${esc(id)}" src="${esc(imgURL(id))}" alt="Foto ${i+1} de ${slides.length}" ${i>1&&!cl?'loading="lazy"':""}>${tagRow(m.d?`<span class="tag">${i===0&&!m.ref?"Capa · ":""}${fmtDate(m.d)}${m.frag?" · "+esc((fragById(m.frag)||{}).label||"muda"):""}</span>`:(i===0&&!m.ref?`<span class="tag">Capa</span>`:""),m.ref?REF_TAG:"")}</div></div>`; };
     const last=slides.length-1, loop=slides.length>1;
     main=`<div class="carwrap"><div class="car" id="car">${loop?slideHTML(slides[last],last,true):""}${slides.map((id,i)=>slideHTML(id,i,false)).join("")}${loop?slideHTML(slides[0],0,true):""}</div>
       ${slides.length>1?`<button class="carnav prev" type="button" data-act="carprev" aria-label="Foto anterior">‹</button><button class="carnav next" type="button" data-act="carnext" aria-label="Próxima foto">›</button>`:""}</div>
@@ -2162,12 +2168,11 @@ function photoCol(c,gal,main){ return `
           ${main}
           <div class="toolbar">${lightSeg()}</div>
           <div class="toolbar edit">
-            <button class="btn sm" data-act="cover" data-l="blue"><span class="dot blue"></span>Nova foto azul</button>
-            <button class="btn sm" data-act="cover" data-l="white"><span class="dot white"></span>Nova foto branca</button>
+            <button class="btn sm" data-act="cover">Nova foto</button>
             <button class="btn sm ghost" data-act="webtoggle" aria-expanded="${!!S.webOpen}">Buscar na internet</button>
           </div>
           ${S.webOpen?`<div class="edit">${webPanel(c)}</div>`:""}
-          <span class="small muted">Você recorta em 1:1 antes de salvar. As fotos antigas ficam no histórico abaixo.</span>
+          <span class="small muted">Você recorta em 1:1 e escolhe se é luz azul, luz branca ou referência. As fotos antigas ficam no histórico abaixo.</span>
           ${gal.length?`<div><h3 style="margin-bottom:6px">Histórico de fotos</h3><div class="gallery">${gal.map(gp=>`<div class="gthumb"><button class="gpick" data-act="gpick" data-id="${esc(gp.id)}" aria-label="Ver foto de ${fmtDate(gp.d)}"><img data-pid="${esc(gp.id)}" src="${esc(imgURL(gp.id))}" alt="" loading="lazy"><span>${gp.ref?"Ref":gp.light==="blue"?"Az":"Br"} ${fmtDate(gp.d,true)}</span></button><button class="gdel edit" type="button" data-act="gdel" data-id="${esc(gp.id)}" aria-label="Apagar esta foto"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M6 2h4l.6 1H14v1.6H2V3h3.4zM3.4 5.6h9.2l-.7 8.2a1.3 1.3 0 0 1-1.3 1.2H5.4a1.3 1.3 0 0 1-1.3-1.2z" fill="currentColor"/></svg></button></div>`).join("")}</div></div>`:""}
 `; }
 function modalCoral(){
@@ -2182,8 +2187,7 @@ function modalCoral(){
         <div class="row">
           <select data-ff="status" data-frag="${esc(f.id)}" aria-label="Status da muda">${Object.entries(STATUS).filter(([k])=>k!=="disponivel").sort((a,b)=>abc(a[1],b[1])).map(([k,l])=>`<option value="${k}" ${(f.status==="disponivel"?"crescendo":f.status)===k?"selected":""}>${l}</option>`).join("")}</select>
           <input class="price num" data-ff="price" data-frag="${esc(f.id)}" inputmode="decimal" placeholder="R$ pago" value="${f.price!=null?esc(String(f.price).replace(".",",")):""}" aria-label="Valor pago (R$)">
-          <button class="btn sm ghost edit" data-act="fragphoto" data-frag="${esc(f.id)}" data-l="blue"><span class="dot blue"></span>Foto</button>
-          <button class="btn sm ghost edit" data-act="fragphoto" data-frag="${esc(f.id)}" data-l="white"><span class="dot white"></span>Foto</button>
+          <button class="btn sm ghost edit" data-act="fragphoto" data-frag="${esc(f.id)}">Foto</button>
           <button class="btn sm ghost danger edit" data-act="delfrag" data-frag="${esc(f.id)}">${S.confirm["f"+f.id]?"Confirmar":"Remover"}</button>
         </div>
         <span class="small muted">${(f.history&&f.history.length)?`${f.history.length} contage${f.history.length===1?"m":"ns"} · desde ${fmtDate(f.history[0].d)}`:""}${f.photoDate?` · foto de ${fmtDate(f.photoDate)}`:""}</span>${fragTrace(c,f)}
@@ -2467,7 +2471,7 @@ function modalNewCoral(){
         <div class="field"><label for="n-dip">Dip feito em</label><input id="n-dip" data-nc="dippedAt" type="date" value="${esc(n.dippedAt)}"></div>
       </div>
       <div class="sec"><h3>Fotos (opcional)</h3>
-        <div class="ncphotos">${ncThumb("blue")}${ncThumb("white")}</div>
+        <div class="ncphotos">${ncThumb("blue")}${ncThumb("white")}</div>${(()=>{ const r=S.nc.gallery.filter(g=>g.ref).length; return r?`<span class="small muted">+ ${r} foto${r>1?"s":""} de referência</span>`:""; })()}
         <div><button class="btn sm ghost" type="button" data-act="webtoggle" aria-expanded="${!!S.webOpen}">Buscar na internet</button></div>
         ${S.webOpen?webPanel({name:n.name||""}):""}
       </div>
@@ -2728,13 +2732,20 @@ async function uploadPhoto(){
 }
 function addCover(l,id){ A._addcover(l,id); }
 function addFragPhoto(l,fid,id){ A._addfrag(l,fid,id); }
+/* v1.174: toda foto nova, do aparelho ou de link, pergunta: luz azul, luz branca ou referência */
 function askLight(){ return new Promise(res=>{ const host=$("#cropper");
-  host.innerHTML=`<div class="overlay crop-ov sheet-ov"><div class="modal narrow sheet" role="dialog" aria-modal="true" aria-label="Luz da foto">
-    <div class="mhead"><h2>Luz da foto</h2></div>
-    <div class="mbody"><p>Essa foto foi tirada sob luz azul ou branca?</p>
-      <div class="toolbar"><button class="btn" type="button" data-l="blue"><span class="dot blue"></span>Azul</button><button class="btn" type="button" data-l="white"><span class="dot white"></span>Branca</button><button class="btn ghost" type="button" data-l="">Cancelar</button></div></div></div></div>`;
+  host.innerHTML=`<div class="overlay crop-ov sheet-ov"><div class="modal narrow sheet" role="dialog" aria-modal="true" aria-label="Tipo da foto">
+    <div class="mhead"><h2>Tipo da foto</h2></div>
+    <div class="mbody"><p>Essa foto foi tirada sob luz azul ou branca, ou é uma foto de referência?</p>
+      <div class="toolbar"><button class="btn" type="button" data-l="blue"><span class="dot blue"></span>Azul</button><button class="btn" type="button" data-l="white"><span class="dot white"></span>Branca</button><button class="btn" type="button" data-l="ref"><span class="dot ref"></span>Referência</button><button class="btn ghost" type="button" data-l="">Cancelar</button></div></div></div></div>`;
   host.querySelectorAll("button[data-l]").forEach(b=>b.addEventListener("click",e=>{ e.stopPropagation(); host.innerHTML=""; res(b.dataset.l||null); }));
 }); }
+/* grava a foto já enviada conforme a escolha: luz azul/branca vira foto real (da muda, se pedida para uma), referência vai para a galeria do habitante */
+function placePhoto(l,id,fid,srcUrl){ if(!S.draft) return;
+  if(l==="ref"){ addRefPhoto(id,srcUrl||""); if(fid) toast("Foto de referência adicionada ao habitante. A muda continua sem foto real. Toque em Salvar alterações."); return; }
+  const ex=srcUrl?{src:srcUrl}:null;
+  if(fid) A._addfrag(l,fid,id,ex); else A._addcover(l,id,ex);
+}
 function pickFragPhoto(f){ return new Promise(res=>{ const host=$("#cropper"); let conf=null;
   const done=v=>{ host.innerHTML=""; res(v); };
   const draw=()=>{ const gal=gallerySorted(S.draft).filter(g=>!g.ref); if(!gal.length){ done(null); return; } const fr=S.draft.frags||[];
@@ -2753,7 +2764,7 @@ function pickFragPhoto(f){ return new Promise(res=>{ const host=$("#cropper"); l
 /* v1.170: habitante sem foto pergunta antes de onde vem a foto: do aparelho ou link da internet */
 function photoSrcAsk(go){
   if(!S.sb||!S.session){ toast("Entre na sua conta para enviar fotos.",true); return; }
-  askSheet("Adicionar foto",`<p class="small muted" style="margin:0">Envie uma foto do celular ou do computador, ou use o link de uma imagem da internet. Foto da internet fica marcada como <b>referência</b>.</p>`,
+  askSheet("Adicionar foto",`<p class="small muted" style="margin:0">Envie uma foto do celular ou do computador, ou use o link de uma imagem da internet. Depois do recorte você escolhe: luz azul, luz branca ou referência.</p>`,
     `<button class="btn" type="button" data-ask="dev">Foto do aparelho</button><button class="btn" type="button" data-ask="web">Link da internet</button><button class="btn ghost" type="button" data-ask="no">Cancelar</button>`, k=>go(k));
 }
 function photoGo(k,fid){ if(k==="dev") photoDevFlow(fid); else if(k==="web") photoWebFlow(fid); }
@@ -2766,7 +2777,7 @@ async function photoDevFlow(fid){
   const cv=await openCropper(src); if(!cv) return;
   const l=await askLight(); if(!l) return;
   const id=await uploadCanvas(cv); if(!id||!S.draft) return;
-  if(fid) addFragPhoto(l,fid,id); else addCover(l,id);
+  placePhoto(l,id,fid,"");
 }
 /* link da internet: mesmo download do "Buscar na internet" (fetch-image), depois recorte, luz e envio; entra como referência */
 function photoWebAsk(c){ return new Promise(res=>{ const host=$("#cropper"); let blob=null, srcUrl="", seq=0, prevURL="", t=null, closed=false;
@@ -2781,7 +2792,7 @@ function photoWebAsk(c){ return new Promise(res=>{ const host=$("#cropper"); let
       <div class="small muted" id="pw-st" role="status">Cole o link: a imagem é baixada sozinha.</div>
       <img id="pw-prev" alt="" style="display:none;max-width:120px;max-height:120px;border-radius:10px">
       <div class="toolbar"><button class="btn primary" type="button" data-pw="ok" disabled>Continuar</button></div>
-      <span class="small muted">Fotos da internet ficam marcadas como <b>referência</b> e não substituem a foto real da muda.</span>
+      <span class="small muted">Depois do recorte você escolhe se é luz azul, luz branca ou <b>referência</b>.</span>
     </div></div></div>`;
   const inp=host.querySelector("#pw-url"), st=host.querySelector("#pw-st"), im=host.querySelector("#pw-prev"), ok=host.querySelector('[data-pw="ok"]');
   const say=(m,err)=>{ st.textContent=m; st.style.color=err?"var(--bad)":""; };
@@ -2806,10 +2817,9 @@ async function photoWebFlow(fid){
   const r=await photoWebAsk(c); if(!r||!S.draft) return;
   let src; try{ src=await loadImage(r.blob); }catch(e){ toast("Formato de imagem não suportado.",true); return; }
   const cv=await openCropper(src); if(!cv) return;
+  const l=await askLight(); if(!l) return;
   const id=await uploadCanvas(cv); if(!id||!S.draft) return;
-  /* v1.171: sem pergunta de luz. Pedida para uma muda, entra como referência do habitante: a muda só recebe foto real */
-  addRefPhoto(id,r.src||"");
-  if(fid) toast("Foto de referência adicionada ao habitante. A muda continua sem foto real. Toque em Salvar alterações.");
+  placePhoto(l,id,fid,r.src||"");
 }
 async function uploadCanvas(cv){
   toast("Enviando foto…");
@@ -2831,11 +2841,16 @@ async function fetchRemote(url){
 async function importBlob(blob,srcUrl){
   let src; try{ src=await loadImage(blob); }catch(e){ toast("Formato de imagem não suportado.",true); return; }
   const cv=await openCropper(src); if(!cv) return;
+  const l=await askLight(); if(!l) return;
   const id=await uploadCanvas(cv); if(!id) return;
-  if(S.modalKind==="newcoral"&&S.nc){ S.nc.uploads.push(id); S.nc.gallery.push({id,d:today(),ref:true,src:srcUrl||""}); S.webBlob=null;S.webUrl=""; S.webOpen=false; renderModal(); toast("Foto de referência adicionada."); return; }
+  if(S.modalKind==="newcoral"&&S.nc){ S.webBlob=null;S.webUrl=""; S.webOpen=false; ncPlace(l,id,srcUrl||""); return; }
   if(!S.draft) return;
-  S.webBlob=null;S.webUrl=""; S.webOpen=false; addRefPhoto(id,srcUrl);
+  S.webBlob=null;S.webUrl=""; S.webOpen=false; placePhoto(l,id,null,srcUrl||"");
 }
+/* cadastro novo: luz azul/branca ocupa a vaga daquela luz; referência fica só na galeria */
+function ncPlace(l,id,srcUrl){ if(!S.nc) return; S.nc.uploads.push(id);
+  if(l==="ref"){ S.nc.gallery.push({id,d:today(),ref:true,src:srcUrl||""}); renderModal(); toast("Foto de referência adicionada."); return; }
+  S.nc.cover[l]=id; S.nc.gallery.push(Object.assign({id,light:l,d:today()},srcUrl?{src:srcUrl}:{})); renderModal(); }
 /* v1.171: foto de referência entra só na galeria do habitante, sem luz e sem virar capa de uma luz */
 function addRefPhoto(id,srcUrl){ const c=S.draft; if(!c) return; (S.newUploads=S.newUploads||[]).push(id); c.gallery=c.gallery||[]; c.gallery.push({id,d:today(),ref:true,src:srcUrl||""}); S.galleryPick=null; S.carTo=id; renderModal(); saveCoral(0); toast("Foto de referência adicionada. Toque em Salvar alterações."); }
 function webPanel(c){
@@ -2847,9 +2862,9 @@ function webPanel(c){
     <a class="btn" href="${esc(g)}" target="_blank" rel="noopener">Abrir Google Imagens: “${esc(q)}”</a>
     <div class="field"><label for="web-url">Link da imagem (ou toque e segure no campo para colar)</label>
       <input id="web-url" type="url" inputmode="url" placeholder="https://…" autocomplete="off" value="${esc(S.webUrl||"")}"></div>
-    <div class="small muted" id="web-status" role="status">${S.webBlob?"Imagem pronta. Toque em Usar como foto de referência.":"Cole o link: a imagem é baixada sozinha."}</div><img id="web-prev" alt="" style="display:${S.webBlob?"block":"none"};max-width:120px;max-height:120px;border-radius:10px;margin:4px 0" ${S.webBlob?`src="${S.webPrev||""}"`:""}>
-    <div class="row"><button class="btn sm" data-act="webimport">Usar como foto de referência</button></div>
-    <span class="small muted">Fotos da internet ficam marcadas como <b>referência</b>, sem luz azul ou branca, e não substituem a foto real da muda.</span>
+    <div class="small muted" id="web-status" role="status">${S.webBlob?"Imagem pronta. Toque em Usar esta foto.":"Cole o link: a imagem é baixada sozinha."}</div><img id="web-prev" alt="" style="display:${S.webBlob?"block":"none"};max-width:120px;max-height:120px;border-radius:10px;margin:4px 0" ${S.webBlob?`src="${S.webPrev||""}"`:""}>
+    <div class="row"><button class="btn sm" data-act="webimport">Usar esta foto</button></div>
+    <span class="small muted">Depois do recorte você escolhe se é luz azul, luz branca ou <b>referência</b>.</span>
   </div>`;
 }
 function webSt(msg,err){ const st=document.getElementById("web-status"); if(st){ st.textContent=msg; st.style.color=err?"var(--bad)":""; } }
@@ -2859,14 +2874,14 @@ async function webLoadUrl(url){
   const my=++webSeq; S.webBlob=null;S.webUrl=""; webPrev(null);
   if(!/^https?:\/\/\S+$/i.test(url)){ webSt(url?"Esse não parece um link (precisa começar com http).":"Cole o link: a imagem é baixada sozinha.",!!url); return; }
   webSt("Baixando imagem…");
-  try{ const blob=await fetchRemote(url); if(my!==webSeq) return; S.webBlob=blob; S.webSrc=url; webPrev(blob); webSt("Imagem pronta. Toque em Usar como foto de referência."); }
+  try{ const blob=await fetchRemote(url); if(my!==webSeq) return; S.webBlob=blob; S.webSrc=url; webPrev(blob); webSt("Imagem pronta. Toque em Usar esta foto."); }
   catch(err){ if(my!==webSeq) return; webSt((err.message||"Não consegui baixar a imagem.")+" Se não der, toque e segure a foto no Google, escolha Copiar imagem e cole no campo.",true); }
 }
 document.addEventListener("input", e=>{ if(e.target&&e.target.id==="web-url"){ S.webUrl=e.target.value; clearTimeout(S.webT); S.webT=setTimeout(()=>webLoadUrl(S.webUrl.trim()),500); } });
 document.addEventListener("paste", e=>{
   if(!e.target||e.target.id!=="web-url") return;
   const items=[...((e.clipboardData&&e.clipboardData.items)||[])]; const img=items.find(i=>i.type&&i.type.startsWith("image/"));
-  if(img){ e.preventDefault(); S.webBlob=img.getAsFile(); S.webSrc=""; webPrev(S.webBlob); webSt("Imagem pronta. Toque em Usar como foto de referência."); }
+  if(img){ e.preventDefault(); S.webBlob=img.getAsFile(); S.webSrc=""; webPrev(S.webBlob); webSt("Imagem pronta. Toque em Usar esta foto."); }
 });
 document.addEventListener("error", e=>{ const im=e.target; if(im&&im.tagName==="IMG"&&im.dataset.pid) im.classList.add("broken"); }, true);
 
@@ -2881,7 +2896,10 @@ const A = {
   async savecoral(el){ await saveCoralNow(); if(!S.dirty && S.modalKind==="coral"){ closeModalNow(true); } },
   async discard(el){ await discardCoral(); if(el.dataset.close) closeModalNow(true); else renderModal(); },
   keepediting(){ S.confirmClose=false; renderModal(); },
-  async ncphoto(el){ const l=el.dataset.l; const id=await uploadPhoto(); if(!id||S.modalKind!=="newcoral") return; S.nc.uploads.push(id); S.nc.cover[l]=id; S.nc.gallery.push({id,light:l,d:today()}); renderModal(); },
+  async ncphoto(el){ if(!S.sb||!S.session){ toast("Entre na sua conta para enviar fotos.",true); return; }
+    const f=await pickFile(); if(!f) return; let src; try{ src=await loadImage(f); }catch(e){ toast("Formato de imagem não suportado. Use JPG ou PNG.",true); return; }
+    const cv=await openCropper(src); if(!cv) return; const l=await askLight(); if(!l) return;
+    const id=await uploadCanvas(cv); if(!id||S.modalKind!=="newcoral") return; ncPlace(l,id,""); },
   webtoggle(){ S.webOpen=!S.webOpen; S.webBlob=null;S.webUrl=""; renderModal(); },
   async webimport(el){
     const i=document.getElementById("web-url"); const url=i?i.value.trim():"";
@@ -2978,8 +2996,8 @@ const A = {
   pol(el){ if(S.polHeld){ S.polHeld=false; return; } const f=fragById(el.dataset.frag); if(!f) return; f.polyps=Math.max(0,(+f.polyps||0)+(+el.dataset.d)); snapFrag(f); snapHistory(S.draft); renderModal(); saveCoral(900); },
   addfrag(){ const c=S.draft; c.frags=c.frags||[]; const f={id:rid("f"),label:Ucap(catOf(c),1)+" "+(c.frags.length+1),polyps:catOf(c).polyps?1:0,status:"crescendo",photos:{},history:[]}; snapFrag(f); c.frags.push(f); snapHistory(c); renderModal(); saveCoral(300); },
   delfrag(el){ const k="f"+el.dataset.frag; if(!armConfirm(k)){ renderModal(); return; } S.confirm[k]=false; S.draft.frags=S.draft.frags.filter(f=>f.id!==el.dataset.frag); snapHistory(S.draft); renderModal(); saveCoral(200); },
-  async cover(el){ const l=el.dataset.l; const id=await uploadPhoto(); if(!id||!S.draft) return; addCover(l,id); },
-  async fragphoto(el){ const l=el.dataset.l, fid=el.dataset.frag; const id=await uploadPhoto(); if(!id||!S.draft) return; addFragPhoto(l,fid,id); },
+  async cover(el){ await photoDevFlow(); },
+  async fragphoto(el){ await photoDevFlow(el.dataset.frag); },
   async fragpick(el){ const fid=el.dataset.frag; const f=fragById(fid); if(!f) return;
     const gal=gallerySorted(S.draft).filter(g=>!g.ref); if(!gal.length){ await photoAskFlow(fid); return; }
     const r=await pickFragPhoto(f); if(!r) return;
