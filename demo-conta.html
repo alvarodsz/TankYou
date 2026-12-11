@@ -823,7 +823,7 @@ a.ac-r:focus-visible,button.ac-r:focus-visible{outline:2px solid var(--accent);o
 .ac-ic svg{width:19px;height:19px}
 .ac-tx{flex:1;min-width:0;display:grid;gap:1px}
 .ac-t{font-size:15px;font-weight:600}
-.ac-s{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ac-s{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 .ac-v{flex:none;font-size:14px;color:var(--muted)}
 .ac-b{flex:none;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;color:var(--ok);background:var(--ok-bg);white-space:nowrap}
 .ac-cv{flex:none;color:var(--muted);display:grid}.ac-cv svg{width:16px;height:16px}
@@ -3686,7 +3686,7 @@ setInterval(()=>{ if(document.hidden||reduceMotion) return; document.querySelect
   const bar=document.createElement("div"); bar.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:#fbbf24;color:#1a1200;font:600 13px system-ui;padding:8px 12px;border-radius:10px;display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 4px 14px rgba(0,0,0,.2)";
   const off=p.get("off")==="1"; const u=new URL(location.href); u.searchParams.set("off",off?"0":"1");
   bar.innerHTML=`<span>Demonstração com dados de exemplo. Nada é gravado.</span><a style="color:inherit" href="${u.pathname+u.search+location.hash}">${off?"Voltar a ter internet":"Simular sem internet"}</a>`;
-  addEventListener("load",()=>{ document.body.appendChild(bar);
+  addEventListener("load",()=>{ if(p.get("bar")!=="0"){ document.body.appendChild(bar); document.body.style.paddingBottom="64px"; } if(p.get("theme")){ applyTheme(p.get("theme")); render(); }
     if(off) setTimeout(()=>{ S.off=true; S.offAt=new Date().toISOString(); document.documentElement.classList.add("off"); if(typeof route==="function") route(); else render(); },1200); }); })();
 </script>
 </body>
