@@ -793,6 +793,7 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 /* TPA e último teste (v1.114) */
 .pn-two{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important}
 .pn-lc{display:grid;gap:2px;padding:14px 16px;text-decoration:none;color:var(--ink);align-content:start}
+div.pn-cat,span.pn-mini,a.pn-lc:not([href]){cursor:default}
 .pn-lk{font-size:13px;color:var(--muted);font-weight:600}
 .pn-lv{font-size:26px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
 .pn-lc.t-ok .pn-lv{color:var(--ok)}.pn-lc.t-warn .pn-lv{color:var(--warn-num)}.pn-lc.t-bad .pn-lv{color:var(--bad)}
@@ -892,7 +893,7 @@ a.ac-r:focus-visible,button.ac-r:focus-visible{outline:2px solid var(--accent);o
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.177";
+const APP_VERSION="v1.178";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1215,9 +1216,10 @@ function lastCards(){
   const t=lastTestRec(), a=lastTpaRec();
   const n=t?daysSince(t.date):null; const tone=n==null?"":n<=7?"ok":n<=14?"warn":"bad";
   const big=n==null?"—":n<=0?"hoje":n===1?"ontem":n+" dias";
-  const c1=`<a class="card pn-lc ${tone?"t-"+tone:""}" href="#parametros"><span class="pn-lk">Último teste</span><span class="pn-lv">${big}</span><span class="pn-ls small muted">${t?fmtDate(t.date):"Nenhum teste registrado"}</span></a>`;
+  const lh=S.ro&&!roView("parametros")?"":' href="#parametros"';
+  const c1=`<a class="card pn-lc ${tone?"t-"+tone:""}"${lh}><span class="pn-lk">Último teste</span><span class="pn-lv">${big}</span><span class="pn-ls small muted">${t?fmtDate(t.date):"Nenhum teste registrado"}</span></a>`;
   const m=a?daysSince(a.date):null;
-  const c2=`<a class="card pn-lc" href="#parametros"><span class="pn-lk">Última TPA</span><span class="pn-lv num">${a?esc(String(a.tpaL).replace(".",","))+" L":"—"}</span><span class="pn-ls small muted">${a?fmtDate(a.date)+(m>0?" · há "+m+(m===1?" dia":" dias"):" · hoje"):"Nenhuma TPA registrada"}</span></a>`;
+  const c2=`<a class="card pn-lc"${lh}><span class="pn-lk">Última TPA</span><span class="pn-lv num">${a?esc(String(a.tpaL).replace(".",","))+" L":"—"}</span><span class="pn-ls small muted">${a?fmtDate(a.date)+(m>0?" · há "+m+(m===1?" dia":" dias"):" · hoje"):"Nenhuma TPA registrada"}</span></a>`;
   return c1+c2;
 }
 function vPainel(){
