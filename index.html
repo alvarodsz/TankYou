@@ -2,7 +2,8 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>/* iPhone e iPad: maximum-scale=1 evita o zoom automático ao tocar num campo; o zoom com os dedos continua liberado pelo próprio iOS */if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)){const m=document.querySelector('meta[name=viewport]');if(m)m.content+=", maximum-scale=1";}</script>
 <meta name="theme-color" content="#050a14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -788,7 +789,7 @@ nav a[aria-current="page"]{border-bottom-width:3px;border-radius:0;font-weight:6
 "use strict";
 const SB_URL="https://dkypcjxvtvgsbdovlkpk.supabase.co";
 const SB_KEY="sb_publishable_8I4n91ShSDsf6HRzq2R1Gg_D599BYlW";
-const APP_VERSION="v1.161";
+const APP_VERSION="v1.162";
 function fail(msg){ const b=document.getElementById("banner"); if(b) b.textContent=(msg+" ["+APP_VERSION+"]"); const r=document.getElementById("retry"); if(r) r.hidden=false; }
 window.addEventListener("error",e=>{ if(e.target&&e.target.tagName) return; fail("Erro no app: "+(e.message||"desconhecido")); });
 window.addEventListener("unhandledrejection",e=>{ const m=(e.reason&&e.reason.message)||String(e.reason||""); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) fail("Sem conexão com o banco de dados. Verifique a internet."); else fail("Erro no app: "+m); });
@@ -1019,7 +1020,7 @@ function photoBox(c, light, extraTag, frag, rotate){
   return `<div class="ph"><img data-pid="${esc(pick.id)}" src="${esc(imgURL(pick.id))}" alt="${esc(c.name)} sob luz ${light==="blue"?"azul":"branca"}" loading="lazy">${tag}${extraTag||""}</div>`;
 }
 let toastT; function toast(msg, err){ const t=$("#toast"); t.textContent=msg; t.className="toast on"+(err?" err":""); clearTimeout(toastT); toastT=setTimeout(()=>t.className="toast",err?4200:1600); }
-function errMsg(e){ const c=e&&e.code; if(c==="42501"||/row-level security|Unauthorized|403/i.test((e&&e.message)||"")) return "Sem permissão: entre com a sua conta."; if(e&&/Failed to fetch|NetworkError/i.test(e.message||"")) return "Sem conexão. Tente de novo."; if(c==="quota_exceeded") return "Espaço do banco cheio: apague registros antigos."; if(c==="invalid_argument") return "Não foi possível salvar: sem permissão de edição ou dado inválido."; if(c==="resource_exhausted") return "Muitas alterações seguidas. Espere alguns segundos."; return "Falha ao salvar. Tente de novo."; }
+function errMsg(e){ const c=e&&e.code; if(c==="conflict") return "Não salvei, porque a ficha mudou em outro aparelho."; if(c==="42501"||/row-level security|Unauthorized|403/i.test((e&&e.message)||"")) return "Sem permissão: entre com a sua conta."; if(e&&/Failed to fetch|NetworkError/i.test(e.message||"")) return "Sem conexão. Tente de novo."; if(c==="quota_exceeded") return "Espaço do banco cheio: apague registros antigos."; if(c==="invalid_argument") return "Não foi possível salvar: sem permissão de edição ou dado inválido."; if(c==="resource_exhausted") return "Muitas alterações seguidas. Espere alguns segundos."; return "Falha ao salvar. Tente de novo."; }
 function setBanner(t){ $("#banner").textContent = t||""; }
 function lightSeg(){ return `<div class="seg" role="group" aria-label="Luz da foto">
   <button data-act="light" data-l="blue" aria-pressed="${S.light==="blue"}"><span class="dot blue"></span>Azul</button>
@@ -3106,18 +3107,34 @@ window.addEventListener("hashchange", route);
 route();
 
 /* ---------- data (Supabase) ---------- */
+/* ficha salva em outro aparelho depois de aberta: pergunta antes de gravar por cima */
+function askConflict(gone){ return new Promise(res=>{ const host=document.createElement("div"); document.body.appendChild(host);
+  const title=gone?"Esta ficha foi excluída em outro aparelho":"Esta ficha mudou em outro aparelho";
+  const body=gone?"Ela foi excluída depois que você abriu aqui. Se salvar, ela volta com as suas alterações.":"Ela foi salva em outro aparelho depois que você abriu aqui. Se você salvar, as alterações feitas lá se perdem.";
+  host.innerHTML=`<div class="overlay ask-ov sheet-ov" style="z-index:120" data-cf="bg"><div class="modal narrow sheet" role="alertdialog" aria-modal="true" aria-label="${esc(title)}"><div class="mhead"><h2>${esc(title)}</h2></div><div class="mbody"><p class="small muted">${esc(body)}</p><div class="toolbar" style="flex-wrap:wrap"><button class="btn primary" type="button" data-cf="fresh">${gone?"Não salvar":"Ver a versão nova"}</button><button class="btn ghost" type="button" data-cf="keep">${gone?"Salvar mesmo assim":"Salvar a minha"}</button></div></div></div></div>`;
+  host.addEventListener("click",e=>{ const a=e.target.closest("[data-cf]"); if(!a) return; if(a.dataset.cf==="bg"&&e.target!==a) return; e.stopPropagation(); host.remove(); res(a.dataset.cf==="keep"?"keep":"fresh"); }); }); }
 function makeDB(sb){
-  const L={tests:[],corals:[]}, C={tests:new Map(),corals:new Map()}, T={tests:new Map(),corals:new Map()};
+  const L={tests:[],corals:[]}, C={tests:new Map(),corals:new Map()}, T={tests:new Map(),corals:new Map()}, U={tests:new Map(),corals:new Map()};
   const emit=col=>{ S.rowTank[col]=T[col]; const docs=[...C[col].entries()].map(([id,d])=>({id,exists:true,data:()=>d})); L[col].forEach(f=>f({docs,metadata:{fromCache:false}})); };
-  async function load(col){ const {data,error}=await sb.from(col).select("id,data,tank_id"); if(error) throw error; C[col]=new Map(data.map(r=>[r.id,r.data])); T[col]=new Map(data.map(r=>[r.id,r.tank_id])); emit(col); }
+  async function load(col){ const {data,error}=await sb.from(col).select("id,data,tank_id,updated_at"); if(error) throw error; C[col]=new Map(data.map(r=>[r.id,r.data])); T[col]=new Map(data.map(r=>[r.id,r.tank_id])); U[col]=new Map(data.map(r=>[r.id,r.updated_at])); emit(col); }
   return {
     load, reload(){ return Promise.all(["tests","corals"].map(c=>load(c).catch(()=>{}))); },
-    reset(){ C.tests=new Map(); C.corals=new Map(); T.tests=new Map(); T.corals=new Map(); emit("tests"); emit("corals"); },
+    reset(){ C.tests=new Map(); C.corals=new Map(); T.tests=new Map(); T.corals=new Map(); U.tests=new Map(); U.corals=new Map(); emit("tests"); emit("corals"); },
     collection(col){ return { onSnapshot(next,err){ L[col].push(next); load(col).catch(e=>err&&err(e)); return ()=>{}; } }; },
     doc(path){ const [col,id]=path.split("/"); return {
       async set(data,toTank){ const tank_id=toTank||T[col].get(id)||S.tank; if(!tank_id) throw new Error("Selecione um aquário primeiro.");
-        const {error}=await sb.from(col).upsert({id,data,tank_id,updated_at:new Date().toISOString()}); if(error) throw error; C[col].set(id,clone(data)); T[col].set(id,tank_id); emit(col); },
-      async delete(){ const {error}=await sb.from(col).delete().eq("id",id); if(error) throw error; C[col].delete(id); T[col].delete(id); emit(col); } }; }
+        const known=U[col].get(id), now=new Date().toISOString(); let stamp=null;
+        if(known){ /* só grava se ninguém salvou esta ficha desde que ela foi carregada aqui */
+          const {data:rows,error}=await sb.from(col).update({data,tank_id,updated_at:now}).eq("id",id).eq("updated_at",known).select("updated_at"); if(error) throw error;
+          if(rows&&rows.length) stamp=rows[0].updated_at;
+          else { const {data:cur,error:e2}=await sb.from(col).select("updated_at").eq("id",id).maybeSingle(); if(e2) throw e2;
+            if(await askConflict(!cur)!=="keep"){ await load(col).catch(()=>{});
+              if(col==="corals"&&S.modalKind==="coral"&&S.draft&&S.draft.id===id){ if(S.allCorals.some(c=>c.id===id)){ await discardCoral(); renderModal(); } else closeModalNow(); }
+              else if(col==="tests"&&S.editTest&&S.editTest.id===id) closeModalNow();
+              const e=new Error("conflict"); e.code="conflict"; throw e; } } }
+        if(!stamp){ const {data:rows,error}=await sb.from(col).upsert({id,data,tank_id,updated_at:now}).select("updated_at"); if(error) throw error; stamp=(rows&&rows[0]&&rows[0].updated_at)||now; }
+        C[col].set(id,clone(data)); T[col].set(id,tank_id); U[col].set(id,stamp); emit(col); },
+      async delete(){ const {error}=await sb.from(col).delete().eq("id",id); if(error) throw error; C[col].delete(id); T[col].delete(id); U[col].delete(id); emit(col); } }; }
   };
 }
 /* visitante do link: lê tudo de uma vez pela função share_view; nada é gravado */
@@ -3184,8 +3201,10 @@ function roDB(sb){ const no=async()=>{ throw new Error("Este aquário está aber
   document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible" && S.session && !S.modalKind){ S.db.reload(); loadTanks().catch(()=>{}); } });
 })();
 try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(_){}
-["gesturestart","gesturechange","gestureend"].forEach(ev=>document.addEventListener(ev,e=>{ if(!(e.target&&e.target.closest&&e.target.closest(".cropbox"))) e.preventDefault(); },{passive:false}));
-document.addEventListener("touchmove",e=>{ if(e.touches&&e.touches.length>1&&!(e.target&&e.target.closest&&e.target.closest(".cropbox"))) e.preventDefault(); },{passive:false});
+/* zoom com os dedos liberado na página; só fica bloqueado onde o app tem o próprio gesto de ampliar (visualizador de fotos, mapa da rocha, barra de faixas) */
+const ownPinch=t=>!!(t&&t.closest&&t.closest(".viewer,.rs-vp,.tg-tr"));
+["gesturestart","gesturechange","gestureend"].forEach(ev=>document.addEventListener(ev,e=>{ if(ownPinch(e.target)) e.preventDefault(); },{passive:false}));
+document.addEventListener("touchmove",e=>{ if(e.touches&&e.touches.length>1&&ownPinch(e.target)) e.preventDefault(); },{passive:false});
 /* ---------- puxar para atualizar ---------- */
 (()=>{
   const el=$("#ptr"); if(!el) return;
